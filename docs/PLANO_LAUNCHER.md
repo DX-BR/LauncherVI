@@ -41,11 +41,13 @@ Consequências para o design:
 
 **Falta:** nada. Notas: TypeScript fixado em 6.0 (o `typescript-eslint` ainda não aceita o 7); o ícone (`build/icon.png`, gerado por `scripts/gerar-icone.mjs`) é provisório; o Electron 45 não baixa mais o binário no `npm install`, por isso o `postinstall` roda `install-electron`; a desinstalação mantém `%APPDATA%\LauncherVI` (cache e configurações) de propósito.
 
-### Etapa 2 — Catálogo de projetos
+### Etapa 2 — Catálogo de projetos — ✅ feita em 09/12/2026
 
 - Definir o schema (TypeScript + validação com `zod`) de `projects.json`: `id`, `nome`, `repo`, `descricao`, `variantes[]` (regex do asset, requisito de GPU/VRAM), `requisitos` (vendor, AVX2, VRAM mínima), `adaptador`, `links` (repo, discussões, comunidade).
 - Preencher as 5 entradas da tabela acima (Delusion já com o repo canônico).
 - Pronto quando: o app lista os 5 projetos lendo o catálogo, com teste unitário validando o JSON.
+
+**Falta:** nada. Notas: o schema também tem `licenca` e `checksum.arquivo` (arquivo de hashes publicado pelo projeto); requisitos de variante só usam VRAM mínima (a Etapa 4 escolhe a variante mais exigente que a placa atende); os testes conferem cada regex contra nomes reais de assets coletados em 09/12/2026. Achados para a Etapa 3: no LarpCity, cada GPU pode sair numa release separada (tags `-amd-rc`, `-arc-rc`, `-linux-rc`) e há releases só com UPDATE, sem FULL, então a busca precisa olhar várias releases até achar o asset da variante; o Delusion 2.0 (pre-release) trocou o arquivo para `Delusion.zip` + `.sha256` e não tem versão 8 GB; o LarpCity v1.3.0 não publica `SHA256SUMS.txt`, só as pre-releases mais novas.
 
 ### Etapa 3 — Cliente de GitHub Releases
 

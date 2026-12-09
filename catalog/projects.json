@@ -1,0 +1,155 @@
+{
+  "versao": 1,
+  "projetos": [
+    {
+      "id": "larpcity",
+      "nome": "LarpCity",
+      "descricao": "Build do larp com versões separadas para NVIDIA, AMD e Intel Arc. Pacote completo pronto para rodar e atualizações pequenas que preservam saves e cache.",
+      "repo": "larpcity/larp",
+      "licenca": "GPL-3.0",
+      "adaptador": "larpcity",
+      "requisitos": {
+        "gpu": ["nvidia", "amd", "intel"],
+        "observacao": "Intel Arc só em versões de teste."
+      },
+      "variantes": [
+        {
+          "id": "nvidia",
+          "nome": "Windows NVIDIA",
+          "asset": "^larp-v.+-windows(?:-nvidia)?-FULL\\.zip$",
+          "assetAtualizacao": "^larp-v.+-windows(?:-nvidia)?-UPDATE\\.zip$",
+          "requisitos": { "gpu": ["nvidia"] }
+        },
+        {
+          "id": "amd",
+          "nome": "Windows AMD Radeon",
+          "asset": "^larp-v.+-windows-amd-FULL\\.zip$",
+          "assetAtualizacao": "^larp-v.+-windows-amd-UPDATE\\.zip$",
+          "requisitos": { "gpu": ["amd"] }
+        },
+        {
+          "id": "arc",
+          "nome": "Windows Intel Arc",
+          "descricao": "Só existe em versões de teste (pre-release).",
+          "asset": "^larp-v.+-windows-arc-FULL\\.zip$",
+          "assetAtualizacao": "^larp-v.+-windows-arc-UPDATE\\.zip$",
+          "requisitos": { "gpu": ["intel"] }
+        }
+      ],
+      "checksum": { "arquivo": "^SHA256SUMS\\.txt$" },
+      "links": {
+        "repo": "https://github.com/larpcity/larp",
+        "releases": "https://github.com/larpcity/larp/releases",
+        "discussoes": "https://github.com/larpcity/larp/discussions",
+        "comunidade": "https://fluxer.gg/AIsq2bg7"
+      }
+    },
+    {
+      "id": "delusion",
+      "nome": "Delusion",
+      "descricao": "Antigo DelusionFix: build do larp e launcher ajustados para placas de 8 GB, com o LarpGpuFixer para diagnosticar e reparar problemas de GPU.",
+      "repo": "DelusionalWizard/Delusion",
+      "licenca": "GPL-3.0",
+      "adaptador": "delusion",
+      "requisitos": {
+        "gpu": ["nvidia", "amd", "intel"],
+        "vramMinGb": 8,
+        "observacao": "GPU DirectX 12 com Enhanced Barriers e driver WDDM 3.1+."
+      },
+      "variantes": [
+        {
+          "id": "padrao",
+          "nome": "10 GB ou mais de VRAM",
+          "asset": "^Delusion(?:Fix)?\\.zip$",
+          "requisitos": { "vramMinGb": 10 }
+        },
+        {
+          "id": "8gb",
+          "nome": "8 GB de VRAM",
+          "descricao": "Preset 1920x1080 e limites de memória mais apertados.",
+          "asset": "^DelusionFix8GB\\.zip$",
+          "requisitos": { "vramMinGb": 8 }
+        }
+      ],
+      "checksum": { "arquivo": "^Delusion(?:Fix)?\\.zip\\.sha256$" },
+      "links": {
+        "repo": "https://github.com/DelusionalWizard/Delusion",
+        "releases": "https://github.com/DelusionalWizard/Delusion/releases"
+      }
+    },
+    {
+      "id": "dilih",
+      "nome": "DropItLikeItsHot",
+      "descricao": "larp-dilih: build do larp com launcher próprio cheio de opções de imagem, controles e desempenho. Traz saves e shaders da versão anterior ao atualizar.",
+      "repo": "RicerBoy/DropItLikeItsHot",
+      "licenca": "GPL-3.0",
+      "adaptador": "dilih",
+      "requisitos": {
+        "gpu": ["nvidia", "amd", "intel"]
+      },
+      "variantes": [
+        {
+          "id": "padrao",
+          "nome": "Windows",
+          "asset": "^Larp-dilih-[\\d.]+\\.zip$"
+        }
+      ],
+      "links": {
+        "repo": "https://github.com/RicerBoy/DropItLikeItsHot",
+        "releases": "https://github.com/RicerBoy/DropItLikeItsHot/releases"
+      }
+    },
+    {
+      "id": "vodka",
+      "nome": "VODKA",
+      "descricao": "Fork do larp focado em FPS e estabilidade de VRAM, com launcher próprio, página de ajustes do PC, ultrawide e frame generation em RTX 20/30/40.",
+      "repo": "skuza-oss/vodka",
+      "licenca": "GPL-3.0",
+      "adaptador": "vodka",
+      "requisitos": {
+        "gpu": ["nvidia"],
+        "avx2": true,
+        "observacao": "Feito e testado só em NVIDIA GeForce RTX. Em AMD, use o LarpCity."
+      },
+      "variantes": [
+        {
+          "id": "padrao",
+          "nome": "Windows x64",
+          "asset": "^vodka-win64\\.zip$"
+        }
+      ],
+      "checksum": { "arquivo": "^SHA256SUMS\\.txt$" },
+      "links": {
+        "repo": "https://github.com/skuza-oss/vodka",
+        "releases": "https://github.com/skuza-oss/vodka/releases",
+        "comunidade": "https://fluxer.gg/KWtkSeP9"
+      }
+    },
+    {
+      "id": "clancy",
+      "nome": "Clancy",
+      "descricao": "Camada de compatibilidade derivada do larp para qualquer GPU DirectX 12 Ultimate, com launcher próprio que baixa os componentes e se atualiza sozinho.",
+      "repo": "ka1qux/clancy-larp",
+      "licenca": "GPL-3.0",
+      "adaptador": "clancy",
+      "requisitos": {
+        "gpu": ["nvidia", "amd", "intel"],
+        "vramMinGb": 8,
+        "ramRecomendadaGb": 32,
+        "observacao": "DirectX 12 Ultimate: AMD RX 6000+, NVIDIA GTX 16/RTX 20+ ou Intel Arc."
+      },
+      "variantes": [
+        {
+          "id": "padrao",
+          "nome": "Windows",
+          "asset": "^Clancy-[\\d.]+\\.zip$"
+        }
+      ],
+      "checksum": { "arquivo": "^Clancy-[\\d.]+\\.zip\\.sha256$" },
+      "links": {
+        "repo": "https://github.com/ka1qux/clancy-larp",
+        "releases": "https://github.com/ka1qux/clancy-larp/releases"
+      }
+    }
+  ]
+}

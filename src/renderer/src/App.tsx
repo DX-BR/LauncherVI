@@ -1,15 +1,17 @@
 import { useEffect, useState } from 'react'
 import type { AppInfo } from '@shared/api'
+import type { Projeto } from '@shared/catalog'
+import { CartaoProjeto } from './CartaoProjeto'
 
 export default function App(): React.JSX.Element {
   const [info, setInfo] = useState<AppInfo | null>(null)
+  const [projetos, setProjetos] = useState<Projeto[] | null>(null)
   const [erro, setErro] = useState<string | null>(null)
 
   useEffect(() => {
-    window.launcher
-      .getAppInfo()
-      .then(setInfo)
-      .catch((e: unknown) => setErro(String(e)))
+    const falhou = (e: unknown): void => setErro(e instanceof Error ? e.message : String(e))
+    window.launcher.getAppInfo().then(setInfo).catch(falhou)
+    window.launcher.listProjects().then(setProjetos).catch(falhou)
   }, [])
 
   return (
@@ -19,13 +21,17 @@ export default function App(): React.JSX.Element {
         <p className="subtitulo">Instale, atualize e jogue os projetos larp num só lugar.</p>
       </header>
 
-      <section className="cartao">
-        <h2>Em construção</h2>
-        <p>A lista de projetos chega na próxima etapa.</p>
-      </section>
+      {erro && <p className="erro">Erro: {erro}</p>}
+
+      {projetos && (
+        <section className="grade" aria-label="Projetos">
+          {projetos.map((p) => (
+            <CartaoProjeto key={p.id} projeto={p} />
+          ))}
+        </section>
+      )}
 
       <footer>
-        {erro && <span className="erro">Falha ao falar com o processo principal: {erro}</span>}
         {info && (
           <span>
             v{info.version} · Electron {info.electron} · {info.platform}/{info.arch}

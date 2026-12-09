@@ -6,6 +6,8 @@
   --texto: #e7e9ee;
   --texto-suave: #9aa1ad;
   --erro: #ff6b6b;
+  --link: #8fb4ff;
+  --etiqueta: #2a2f39;
   font-family: 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif;
   background: var(--fundo);
   color: var(--texto);
@@ -56,8 +58,91 @@ h2 {
   color: var(--texto-suave);
 }
 
-footer {
+.app > footer {
   margin-top: auto;
+  font-size: 12px;
+  color: var(--texto-suave);
+}
+
+a {
+  color: var(--link);
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
+}
+
+.grade {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 16px;
+}
+
+.projeto {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.projeto > header {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.projeto h2 {
+  margin: 0;
+}
+
+.projeto .repo {
+  font-size: 12px;
+  color: var(--texto-suave);
+}
+
+.projeto p {
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.etiquetas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.etiquetas li {
+  padding: 3px 8px;
+  font-size: 12px;
+  background: var(--etiqueta);
+  border-radius: 999px;
+}
+
+.projeto .observacao,
+.projeto .variantes {
+  font-size: 13px;
+}
+
+.variantes strong {
+  color: var(--texto);
+  font-weight: 600;
+}
+
+.links {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: auto;
+  padding-top: 8px;
+  font-size: 13px;
+  border-top: 1px solid var(--borda);
+}
+
+.licenca {
+  margin-left: auto;
   font-size: 12px;
   color: var(--texto-suave);
 }

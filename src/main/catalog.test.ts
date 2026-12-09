@@ -1,0 +1,149 @@
+import { describe, expect, it } from 'vitest'
+import { carregarCatalogo, validarCatalogo } from './catalog'
+import catalogoEmbutido from '../../catalog/projects.json'
+
+// Nomes reais de assets das releases, coletados em 09/12/2026.
+// Servem para garantir que as regex do catálogo pegam o arquivo certo e só ele.
+const ASSETS_REAIS: Record<string, string[]> = {
+  larpcity: [
+    'larp-v1.3.0-windows-FULL.zip',
+    'larp-v1.3.0-windows-UPDATE.zip',
+    'larp-v1.3.0-amd-windows-amd-FULL.zip',
+    'larp-v1.3.0-amd-windows-amd-UPDATE.zip',
+    'larp-v1.3.0-linux-linux-FULL.zip',
+    'larp-v1.3.0-linux-linux-UPDATE.zip',
+    'larp-v1.3.1-arc-rc.2-windows-arc-FULL.zip',
+    'larp-v1.3.1-arc-rc.2-windows-arc-UPDATE.zip',
+    'larp-v1.3.1-rc.3-test1-windows-nvidia-UPDATE.zip',
+    'SHA256SUMS.txt'
+  ],
+  delusion: [
+    'DelusionFix.zip',
+    'DelusionFix8GB.zip',
+    'LarpGpuFixer.exe',
+    'Delusion.zip',
+    'Delusion.zip.sha256'
+  ],
+  dilih: ['Larp-dilih-1.2.4.3.zip'],
+  vodka: ['vodka-win64.zip', 'SHA256SUMS.txt'],
+  clancy: ['Clancy-1.6.2.zip', 'Clancy-1.6.2.zip.sha256']
+}
+
+// Qual asset cada variante deve escolher (pacote completo e, se houver, atualização).
+const ESPERADO: Record<string, Record<string, { completo: string[]; atualizacao?: string[] }>> = {
+  larpcity: {
+    nvidia: {
+      completo: ['larp-v1.3.0-windows-FULL.zip'],
+      atualizacao: [
+        'larp-v1.3.0-windows-UPDATE.zip',
+        'larp-v1.3.1-rc.3-test1-windows-nvidia-UPDATE.zip'
+      ]
+    },
+    amd: {
+      completo: ['larp-v1.3.0-amd-windows-amd-FULL.zip'],
+      atualizacao: ['larp-v1.3.0-amd-windows-amd-UPDATE.zip']
+    },
+    arc: {
+      completo: ['larp-v1.3.1-arc-rc.2-windows-arc-FULL.zip'],
+      atualizacao: ['larp-v1.3.1-arc-rc.2-windows-arc-UPDATE.zip']
+    }
+  },
+  delusion: {
+    padrao: { completo: ['DelusionFix.zip', 'Delusion.zip'] },
+    '8gb': { completo: ['DelusionFix8GB.zip'] }
+  },
+  dilih: { padrao: { completo: ['Larp-dilih-1.2.4.3.zip'] } },
+  vodka: { padrao: { completo: ['vodka-win64.zip'] } },
+  clancy: { padrao: { completo: ['Clancy-1.6.2.zip'] } }
+}
+
+const casam = (regex: string, nomes: string[]): string[] =>
+  nomes.filter((n) => new RegExp(regex).test(n))
+
+describe('catálogo embutido', () => {
+  const catalogo = carregarCatalogo()
+
+  it('é válido e tem os 5 projetos', () => {
+    expect(catalogo.projetos.map((p) => p.id)).toEqual([
+      'larpcity',
+      'delusion',
+      'dilih',
+      'vodka',
+      'clancy'
+    ])
+  })
+
+  it('aponta os links para o próprio repo', () => {
+    for (const p of catalogo.projetos) {
+      expect(p.links.repo).toBe(`https://github.com/${p.repo}`)
+      expect(p.links.releases).toBe(`https://github.com/${p.repo}/releases`)
+    }
+  })
+
+  for (const p of catalogoEmbutido.projetos) {
+    describe(p.nome, () => {
+      const nomes = ASSETS_REAIS[p.id] ?? []
+
+      for (const v of p.variantes) {
+        it(`variante ${v.id} escolhe só o asset certo`, () => {
+          const esperado = ESPERADO[p.id]?.[v.id]
+          expect(esperado, 'faltou o caso de teste desta variante').toBeDefined()
+          expect(casam(v.asset, nomes)).toEqual(esperado!.completo)
+          if ('assetAtualizacao' in v && v.assetAtualizacao) {
+            expect(casam(v.assetAtualizacao, nomes)).toEqual(esperado!.atualizacao)
+          }
+        })
+      }
+
+      if ('checksum' in p && p.checksum) {
+        it('reconhece o arquivo de hashes', () => {
+          expect(casam(p.checksum.arquivo, nomes).length).toBeGreaterThan(0)
+        })
+      }
+    })
+  }
+})
+
+describe('validarCatalogo', () => {
+  const base = () =>
+    structuredClone(catalogoEmbutido) as { versao: number; projetos: Record<string, unknown>[] }
+
+  it('recusa regex inválida', () => {
+    const c = base()
+    ;(c.projetos[0]!['variantes'] as Record<string, unknown>[])[0]!['asset'] = '([a-'
+    expect(() => validarCatalogo(c)).toThrow(/expressão regular inválida/)
+  })
+
+  it('recusa id de projeto repetido', () => {
+    const c = base()
+    c.projetos[1]!['id'] = c.projetos[0]!['id']
+    expect(() => validarCatalogo(c)).toThrow(/projeto repetido/)
+  })
+
+  it('recusa repo repetido, mesmo com maiúsculas diferentes', () => {
+    const c = base()
+    c.projetos[1]!['repo'] = String(c.projetos[0]!['repo']).toUpperCase()
+    expect(() => validarCatalogo(c)).toThrow(/repo repetido/)
+  })
+
+  it('recusa variante repetida', () => {
+    const c = base()
+    const vs = c.projetos[0]!['variantes'] as Record<string, unknown>[]
+    vs[1]!['id'] = vs[0]!['id']
+    expect(() => validarCatalogo(c)).toThrow(/variante repetida/)
+  })
+
+  it('recusa campo desconhecido e adaptador inexistente', () => {
+    const c = base()
+    c.projetos[0]!['extra'] = true
+    c.projetos[1]!['adaptador'] = 'nao-existe'
+    expect(() => validarCatalogo(c)).toThrow(/Catálogo inválido/)
+  })
+
+  it('recusa repo fora do formato dono/repositorio e link sem https', () => {
+    const c = base()
+    c.projetos[0]!['repo'] = 'https://github.com/larpcity/larp'
+    ;(c.projetos[1]!['links'] as Record<string, unknown>)['repo'] = 'http://github.com/x/y'
+    expect(() => validarCatalogo(c)).toThrow(/dono\/repositorio/)
+  })
+})

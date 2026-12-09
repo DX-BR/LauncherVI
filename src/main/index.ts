@@ -1,6 +1,7 @@
 import { join } from 'node:path'
 import { app, BrowserWindow, ipcMain, shell } from 'electron'
 import { IpcChannels, type AppInfo } from '@shared/api'
+import { carregarCatalogo } from './catalog'
 
 function createWindow(): void {
   const win = new BrowserWindow({
@@ -49,6 +50,7 @@ function registerIpc(): void {
     chrome: process.versions.chrome,
     node: process.versions.node
   }))
+  ipcMain.handle(IpcChannels.listProjects, () => carregarCatalogo().projetos)
 }
 
 if (!app.requestSingleInstanceLock()) {

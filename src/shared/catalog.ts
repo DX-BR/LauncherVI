@@ -1,0 +1,127 @@
+// Schema do catálogo de projetos (catalog/projects.json).
+// O main valida o JSON com estes schemas; o renderer usa só os tipos.
+import { z } from 'zod'
+
+export const FABRICANTES_GPU = ['nvidia', 'amd', 'intel'] as const
+export const ADAPTADORES = ['larpcity', 'delusion', 'dilih', 'vodka', 'clancy'] as const
+
+const fabricante = z.enum(FABRICANTES_GPU)
+const slug = z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'use só minúsculas, números e hífen')
+const textoCurto = z.string().trim().min(1)
+const urlHttps = z.url({ protocol: /^https$/ })
+
+/** Expressão regular guardada como texto; precisa compilar. */
+const regex = z
+  .string()
+  .min(1)
+  .refine((s) => {
+    try {
+      new RegExp(s)
+      return true
+    } catch {
+      return false
+    }
+  }, 'expressão regular inválida')
+
+const requisitosVarianteSchema = z
+  .object({
+    gpu: z.array(fabricante).min(1).optional(),
+    vramMinGb: z.number().positive().optional()
+  })
+  .strict()
+
+export const varianteSchema = z
+  .object({
+    id: slug,
+    nome: textoCurto,
+    descricao: textoCurto.optional(),
+    /** Regex do nome do asset do pacote completo. */
+    asset: regex,
+    /** Regex do asset de atualização incremental (ex.: UPDATE.zip do LarpCity). */
+    assetAtualizacao: regex.optional(),
+    requisitos: requisitosVarianteSchema.optional()
+  })
+  .strict()
+
+export const requisitosSchema = z
+  .object({
+    gpu: z.array(fabricante).min(1),
+    vramMinGb: z.number().positive().optional(),
+    ramRecomendadaGb: z.number().positive().optional(),
+    avx2: z.boolean().optional(),
+    observacao: textoCurto.optional()
+  })
+  .strict()
+
+export const projetoSchema = z
+  .object({
+    id: slug,
+    nome: textoCurto,
+    descricao: textoCurto,
+    repo: z.string().regex(/^[\w.-]+\/[\w.-]+$/, 'formato esperado: dono/repositorio'),
+    licenca: textoCurto,
+    adaptador: z.enum(ADAPTADORES),
+    requisitos: requisitosSchema,
+    variantes: z.array(varianteSchema).min(1),
+    /** Asset extra com os hashes, quando o projeto publica um. O digest da API do GitHub vem antes. */
+    checksum: z.object({ arquivo: regex }).strict().optional(),
+    links: z
+      .object({
+        repo: urlHttps,
+        releases: urlHttps,
+        discussoes: urlHttps.optional(),
+        comunidade: urlHttps.optional()
+      })
+      .strict()
+  })
+  .strict()
+  .superRefine((p, ctx) => {
+    const vistos = new Set<string>()
+    p.variantes.forEach((v, i) => {
+      if (vistos.has(v.id)) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['variantes', i, 'id'],
+          message: `variante repetida: ${v.id}`
+        })
+      }
+      vistos.add(v.id)
+    })
+  })
+
+export const catalogoSchema = z
+  .object({
+    versao: z.literal(1),
+    projetos: z.array(projetoSchema).min(1)
+  })
+  .strict()
+  .superRefine((c, ctx) => {
+    const ids = new Set<string>()
+    const repos = new Set<string>()
+    c.projetos.forEach((p, i) => {
+      if (ids.has(p.id)) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['projetos', i, 'id'],
+          message: `projeto repetido: ${p.id}`
+        })
+      }
+      const repo = p.repo.toLowerCase()
+      if (repos.has(repo)) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['projetos', i, 'repo'],
+          message: `repo repetido: ${p.repo}`
+        })
+      }
+      ids.add(p.id)
+      repos.add(repo)
+    })
+  })
+
+export type FabricanteGpu = (typeof FABRICANTES_GPU)[number]
+export type Adaptador = (typeof ADAPTADORES)[number]
+export type Variante = z.infer<typeof varianteSchema>
+export type Requisitos = z.infer<typeof requisitosSchema>
+export type Projeto = z.infer<typeof projetoSchema>
+export type Catalogo = z.infer<typeof catalogoSchema>
