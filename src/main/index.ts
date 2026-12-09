@@ -4,9 +4,14 @@ import { IpcChannels, type AppInfo } from '@shared/api'
 import type { Projeto } from '@shared/catalog'
 import type { EscolhaPastaJogo, InfoHardware } from '@shared/hardware'
 import { carregarCatalogo } from './catalog'
+import type { OpcoesInstalar } from '@shared/instalacoes'
+import { adaptadorDe } from './adaptadores'
 import { GerenciadorDownloads } from './download/gerenciador'
 import { ClienteGitHub } from './github/cliente'
 import { detectarHardware } from './hardware/detectar'
+import { ArmazemEstado } from './instalacao/estado'
+import { Instalador } from './instalacao/instalador'
+import { criarExecutor, processosNaPasta } from './instalacao/processos'
 import { validarPastaJogo } from './pastaJogo'
 import { ArmazemPreferencias } from './preferencias'
 import { resumirProjeto } from './releases'
@@ -142,25 +147,47 @@ function registerIpc(): void {
     return id
   }
 
-  // O renderer só diz o projeto e a variante; URL, hash e pastas são resolvidos aqui.
-  ipcMain.handle(IpcChannels.startDownload, async (_e, id: unknown, varianteId: unknown) => {
-    const projeto = projetoPorId(id)
-    const resumo = await resumirProjeto(cliente, projeto, await prefs.incluirPreRelease(projeto.id))
-    const v = resumo.variantes.find((x) => x.varianteId === varianteId)
-    if (!v?.versao || !v.asset) throw new Error('Esta variante não tem versão para baixar.')
-    if (!v.asset.url.startsWith(`https://github.com/${projeto.repo}/releases/download/`)) {
-      throw new Error('Endereço de download inesperado; o download foi recusado.')
+  const instalador = new Instalador({
+    pastaLocal: pastaLocal(),
+    estado: new ArmazemEstado(join(pastaLocal(), 'state.json')),
+    downloads,
+    adaptador: (p) => adaptadorDe(p.adaptador),
+    resumir: async (p, tag) =>
+      resumirProjeto(cliente, p, await prefs.incluirPreRelease(p.id), tag ? { tag } : {}),
+    pastaJogo: async () => {
+      const pasta = await prefs.pastaJogo()
+      return pasta && (await validarPastaJogo(pasta)).valida ? pasta : null
+    },
+    executar: criarExecutor(join(pastaLocal(), 'logs')),
+    processosNaPasta
+  })
+
+  // O renderer só diz o projeto e a variante; URL, hash e pastas são resolvidos no main.
+  ipcMain.handle(IpcChannels.listInstalls, () => instalador.listar(carregarCatalogo().projetos))
+  ipcMain.handle(
+    IpcChannels.installProject,
+    (_e, id: unknown, varianteId: unknown, opcoes: unknown) => {
+      if (typeof varianteId !== 'string') throw new Error('Variante inválida.')
+      return instalador.instalar(projetoPorId(id), varianteId, lerOpcoesInstalar(opcoes))
     }
-    const tag = nomeDePasta(v.versao.tag)
-    const pasta = projeto.variantes.length > 1 ? `${tag}-${v.varianteId}` : tag
-    return downloads.iniciar({
-      projetoId: projeto.id,
-      varianteId: v.varianteId,
-      tag: v.versao.tag,
-      asset: v.asset,
-      pastaDownload: join(pastaLocal(), 'downloads', projeto.id, tag),
-      destino: join(pastaLocal(), 'apps', projeto.id, pasta)
-    })
+  )
+  ipcMain.handle(IpcChannels.updateProject, (_e, id: unknown) =>
+    instalador.atualizar(projetoPorId(id))
+  )
+  ipcMain.handle(IpcChannels.uninstallProject, (_e, id: unknown, opcoes: unknown) => {
+    const apagarSaves =
+      typeof opcoes === 'object' && opcoes !== null && 'apagarSaves' in opcoes
+        ? opcoes.apagarSaves === true
+        : false
+    return instalador.desinstalar(projetoPorId(id), { apagarSaves })
+  })
+  ipcMain.handle(IpcChannels.openInstallFolder, async (_e, id: unknown) => {
+    const inst = (await instalador.listar(carregarCatalogo().projetos)).find(
+      (i) => i.projetoId === projetoPorId(id).id
+    )
+    if (!inst) throw new Error('Este projeto não está instalado.')
+    const erro = await shell.openPath(inst.pasta)
+    if (erro) throw new Error(erro)
   })
   ipcMain.handle(IpcChannels.pauseDownload, (_e, id: unknown) => downloads.pausar(idDownload(id)))
   ipcMain.handle(IpcChannels.resumeDownload, (_e, id: unknown) => downloads.retomar(idDownload(id)))
@@ -168,18 +195,17 @@ function registerIpc(): void {
     downloads.cancelar(idDownload(id))
   )
   ipcMain.handle(IpcChannels.listDownloads, () => downloads.listar())
-  ipcMain.handle(IpcChannels.openDownloadFolder, async (_e, id: unknown) => {
-    const pasta = downloads.listar().find((d) => d.id === idDownload(id))?.pasta
-    if (!pasta) throw new Error('Este download ainda não foi extraído.')
-    const erro = await shell.openPath(pasta)
-    if (erro) throw new Error(erro)
-  })
 }
 
-/** Troca caracteres que o Windows não aceita em nomes de pasta. */
-function nomeDePasta(nome: string): string {
-  // eslint-disable-next-line no-control-regex
-  return nome.replace(/[<>:"/\\|?*\x00-\x1f]/g, '_').replace(/[. ]+$/, '_')
+/** Valida as opções de instalação vindas do renderer. */
+function lerOpcoesInstalar(opcoes: unknown): OpcoesInstalar {
+  if (typeof opcoes !== 'object' || opcoes === null) return {}
+  const r: OpcoesInstalar = {}
+  if ('tag' in opcoes && typeof opcoes.tag === 'string' && opcoes.tag) r.tag = opcoes.tag
+  if ('componentes' in opcoes && Array.isArray(opcoes.componentes)) {
+    r.componentes = opcoes.componentes.filter((c): c is string => typeof c === 'string')
+  }
+  return r
 }
 
 /** Pasta local (não sincronizada) do launcher: %LOCALAPPDATA%\LauncherVI. */

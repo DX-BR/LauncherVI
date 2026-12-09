@@ -1,0 +1,66 @@
+import { readFile, writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
+import type { Instalacao } from '@shared/instalacoes'
+import type { ContextoAdaptador, PlanoAtualizacao, VersaoNova } from './tipos'
+
+const BOM = '\uFEFF'
+
+/** Lê um texto tirando o BOM; null se o arquivo não existe. */
+export async function lerTexto(arquivo: string): Promise<string | null> {
+  try {
+    return (await readFile(arquivo, 'utf8')).replace(/^\uFEFF/, '')
+  } catch {
+    return null
+  }
+}
+
+/** Grava como o `Set-Content -Encoding utf8` do Windows PowerShell: UTF-8 com BOM e CRLF. */
+export async function gravarTextoWindows(arquivo: string, texto: string): Promise<void> {
+  await writeFile(arquivo, BOM + texto.replace(/\r?\n/g, '\r\n'))
+}
+
+/** `game-dir.txt` do larp (LarpCity, DropItLikeItsHot): uma linha com a pasta do jogo. */
+export async function gravarGameDir(ctx: ContextoAdaptador, pasta: string): Promise<void> {
+  if (!ctx.pastaJogo) return
+  await gravarTextoWindows(join(pasta, 'game-dir.txt'), `${ctx.pastaJogo}\n`)
+}
+
+/**
+ * Troca o valor de `chave = valor` num .ini mantendo o resto (linhas e comentários);
+ * se a chave não existe, vai no fim.
+ */
+export function definirChaveIni(texto: string, chave: string, valor: string): string {
+  const linhas = texto.split(/\r?\n/)
+  const re = new RegExp(`^\\s*${chave.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*=`, 'i')
+  const i = linhas.findIndex((l) => re.test(l))
+  if (i >= 0) linhas[i] = `${chave} = ${valor}`
+  else {
+    if (linhas.length && linhas[linhas.length - 1] === '') linhas.pop()
+    linhas.push(`${chave} = ${valor}`, '')
+  }
+  return linhas.join('\n')
+}
+
+/** Versão "maior.menor" de uma tag (v1.3.1-amd-rc.3 → "1.3"); null se não der para ler. */
+export function serieDaVersao(tag: string): string | null {
+  const m = /^v?(\d+)\.(\d+)/.exec(tag)
+  return m ? `${m[1]}.${m[2]}` : null
+}
+
+export const porCimaComCompleto =
+  (motivo: string) =>
+  (_inst: Instalacao, nova: VersaoNova): PlanoAtualizacao => ({
+    modo: 'por-cima',
+    asset: nova.asset,
+    motivo
+  })
+
+export const pastaNovaComCompleto =
+  (motivo: string) =>
+  (_inst: Instalacao, nova: VersaoNova): PlanoAtualizacao => ({
+    modo: 'pasta-nova',
+    asset: nova.asset,
+    motivo
+  })
+
+export const nada = async (): Promise<void> => undefined

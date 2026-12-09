@@ -470,3 +470,63 @@ details summary {
   font-size: 12px;
   color: var(--texto);
 }
+
+/* Instalação do projeto (etapa 6) */
+.instalacao {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  font-size: 13px;
+  background: var(--fundo);
+  border: 1px solid var(--borda);
+  border-left: 3px solid var(--ok);
+  border-radius: 6px;
+}
+.linha-instalacao {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+}
+.linha-instalacao .data,
+.instalacao .observacao {
+  color: var(--texto-suave);
+}
+.instalacao code,
+.download p,
+.versoes > p {
+  overflow-wrap: anywhere;
+}
+.instalacao p {
+  margin: 0;
+}
+.confirmacao {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.confirmacao label,
+.componentes label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.componentes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: 0 0 6px;
+  padding: 6px 10px;
+  border: 1px solid var(--borda);
+  border-radius: 6px;
+  font-size: 12px;
+}
+.componentes legend {
+  color: var(--texto-suave);
+  padding: 0 4px;
+}
+button.perigo {
+  border-color: var(--erro);
+  color: var(--erro);
+}

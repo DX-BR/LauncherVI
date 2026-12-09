@@ -3,6 +3,12 @@
 import type { Projeto } from './catalog'
 import type { EstadoDownload } from './downloads'
 import type { EscolhaPastaJogo, InfoHardware, ResultadoPastaJogo } from './hardware'
+import type {
+  InfoInstalacao,
+  OpcoesDesinstalar,
+  OpcoesInstalar,
+  ResultadoDesinstalar
+} from './instalacoes'
 import type { ResumoProjeto } from './releases'
 
 export interface AppInfo {
@@ -31,15 +37,28 @@ export interface LauncherApi {
   chooseGameFolder(): Promise<EscolhaPastaJogo>
   /** Valida e salva uma pasta (ex.: a subpasta sugerida). */
   useGameFolder(pasta: string): Promise<ResultadoPastaJogo>
-  /** Baixa, confere o SHA-256 e extrai a versão atual da variante (um download por projeto). */
-  startDownload(projetoId: string, varianteId: string): Promise<EstadoDownload>
+  /** Instalações registradas (state.json). */
+  listInstalls(): Promise<InfoInstalacao[]>
+  /**
+   * Baixa, confere, extrai e prepara a variante (pelo adaptador do projeto). O andamento chega
+   * por `onDownloadUpdate`. Sem `tag`, instala a versão mais nova do canal escolhido.
+   */
+  installProject(
+    projetoId: string,
+    varianteId: string,
+    opcoes?: OpcoesInstalar
+  ): Promise<EstadoDownload>
+  /** Atualiza para a versão mais nova (faz backup dos saves antes). */
+  updateProject(projetoId: string): Promise<EstadoDownload>
+  /** Remove a instalação; os saves vão para o backup, a não ser que `apagarSaves`. */
+  uninstallProject(projetoId: string, opcoes: OpcoesDesinstalar): Promise<ResultadoDesinstalar>
+  /** Abre no Explorer a pasta da instalação. */
+  openInstallFolder(projetoId: string): Promise<void>
   pauseDownload(id: string): Promise<EstadoDownload>
   resumeDownload(id: string): Promise<EstadoDownload>
   /** Para o download e apaga o que já foi baixado. */
   cancelDownload(id: string): Promise<EstadoDownload>
   listDownloads(): Promise<EstadoDownload[]>
-  /** Abre no Explorer a pasta onde o pacote foi extraído. */
-  openDownloadFolder(id: string): Promise<void>
   /** Recebe cada mudança de estado dos downloads; devolve a função que cancela a inscrição. */
   onDownloadUpdate(callback: (estado: EstadoDownload) => void): () => void
 }
@@ -54,11 +73,14 @@ export const IpcChannels = {
   getGameFolder: 'game-folder:get',
   chooseGameFolder: 'game-folder:choose',
   useGameFolder: 'game-folder:use',
-  startDownload: 'downloads:start',
+  listInstalls: 'installs:list',
+  installProject: 'installs:install',
+  updateProject: 'installs:update',
+  uninstallProject: 'installs:uninstall',
+  openInstallFolder: 'installs:open-folder',
   pauseDownload: 'downloads:pause',
   resumeDownload: 'downloads:resume',
   cancelDownload: 'downloads:cancel',
   listDownloads: 'downloads:list',
-  openDownloadFolder: 'downloads:open-folder',
   downloadUpdate: 'downloads:update'
 } as const

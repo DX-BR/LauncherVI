@@ -15,6 +15,11 @@ export interface OpcoesExtrair {
   onProgresso?: (feito: number, total: number) => void
   /** Chamada antes de gravar qualquer coisa, com o total descompactado; lance erro para parar. */
   antesDeExtrair?: (totalBytes: number) => Promise<void> | void
+  /**
+   * Pasta de dentro do zip a extrair no lugar da raiz. Um nome extrai só o que está nessa pasta
+   * (o resto é ignorado); `'auto'` tira a pasta raiz quando o zip inteiro está dentro de uma só.
+   */
+  subpasta?: string
 }
 
 export interface ResultadoExtracao {
@@ -73,6 +78,33 @@ function conferidor(entrada: yauzl.Entry, onBytes: (n: number) => void): Transfo
   })
 }
 
+interface EntradaSegura {
+  entrada: yauzl.Entry
+  caminho: string
+}
+
+/** Aplica a opção `subpasta`: deixa só as entradas da pasta e tira o prefixo delas. */
+export function dentroDaSubpasta<T extends { caminho: string }>(
+  entradas: T[],
+  subpasta: string
+): T[] {
+  let prefixo: string
+  if (subpasta === 'auto') {
+    const primeiras = new Set(entradas.map((e) => e.caminho.split('/')[0]!.toLowerCase()))
+    const todasDentro = entradas.every((e) => e.caminho.includes('/'))
+    if (primeiras.size !== 1 || !todasDentro) return entradas
+    prefixo = entradas[0]!.caminho.split('/')[0]! + '/'
+  } else {
+    prefixo = subpasta.replace(/[\\/]+$/, '') + '/'
+  }
+  const p = prefixo.toLowerCase()
+  const r = entradas
+    .filter((e) => e.caminho.toLowerCase().startsWith(p) && e.caminho.length > p.length)
+    .map((e) => ({ ...e, caminho: e.caminho.slice(p.length) }))
+  if (r.length === 0) throw new ErroZip(`O pacote não tem a pasta ${prefixo} esperada.`)
+  return r
+}
+
 /**
  * Extrai `zip` para `destino` em streaming. Primeiro lê o índice inteiro e recusa o pacote
  * se houver qualquer caminho inseguro (zip-slip), antes de gravar o primeiro arquivo.
@@ -91,7 +123,7 @@ export async function extrairZip(
   }
 
   try {
-    const entradas: { entrada: yauzl.Entry; caminho: string }[] = []
+    const entradas: EntradaSegura[] = []
     let total = 0
     try {
       for await (const entrada of arquivoZip.eachEntry()) {
@@ -105,6 +137,12 @@ export async function extrairZip(
       throw traduzirErroYauzl(e)
     }
     if (entradas.length === 0) throw new ErroZip('O arquivo zip está vazio.')
+    if (op.subpasta) {
+      const filtradas = dentroDaSubpasta(entradas, op.subpasta)
+      entradas.length = 0
+      entradas.push(...filtradas)
+      total = filtradas.reduce((t, e) => t + e.entrada.uncompressedSize, 0)
+    }
 
     await op.antesDeExtrair?.(total)
 

@@ -8,12 +8,16 @@ const ROTULO_FASE: Record<FaseDownload, string> = {
   pausado: 'Pausado',
   verificando: 'Conferindo SHA-256',
   extraindo: 'Extraindo',
+  instalando: 'Instalando',
   concluido: 'Pronto',
   erro: 'Falhou',
   cancelado: 'Cancelado'
 }
 
+const ROTULO_OPERACAO = { instalar: 'Instalação', atualizar: 'Atualização' } as const
+
 function detalhe(d: EstadoDownload): string {
+  if (d.fase === 'instalando') return d.etapa ?? ''
   const pct = d.total > 0 ? Math.floor((d.feito / d.total) * 100) : 0
   const partes = [`${pct}%`, `${tamanho(d.feito)} de ${tamanho(d.total)}`]
   if (d.fase === 'baixando' && d.velocidade) partes.push(`${tamanho(d.velocidade)}/s`)
@@ -21,18 +25,11 @@ function detalhe(d: EstadoDownload): string {
   return partes.join(' · ')
 }
 
-/** Botão de baixar e, durante o download, progresso e ações (pausar, retomar, cancelar). */
-export function AcoesDownload({
-  projetoId,
-  varianteId,
-  download
-}: {
-  projetoId: string
-  varianteId: string
-  download: EstadoDownload | null
-}): React.JSX.Element {
+/** Andamento da instalação/atualização do projeto, com pausar, retomar e cancelar. */
+export function ProgressoDownload({ download }: { download: EstadoDownload }): React.JSX.Element {
   const [erro, setErro] = useState<string | null>(null)
   const [ocupado, setOcupado] = useState(false)
+  const d = download
 
   const agir = (acao: () => Promise<unknown>): void => {
     setErro(null)
@@ -42,78 +39,66 @@ export function AcoesDownload({
       .finally(() => setOcupado(false))
   }
 
-  const meu = download?.varianteId === varianteId ? download : null
-  const outroAtivo = !!download && !meu && downloadAtivo(download.fase)
-  const ativo = meu && downloadAtivo(meu.fase)
-
   return (
     <div className="download">
-      {ativo ? (
+      {downloadAtivo(d.fase) && (
         <>
           <div className="linha-download">
-            <span className="fase">{ROTULO_FASE[meu.fase]}</span>
-            <span className="detalhe">{detalhe(meu)}</span>
+            <span className="fase">
+              {ROTULO_OPERACAO[d.operacao]} {d.tag}: {ROTULO_FASE[d.fase]}
+            </span>
+            <span className="detalhe">{detalhe(d)}</span>
           </div>
-          <progress max={meu.total || 1} value={meu.feito} />
+          {d.fase === 'instalando' ? <progress /> : <progress max={d.total || 1} value={d.feito} />}
           <div className="botoes">
-            {meu.fase === 'baixando' && (
+            {d.fase === 'baixando' && (
               <button
                 type="button"
                 disabled={ocupado}
-                onClick={() => agir(() => window.launcher.pauseDownload(meu.id))}
+                onClick={() => agir(() => window.launcher.pauseDownload(d.id))}
               >
                 Pausar
               </button>
             )}
-            {meu.fase === 'pausado' && (
+            {d.fase === 'pausado' && (
               <button
                 type="button"
                 disabled={ocupado}
-                onClick={() => agir(() => window.launcher.resumeDownload(meu.id))}
+                onClick={() => agir(() => window.launcher.resumeDownload(d.id))}
               >
                 Retomar
               </button>
             )}
-            <button
-              type="button"
-              disabled={ocupado}
-              onClick={() => agir(() => window.launcher.cancelDownload(meu.id))}
-            >
-              Cancelar
-            </button>
+            {d.fase !== 'instalando' && (
+              <button
+                type="button"
+                disabled={ocupado}
+                onClick={() => agir(() => window.launcher.cancelDownload(d.id))}
+              >
+                Cancelar
+              </button>
+            )}
           </div>
         </>
-      ) : (
-        <div className="botoes">
-          {meu?.fase !== 'concluido' && (
-            <button
-              type="button"
-              disabled={ocupado || outroAtivo}
-              title={outroAtivo ? 'Já há um download deste projeto em andamento.' : undefined}
-              onClick={() => agir(() => window.launcher.startDownload(projetoId, varianteId))}
-            >
-              {meu?.fase === 'erro' || meu?.fase === 'cancelado'
-                ? 'Baixar de novo'
-                : 'Baixar e extrair'}
-            </button>
-          )}
-          {meu?.fase === 'concluido' && (
-            <button
-              type="button"
-              onClick={() => agir(() => window.launcher.openDownloadFolder(meu.id))}
-            >
-              Abrir pasta
-            </button>
-          )}
-        </div>
       )}
-      {meu?.fase === 'concluido' && (
+      {d.fase === 'concluido' && (
         <p className="ok">
-          Extraído em <code>{meu.pasta}</code>
+          {ROTULO_OPERACAO[d.operacao]} de {d.tag} concluída.
         </p>
       )}
-      {meu?.aviso && <p className="alerta">{meu.aviso}</p>}
-      {meu?.fase === 'erro' && <p className="erro">{meu.erro}</p>}
+      {d.fase === 'cancelado' && (
+        <p className="observacao">{ROTULO_OPERACAO[d.operacao]} cancelada.</p>
+      )}
+      {d.avisos?.map((a) => (
+        <p key={a} className="alerta">
+          {a}
+        </p>
+      ))}
+      {d.fase === 'erro' && (
+        <p className="erro">
+          {ROTULO_OPERACAO[d.operacao]} falhou: {d.erro}
+        </p>
+      )}
       {erro && <p className="erro">{erro}</p>}
     </div>
   )

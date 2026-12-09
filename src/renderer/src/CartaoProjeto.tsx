@@ -69,7 +69,11 @@ export function CartaoProjeto({
 
       {compat && <SeloCompat compat={compat} />}
 
-      <VersoesProjeto projetoId={p.id} recomendada={compat?.varianteRecomendada ?? null} />
+      <VersoesProjeto
+        projetoId={p.id}
+        adaptador={p.adaptador}
+        recomendada={compat?.varianteRecomendada ?? null}
+      />
 
       <footer className="links">
         <a href={p.links.releases} target="_blank" rel="noreferrer">

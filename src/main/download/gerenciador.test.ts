@@ -59,7 +59,7 @@ describe('GerenciadorDownloads', () => {
     await g.iniciar(a)
     const fim = await g.aguardar('clancy')
     expect(fim).toMatchObject({ fase: 'concluido', pasta: a.destino })
-    expect(fim.aviso).toBeUndefined()
+    expect(fim.avisos).toBeUndefined()
     expect(await readFile(join(a.destino, 'Clancy Launcher.exe'), 'utf8')).toBe('MZ')
     expect(await readdir(a.pastaDownload)).toEqual([])
     expect(await readdir(join(pasta, 'apps', 'clancy'))).toEqual(['v1.6.2'])
@@ -102,7 +102,7 @@ describe('GerenciadorDownloads', () => {
     await g.iniciar(alvo(servidor.url, null))
     const fim = await g.aguardar('clancy')
     expect(fim.fase).toBe('concluido')
-    expect(fim.aviso).toMatch(/não publica SHA-256/)
+    expect(fim.avisos?.[0]).toMatch(/não publica SHA-256/)
   })
 
   it('pausa, retoma de onde parou e conclui', async () => {

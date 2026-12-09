@@ -1,21 +1,41 @@
 import { access, mkdir, rename, rm } from 'node:fs/promises'
 import { basename, dirname, join } from 'node:path'
-import { downloadAtivo, type EstadoDownload } from '@shared/downloads'
+import { downloadAtivo, type EstadoDownload, type OperacaoDownload } from '@shared/downloads'
 import type { InfoAsset } from '@shared/releases'
 import { espacoLivre, removerZoneIdentifier, sha256DoArquivo } from './arquivos'
 import { baixarArquivo } from './baixar'
 import { extrairZip } from './extrair'
+
+/** O que a instalação pode fazer durante o passo final. */
+export interface ContextoFinalizar {
+  signal: AbortSignal
+  /** Mostra o que está sendo feito (fase "instalando"). */
+  etapa(texto: string): void
+  /** Aviso que não impede a conclusão. */
+  avisar(texto: string): void
+}
 
 /** O que baixar e para onde extrair, já resolvido pelo main (o renderer nunca manda URLs). */
 export interface AlvoDownload {
   projetoId: string
   varianteId: string
   tag: string
+  operacao?: OperacaoDownload
   asset: InfoAsset
   /** Pasta onde o zip é baixado. */
   pastaDownload: string
-  /** Pasta final da extração; não pode existir ainda. */
+  /**
+   * Pasta final. Sem `finalizar`, a extração vira esta pasta, que não pode existir ainda.
+   * Com `finalizar`, a extração vai para uma pasta temporária ao lado dela.
+   */
   destino: string
+  /** Pasta de dentro do zip a usar como raiz (veja `extrairZip`). */
+  subpasta?: string
+  /**
+   * Passo final (fase "instalando"): recebe a pasta extraída e devolve a pasta da instalação.
+   * Não pode ser cancelado. O que sobrar da pasta extraída é apagado depois.
+   */
+  finalizar?: (extraida: string, ctx: ContextoFinalizar) => Promise<string>
 }
 
 export interface OpcoesGerenciador {
@@ -73,7 +93,7 @@ export class GerenciadorDownloads {
     if (atual && downloadAtivo(atual.estado.fase)) {
       throw new ErroGerenciador('Já existe um download em andamento para este projeto.')
     }
-    if (await existe(alvo.destino)) {
+    if (!alvo.finalizar && (await existe(alvo.destino))) {
       throw new ErroGerenciador(`Esta versão já foi extraída em ${alvo.destino}.`)
     }
     const tarefa: Tarefa = {
@@ -84,6 +104,7 @@ export class GerenciadorDownloads {
         varianteId: alvo.varianteId,
         tag: alvo.tag,
         arquivo: alvo.asset.nome,
+        operacao: alvo.operacao ?? 'instalar',
         fase: 'baixando',
         feito: 0,
         total: alvo.asset.tamanho
@@ -117,6 +138,9 @@ export class GerenciadorDownloads {
   async cancelar(id: string): Promise<EstadoDownload> {
     const t = this.obter(id)
     if (!downloadAtivo(t.estado.fase)) return { ...t.estado }
+    if (t.estado.fase === 'instalando') {
+      throw new ErroGerenciador('A instalação já está terminando e não pode ser cancelada agora.')
+    }
     t.motivoParada = 'cancelar'
     t.controle?.abort(new Error('cancelado'))
     await t.execucao
@@ -224,9 +248,7 @@ export class GerenciadorDownloads {
         )
       }
     } else {
-      this.mudar(t, {
-        aviso: 'Esta versão não publica SHA-256: o arquivo foi conferido só pelo CRC do zip.'
-      })
+      this.avisar(t, 'Esta versão não publica SHA-256: o arquivo foi conferido só pelo CRC do zip.')
     }
 
     // 3. Extração numa pasta temporária, que só vira a definitiva no fim.
@@ -236,6 +258,7 @@ export class GerenciadorDownloads {
     try {
       await extrairZip(zip, temp, {
         signal,
+        ...(alvo.subpasta && { subpasta: alvo.subpasta }),
         antesDeExtrair: async (bytes) => {
           await mkdir(dirname(temp), { recursive: true })
           const livre = await this.espaco(dirname(temp))
@@ -253,10 +276,12 @@ export class GerenciadorDownloads {
           this.mudar(t, { feito, total })
         }
       })
-      if (await existe(alvo.destino)) {
-        throw new ErroGerenciador(`Esta versão já foi extraída em ${alvo.destino}.`)
+      if (!alvo.finalizar) {
+        if (await existe(alvo.destino)) {
+          throw new ErroGerenciador(`Esta versão já foi extraída em ${alvo.destino}.`)
+        }
+        await rename(temp, alvo.destino)
       }
-      await rename(temp, alvo.destino)
     } catch (e) {
       await rm(temp, { recursive: true, force: true })
       // Zip com problema não serve para nova tentativa; já um cancelamento pode ser retomado.
@@ -264,8 +289,27 @@ export class GerenciadorDownloads {
       throw e
     }
 
+    // 4. Passo final da instalação (adaptador do projeto), sem cancelamento.
+    let pasta = alvo.destino
+    if (alvo.finalizar) {
+      this.mudar(t, { fase: 'instalando', feito: 0, total: 0, etapa: 'Instalando' })
+      try {
+        pasta = await alvo.finalizar(temp, {
+          signal: new AbortController().signal,
+          etapa: (texto) => this.mudar(t, { etapa: texto }),
+          avisar: (texto) => this.avisar(t, texto)
+        })
+      } finally {
+        await rm(temp, { recursive: true, force: true })
+      }
+    }
+    // O zip só sai depois do passo final: se ele falhar, a nova tentativa não baixa tudo de novo.
     await rm(zip, { force: true })
-    this.mudar(t, { fase: 'concluido', pasta: alvo.destino })
+    this.mudar(t, { fase: 'concluido', pasta, etapa: undefined })
+  }
+
+  private avisar(t: Tarefa, texto: string): void {
+    this.mudar(t, { avisos: [...(t.estado.avisos ?? []), texto] })
   }
 
   private async limparArquivos(alvo: AlvoDownload): Promise<void> {

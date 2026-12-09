@@ -13,13 +13,17 @@ const api: LauncherApi = {
   getGameFolder: () => ipcRenderer.invoke(IpcChannels.getGameFolder),
   chooseGameFolder: () => ipcRenderer.invoke(IpcChannels.chooseGameFolder),
   useGameFolder: (pasta) => ipcRenderer.invoke(IpcChannels.useGameFolder, pasta),
-  startDownload: (projetoId, varianteId) =>
-    ipcRenderer.invoke(IpcChannels.startDownload, projetoId, varianteId),
+  listInstalls: () => ipcRenderer.invoke(IpcChannels.listInstalls),
+  installProject: (projetoId, varianteId, opcoes) =>
+    ipcRenderer.invoke(IpcChannels.installProject, projetoId, varianteId, opcoes),
+  updateProject: (projetoId) => ipcRenderer.invoke(IpcChannels.updateProject, projetoId),
+  uninstallProject: (projetoId, opcoes) =>
+    ipcRenderer.invoke(IpcChannels.uninstallProject, projetoId, opcoes),
+  openInstallFolder: (projetoId) => ipcRenderer.invoke(IpcChannels.openInstallFolder, projetoId),
   pauseDownload: (id) => ipcRenderer.invoke(IpcChannels.pauseDownload, id),
   resumeDownload: (id) => ipcRenderer.invoke(IpcChannels.resumeDownload, id),
   cancelDownload: (id) => ipcRenderer.invoke(IpcChannels.cancelDownload, id),
   listDownloads: () => ipcRenderer.invoke(IpcChannels.listDownloads),
-  openDownloadFolder: (id) => ipcRenderer.invoke(IpcChannels.openDownloadFolder, id),
   onDownloadUpdate: (callback) => {
     const ouvinte = (_e: Electron.IpcRendererEvent, estado: EstadoDownload): void =>
       callback(estado)

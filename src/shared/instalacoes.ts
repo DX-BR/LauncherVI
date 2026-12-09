@@ -1,0 +1,50 @@
+// Instalações dos projetos (state.json), trocadas entre main e renderer.
+
+export interface PastaAnterior {
+  tag: string
+  pasta: string
+}
+
+export interface Instalacao {
+  projetoId: string
+  varianteId: string
+  /** Versão instalada (tag da release). */
+  tag: string
+  /** Pasta da instalação atual. */
+  pasta: string
+  instaladoEm: string
+  atualizadoEm?: string
+  /** Versão anterior mantida como volta (quando a atualização usou uma pasta nova). */
+  anterior?: PastaAnterior
+  /** Componentes extras escolhidos na instalação (VODKA: runtimes do get-runtimes.ps1). */
+  componentes?: string[]
+}
+
+export interface InfoInstalacao extends Instalacao {
+  /** Versão que o próprio projeto diz ter, quando ela difere da registrada (auto-update dele). */
+  versaoNoDisco?: string
+  /** A pasta sumiu do disco (apagada por fora do launcher). */
+  pastaAusente?: boolean
+}
+
+export interface OpcoesInstalar {
+  /** Versão específica (tag); sem ela, a mais nova do canal escolhido. */
+  tag?: string
+  /** VODKA: runtimes do get-runtimes.ps1 além de D3D12 e SDL3. */
+  componentes?: string[]
+}
+
+export interface OpcoesDesinstalar {
+  /** Apaga também os saves (inclusive os backups); sem isso eles ficam no backup. */
+  apagarSaves: boolean
+}
+
+export interface ResultadoDesinstalar {
+  /** Pasta do backup dos saves, quando eles foram mantidos. */
+  backup?: string
+  avisos: string[]
+}
+
+/** Runtimes que o get-runtimes.ps1 do VODKA aceita. D3D12 e SDL3 sempre vão. */
+export const COMPONENTES_VODKA = ['DLSS', 'Streamline', 'MFG', 'FSR', 'DLSSRR', 'DLSSINT8'] as const
+export const COMPONENTES_VODKA_BASE = ['D3D12', 'SDL3'] as const
