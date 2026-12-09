@@ -34,7 +34,8 @@ export const CODIGOS = {
   gpuNaoSuportada: 78 // VODKA
 } as const
 
-const usaOptionsIni = (a: Adaptador): boolean => a === 'larpcity' || a === 'delusion'
+const usaOptionsIni = (a: Adaptador): boolean =>
+  a === 'larpcity' || a === 'delusion' || a === 'bandaid'
 
 function corrigirGpuErrada(ctx: ContextoDiagnostico): string[] {
   const c = [

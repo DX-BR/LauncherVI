@@ -151,6 +151,29 @@
         "repo": "https://github.com/ka1qux/clancy-larp",
         "releases": "https://github.com/ka1qux/clancy-larp/releases"
       }
+    },
+    {
+      "id": "bandaid",
+      "nome": "Bandaid",
+      "descricao": "Versão modificada do larp focada em desempenho (menos trabalho do processador por quadro), com launcher próprio no estilo do menu do jogo e controles de teclado e mouse prontos.",
+      "repo": "dasidk/bandaid",
+      "licenca": "GPL-3.0",
+      "adaptador": "bandaid",
+      "requisitos": {
+        "gpu": ["nvidia", "amd", "intel"],
+        "observacao": "O projeto não publica requisitos mínimos; traz DLSS, FSR e o Agility SDK no pacote."
+      },
+      "variantes": [
+        {
+          "id": "padrao",
+          "nome": "Windows",
+          "asset": "^bandaid-\\d+\\.zip$"
+        }
+      ],
+      "links": {
+        "repo": "https://github.com/dasidk/bandaid",
+        "releases": "https://github.com/dasidk/bandaid/releases"
+      }
     }
   ]
 }

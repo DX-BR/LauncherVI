@@ -26,7 +26,9 @@ const ASSETS_REAIS: Record<string, string[]> = {
   ],
   dilih: ['Larp-dilih-1.2.4.3.zip'],
   vodka: ['vodka-win64.zip', 'SHA256SUMS.txt'],
-  clancy: ['Clancy-1.6.2.zip', 'Clancy-1.6.2.zip.sha256']
+  clancy: ['Clancy-1.6.2.zip', 'Clancy-1.6.2.zip.sha256'],
+  // O nome do zip não muda entre versões (a 1.0.7 ainda sai como bandaid-20261208.zip).
+  bandaid: ['bandaid-20261208.zip']
 }
 
 // Qual asset cada variante deve escolher (pacote completo e, se houver, atualização).
@@ -54,7 +56,8 @@ const ESPERADO: Record<string, Record<string, { completo: string[]; atualizacao?
   },
   dilih: { padrao: { completo: ['Larp-dilih-1.2.4.3.zip'] } },
   vodka: { padrao: { completo: ['vodka-win64.zip'] } },
-  clancy: { padrao: { completo: ['Clancy-1.6.2.zip'] } }
+  clancy: { padrao: { completo: ['Clancy-1.6.2.zip'] } },
+  bandaid: { padrao: { completo: ['bandaid-20261208.zip'] } }
 }
 
 const casam = (regex: string, nomes: string[]): string[] =>
@@ -63,13 +66,14 @@ const casam = (regex: string, nomes: string[]): string[] =>
 describe('catálogo embutido', () => {
   const catalogo = carregarCatalogo()
 
-  it('é válido e tem os 5 projetos', () => {
+  it('é válido e tem os 6 projetos', () => {
     expect(catalogo.projetos.map((p) => p.id)).toEqual([
       'larpcity',
       'delusion',
       'dilih',
       'vodka',
-      'clancy'
+      'clancy',
+      'bandaid'
     ])
   })
 

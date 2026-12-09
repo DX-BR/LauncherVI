@@ -193,6 +193,51 @@ describe('Jogador', () => {
     await rm(pastaCfg, { recursive: true, force: true })
   })
 
+  it('Bandaid: game-dir.txt com o executável e saves numa pasta própria', async () => {
+    const ini = join(pastaInst, 'options.ini')
+    await writeFile(ini, '; saves\ncache_dir = default\ndata_dir = default\nframe_rate = 60\n')
+    await montar('bandaid').jogador.jogar(projeto('bandaid'), {
+      modo: 'direto',
+      console: 'series-s'
+    })
+    expect(await readFile(join(pastaInst, 'game-dir.txt'), 'utf8')).toBe(
+      `\uFEFF${join(pastaJogo, 'game_scarlett_master.exe')}\r\n`
+    )
+    const dados = join(process.env['LOCALAPPDATA'] ?? '', 'LauncherVI', 'dados', 'bandaid')
+    expect(await readFile(ini, 'utf8')).toBe(
+      `; saves\ncache_dir = ${join(dados, 'cache')}\ndata_dir = ${join(dados, 'data')}\nframe_rate = 60\n`
+    )
+    // Uma pasta escolhida pelo usuário não é trocada.
+    await writeFile(ini, 'cache_dir = E:\\c\ndata_dir = E:\\d\n')
+    await adaptadorDe('bandaid').configure(
+      { pastaJogo } as Parameters<ReturnType<typeof adaptadorDe>['configure']>[0],
+      pastaInst
+    )
+    expect(await readFile(ini, 'utf8')).toBe('cache_dir = E:\\c\ndata_dir = E:\\d\n')
+  })
+
+  it('Bandaid: a atualização numa pasta nova traz as configurações da anterior', async () => {
+    const antiga = join(base, 'apps', 'antiga')
+    await mkdir(antiga, { recursive: true })
+    await writeFile(join(antiga, 'options.ini'), 'frame_rate = 40\nvelha = 1\n')
+    await writeFile(join(antiga, 'controls.ini'), 'jump = space\n')
+    await writeFile(join(antiga, 'game-dir.txt'), 'X')
+    await writeFile(join(pastaInst, 'options.ini'), '; nova\nframe_rate = 60\nwarm_up = used\n')
+    const ctx = { etapa: () => undefined } as unknown as Parameters<
+      ReturnType<typeof adaptadorDe>['update']
+    >[0]
+    await adaptadorDe('bandaid').update(ctx, {
+      pasta: pastaInst,
+      modo: 'pasta-nova',
+      anterior: antiga
+    })
+    expect(await readFile(join(pastaInst, 'options.ini'), 'utf8')).toBe(
+      '; nova\nframe_rate = 40\nwarm_up = used\n'
+    )
+    expect(await readFile(join(pastaInst, 'controls.ini'), 'utf8')).toBe('jump = space\n')
+    expect(await readFile(join(pastaInst, 'game-dir.txt'), 'utf8')).toBe('X')
+  })
+
   it('processo que não inicia vira sessão "falhou"', async () => {
     const { jogador, sessoes } = montar('dilih', {
       iniciar: async () => {

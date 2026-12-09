@@ -3,7 +3,7 @@
 import { z } from 'zod'
 
 export const FABRICANTES_GPU = ['nvidia', 'amd', 'intel'] as const
-export const ADAPTADORES = ['larpcity', 'delusion', 'dilih', 'vodka', 'clancy'] as const
+export const ADAPTADORES = ['larpcity', 'delusion', 'dilih', 'vodka', 'clancy', 'bandaid'] as const
 
 const fabricante = z.enum(FABRICANTES_GPU)
 const slug = z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'use só minúsculas, números e hífen')

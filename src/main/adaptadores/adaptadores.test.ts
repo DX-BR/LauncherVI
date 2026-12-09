@@ -5,6 +5,7 @@ import type { InfoAsset } from '@shared/releases'
 import { definirChaveIni, serieDaVersao } from './comum'
 import { adaptadorDe } from './index'
 import type { VersaoNova } from './tipos'
+import { lerChaveIni, mesclarOptionsIni } from './bandaid'
 import { lerGameDirClancy } from './clancy'
 import { definirGameExe, lerGameExe } from './dilih'
 import { ajustarConfigVodka, componentesVodka, pastaConfigVodka, pathComUmCurl } from './vodka'
@@ -163,7 +164,7 @@ describe('jogar', () => {
     expect(cfg?.arquivo).toBe('configure.cmd')
     expect(cfg?.args('D:\\Jogo')).toEqual(['-GameDir', 'D:\\Jogo'])
     expect(cfg?.args(null)).toEqual([])
-    for (const id of ['larpcity', 'dilih', 'vodka', 'clancy'] as const)
+    for (const id of ['larpcity', 'dilih', 'vodka', 'clancy', 'bandaid'] as const)
       expect(adaptadorDe(id).configuracao).toBeUndefined()
   })
 
@@ -178,6 +179,33 @@ describe('jogar', () => {
     expect(nv('vodka')).toBeUndefined()
     expect(adaptadorDe('dilih').ferramenta?.zipLogs).toBe(true)
     expect(adaptadorDe('vodka').ferramenta).toBeUndefined()
+  })
+})
+
+describe('Bandaid', () => {
+  const pasta = join('apps', 'bandaid')
+  it('modo launcher abre o bandaid-launcher; direto roda o bin\\launch.ps1', () => {
+    const ad = adaptadorDe('bandaid')
+    const l = ad.launch(pasta, { console: 'series-s', modo: 'launcher', pastaJogo: null })
+    expect(l).toMatchObject({ arquivo: join(pasta, 'bandaid-launcher.exe'), codigoDoJogo: false })
+    const d = ad.launch(pasta, { console: 'series-x', modo: 'direto', pastaJogo: 'D:\\J' })
+    expect(d).toMatchObject({ arquivo: join(pasta, 'bin', 'launch.ps1'), args: [] })
+    expect(ad.precisaPastaJogo('direto')).toBe(true)
+    expect(ad.precisaPastaJogo('launcher')).toBe(false)
+    expect(ad.ferramenta).toBeUndefined()
+    expect(ad.subpastaZip).toBe('auto')
+  })
+  it('lerChaveIni ignora comentário e linhas comentadas', () => {
+    const ini = '; data_dir = x\ndata_dir = default ; padrão\nfps = 60\n'
+    expect(lerChaveIni(ini, 'data_dir')).toBe('default')
+    expect(lerChaveIni(ini, 'cache_dir')).toBeNull()
+  })
+  it('mesclarOptionsIni leva os valores do usuário para o options.ini novo', () => {
+    const antigo = '; v1\nframe_rate = 40\nwave_lanes = 8\ndata_dir = D:\\S\n'
+    const novo = '; v2, comentário novo\nframe_rate = 60\nwarm_up = used\ndata_dir = default\n'
+    expect(mesclarOptionsIni(novo, antigo)).toBe(
+      '; v2, comentário novo\nframe_rate = 40\nwarm_up = used\ndata_dir = D:\\S\n'
+    )
   })
 })
 

@@ -1,0 +1,137 @@
+import { writeFile } from 'node:fs/promises'
+import { homedir } from 'node:os'
+import { join } from 'node:path'
+import { copiarSeExistir, existe } from '../instalacao/pastas'
+import {
+  definirChaveIni,
+  gravarTextoWindows,
+  lancarScriptLarp,
+  lerTexto,
+  logsDaPasta,
+  nada,
+  pastaNovaComCompleto
+} from './comum'
+import type { Adapter, ContextoAdaptador } from './tipos'
+
+/**
+ * Saves e cache do Bandaid fora da instalação (o options.ini não aceita uma pasta dentro dela) e
+ * fora do %LOCALAPPDATA%\larp que ele usa por padrão (decisão do usuário: pasta própria, sem
+ * misturar com o larp original).
+ */
+export const pastaDadosBandaid = (): string =>
+  join(
+    process.env['LOCALAPPDATA'] ?? join(homedir(), 'AppData', 'Local'),
+    'LauncherVI',
+    'dados',
+    'bandaid'
+  )
+
+/** Valor de `chave = valor` num .ini (sem o comentário do fim da linha); null se não houver. */
+export function lerChaveIni(texto: string, chave: string): string | null {
+  const re = new RegExp(`^[ \\t]*${chave}[ \\t]*=([^\\r\\n]*)$`, 'im')
+  const v = re
+    .exec(texto)?.[1]
+    ?.replace(/[;#].*$/, '')
+    .trim()
+  return v === undefined ? null : v
+}
+
+/**
+ * options.ini da versão nova (com as chaves e comentários dela) levando os valores que o usuário
+ * tinha na antiga. Chave que sumiu na versão nova fica de fora (o launch.ps1 recusa chave
+ * desconhecida); chave nova fica com o valor do pacote.
+ */
+export function mesclarOptionsIni(novo: string, antigo: string): string {
+  let texto = novo
+  for (const linha of novo.split(/\r?\n/)) {
+    const m = /^[ \t]*([A-Za-z_][\w]*)[ \t]*=/.exec(linha)
+    const chave = m?.[1]
+    if (!chave) continue
+    const valor = lerChaveIni(antigo, chave)
+    if (valor !== null && valor !== lerChaveIni(novo, chave))
+      texto = definirChaveIni(texto, chave, valor)
+  }
+  return texto
+}
+
+/** data_dir e cache_dir na pasta própria, quando ainda estão no padrão do Bandaid. */
+async function gravarPastasDados(pasta: string): Promise<void> {
+  const ini = join(pasta, 'options.ini')
+  let texto = await lerTexto(ini)
+  if (texto === null) return
+  const original = texto
+  for (const [chave, sub] of [
+    ['data_dir', 'data'],
+    ['cache_dir', 'cache']
+  ] as const) {
+    const v = lerChaveIni(texto, chave)
+    if (v === null || v.toLowerCase() === 'default')
+      texto = definirChaveIni(texto, chave, join(pastaDadosBandaid(), sub))
+  }
+  // O options.ini do pacote é UTF-8 sem BOM e com LF: grava do mesmo jeito.
+  if (texto !== original) await writeFile(ini, texto)
+}
+
+/**
+ * game-dir.txt do Bandaid: o executável do jogo (não a pasta), como o configure.cmd dele grava
+ * (`Set-Content -Encoding utf8`: com BOM e CRLF). O launch.ps1 e o bandaid-launcher leem esse.
+ */
+async function gravarGameExe(ctx: ContextoAdaptador, pasta: string): Promise<void> {
+  if (!ctx.pastaJogo) return
+  await gravarTextoWindows(
+    join(pasta, 'game-dir.txt'),
+    `${join(ctx.pastaJogo, 'game_scarlett_master.exe')}\n`
+  )
+}
+
+/**
+ * Bandaid: o zip tem a pasta `bandaid\` com o bandaid-launcher.exe, os scripts e bin\ (com o
+ * Agility SDK, DLSS e FSR: nada a baixar depois). Saves e cache ficam fora da instalação, então
+ * cada versão vai numa pasta nova (a anterior fica como volta) levando game-dir.txt, controls.ini
+ * e os valores do options.ini.
+ */
+export const bandaid: Adapter = {
+  subpastaZip: 'auto',
+  preservar: [],
+  planejarAtualizacao: pastaNovaComCompleto(
+    'pasta nova (saves e cache ficam fora; a versão anterior fica como volta)'
+  ),
+  install: nada,
+
+  async update(ctx, { pasta, anterior }) {
+    if (!anterior) return
+    ctx.etapa('Trazendo as configurações da versão anterior')
+    for (const f of ['controls.ini', 'game-dir.txt']) {
+      if (!(await existe(join(pasta, f)))) await copiarSeExistir(join(anterior, f), join(pasta, f))
+    }
+    const novo = await lerTexto(join(pasta, 'options.ini'))
+    const antigo = await lerTexto(join(anterior, 'options.ini'))
+    if (novo !== null && antigo !== null)
+      await writeFile(join(pasta, 'options.ini'), mesclarOptionsIni(novo, antigo))
+  },
+
+  async configure(ctx, pasta) {
+    await gravarGameExe(ctx, pasta)
+    await gravarPastasDados(pasta)
+  },
+
+  // O bandaid-launcher tem as páginas de imagem e controles e inicia pelo mesmo launch.ps1.
+  consoles: ['series-s', 'series-x'],
+  modos: ['launcher', 'direto'],
+  precisaPastaJogo: (modo) => modo === 'direto',
+  launch(pasta, op) {
+    if (op.modo === 'direto') return lancarScriptLarp(pasta, op.console)
+    return {
+      arquivo: join(pasta, 'bandaid-launcher.exe'),
+      args: [],
+      cwd: pasta,
+      descricao: 'bandaid-launcher.exe',
+      codigoDoJogo: false
+    }
+  },
+  // O bandaid.exe não tem zip-logs nem nv-profile (o ajuste da NVIDIA saiu na 1.0.7).
+  pastasLogs: logsDaPasta,
+
+  uninstall: nada,
+  dataPaths: () => ['options.ini', 'controls.ini', 'game-dir.txt']
+}

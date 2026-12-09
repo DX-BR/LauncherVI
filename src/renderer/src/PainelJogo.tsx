@@ -18,7 +18,7 @@ const NOME_CONSOLE: Record<ConsoleJogo, string> = {
 }
 const NOME_MODO: Record<ModoJogo, string> = {
   launcher: 'Launcher do projeto',
-  direto: 'Direto (vodka.exe)'
+  direto: 'Direto (sem o launcher)'
 }
 
 /** Última sessão de jogo do projeto, atualizada pelos avisos do main. */
