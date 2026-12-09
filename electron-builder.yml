@@ -1,0 +1,30 @@
+appId: com.dx.launchervi
+productName: LauncherVI
+copyright: Copyright © 2026 DX
+directories:
+  output: dist
+  buildResources: build
+files:
+  - out/**
+  - package.json
+  - '!**/*.map'
+asar: true
+
+win:
+  target:
+    - target: nsis
+      arch: [x64]
+  artifactName: LauncherVI-Setup-${version}.${ext}
+
+nsis:
+  oneClick: false
+  perMachine: false
+  allowElevation: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: always
+  createStartMenuShortcut: true
+  shortcutName: LauncherVI
+  uninstallDisplayName: LauncherVI
+  # Os dados do launcher (configurações) ficam em %APPDATA%\LauncherVI.
+  # Jogos instalados e saves (etapa 6) não serão apagados pelo desinstalador.
+  deleteAppDataOnUninstall: false
