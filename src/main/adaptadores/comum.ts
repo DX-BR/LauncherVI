@@ -1,7 +1,13 @@
 import { readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { Instalacao } from '@shared/instalacoes'
-import type { ContextoAdaptador, PlanoAtualizacao, VersaoNova } from './tipos'
+import type {
+  ComandoJogo,
+  ConsoleJogo,
+  ContextoAdaptador,
+  PlanoAtualizacao,
+  VersaoNova
+} from './tipos'
 
 const BOM = '\uFEFF'
 
@@ -64,3 +70,20 @@ export const pastaNovaComCompleto =
   })
 
 export const nada = async (): Promise<void> => undefined
+
+/**
+ * LarpCity e Delusion: o `series-s.cmd`/`series-x.cmd` só chama o `bin\launch.ps1` (e um `pause`).
+ * O LauncherVI roda o script direto, sem janela: ele espera o jogo e sai com o código do larp.exe.
+ */
+export function lancarScriptLarp(pasta: string, console: ConsoleJogo): ComandoJogo {
+  return {
+    arquivo: join(pasta, 'bin', 'launch.ps1'),
+    args: console === 'series-s' ? ['-SeriesS'] : [],
+    cwd: pasta,
+    descricao: `${console}.cmd`,
+    codigoDoJogo: true
+  }
+}
+
+/** Pasta de logs na instalação (logs\play.log dos scripts e os zips do zip-logs). */
+export const logsDaPasta = (pasta: string): string[] => [join(pasta, 'logs')]

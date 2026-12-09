@@ -12,6 +12,8 @@ import { detectarHardware } from './hardware/detectar'
 import { ArmazemEstado } from './instalacao/estado'
 import { Instalador } from './instalacao/instalador'
 import { criarExecutor, processosNaPasta } from './instalacao/processos'
+import { Jogador } from './jogo/jogador'
+import type { OpcoesJogar } from '@shared/jogo'
 import { validarPastaJogo } from './pastaJogo'
 import { ArmazemPreferencias } from './preferencias'
 import { resumirProjeto } from './releases'
@@ -162,6 +164,53 @@ function registerIpc(): void {
     processosNaPasta
   })
 
+  const jogador = new Jogador({
+    pastaLocal: pastaLocal(),
+    adaptador: (p) => adaptadorDe(p.adaptador),
+    instalacao: (id) => instalador.obter(id),
+    emOperacao: (id) => instalador.emOperacao(id),
+    pastaJogo: async () => {
+      const pasta = await prefs.pastaJogo()
+      return pasta && (await validarPastaJogo(pasta)).valida ? pasta : null
+    },
+    hardware: obterHardware,
+    opcoesSalvas: (id) => prefs.opcoesJogo(id),
+    salvarOpcoes: (id, op) => prefs.definirOpcoesJogo(id, op),
+    processosNaPasta,
+    executar: criarExecutor(join(pastaLocal(), 'logs')),
+    notificar: (sessao) => {
+      for (const w of BrowserWindow.getAllWindows()) {
+        w.webContents.send(IpcChannels.playUpdate, sessao)
+      }
+    }
+  })
+  ipcMain.handle(IpcChannels.getPlayInfo, async (_e, id: unknown) => {
+    const projeto = projetoPorId(id)
+    return {
+      recursos: await jogador.recursos(projeto),
+      padrao: await jogador.opcoesPadrao(projeto)
+    }
+  })
+  ipcMain.handle(IpcChannels.play, (_e, id: unknown, opcoes: unknown) =>
+    jogador.jogar(projetoPorId(id), lerOpcoesJogar(opcoes))
+  )
+  ipcMain.handle(IpcChannels.listPlaySessions, () => jogador.listar())
+  ipcMain.handle(IpcChannels.configureProject, (_e, id: unknown) =>
+    jogador.configurar(projetoPorId(id))
+  )
+  ipcMain.handle(IpcChannels.nvidiaShaderHeap, (_e, id: unknown) =>
+    jogador.ajusteNvidia(projetoPorId(id))
+  )
+  ipcMain.handle(IpcChannels.openLogsFolder, async (_e, id: unknown) => {
+    const erro = await shell.openPath(await jogador.pastaLogs(projetoPorId(id)))
+    if (erro) throw new Error(erro)
+  })
+  ipcMain.handle(IpcChannels.zipLogs, async (_e, id: unknown) => {
+    const r = await jogador.zipLogs(projetoPorId(id))
+    if (r.ok && r.caminho) shell.showItemInFolder(r.caminho)
+    return r
+  })
+
   // O renderer só diz o projeto e a variante; URL, hash e pastas são resolvidos no main.
   ipcMain.handle(IpcChannels.listInstalls, () => instalador.listar(carregarCatalogo().projetos))
   ipcMain.handle(
@@ -205,6 +254,17 @@ function lerOpcoesInstalar(opcoes: unknown): OpcoesInstalar {
   if ('componentes' in opcoes && Array.isArray(opcoes.componentes)) {
     r.componentes = opcoes.componentes.filter((c): c is string => typeof c === 'string')
   }
+  return r
+}
+
+/** Valida console e modo vindos do renderer. */
+function lerOpcoesJogar(opcoes: unknown): OpcoesJogar {
+  if (typeof opcoes !== 'object' || opcoes === null) return {}
+  const r: OpcoesJogar = {}
+  if ('console' in opcoes && (opcoes.console === 'series-s' || opcoes.console === 'series-x'))
+    r.console = opcoes.console
+  if ('modo' in opcoes && (opcoes.modo === 'launcher' || opcoes.modo === 'direto'))
+    r.modo = opcoes.modo
   return r
 }
 

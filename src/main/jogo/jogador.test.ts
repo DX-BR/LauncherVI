@@ -1,0 +1,286 @@
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { Projeto } from '@shared/catalog'
+import type { InfoHardware } from '@shared/hardware'
+import type { Instalacao } from '@shared/instalacoes'
+import type { OpcoesJogar, SessaoJogo } from '@shared/jogo'
+import { adaptadorDe } from '../adaptadores'
+import type { ComandoJogo } from '../adaptadores/tipos'
+import { carregarCatalogo } from '../catalog'
+import type { Executor } from '../instalacao/processos'
+import { Jogador, type OpcoesJogador } from './jogador'
+import { scriptTerminal, ultimasLinhas } from './processo'
+
+const projeto = (id: string): Projeto => {
+  const p = carregarCatalogo().projetos.find((x) => x.id === id)
+  if (!p) throw new Error(id)
+  return p
+}
+
+const hw = (fabricante: 'nvidia' | 'amd', vramGb: number): InfoHardware => {
+  const gpu = { nome: 'GPU', fabricante, vramGb, driver: null }
+  return { gpus: [gpu], gpuPrincipal: gpu, avx2: true, cpu: null, ramGb: 32, simulado: true }
+}
+
+let base: string
+let pastaInst: string
+let pastaJogo: string
+const localAppDataReal = process.env['LOCALAPPDATA']
+
+beforeEach(async () => {
+  base = await mkdtemp(join(tmpdir(), 'lvi-jogo-'))
+  // O configure do DropItLikeItsHot grava em %LOCALAPPDATA%\larp-launcher.
+  process.env['LOCALAPPDATA'] = join(base, 'local')
+  pastaInst = join(base, 'apps', 'x')
+  pastaJogo = join(base, 'Jogo')
+  await mkdir(pastaInst, { recursive: true })
+})
+afterEach(async () => {
+  process.env['LOCALAPPDATA'] = localAppDataReal
+  await rm(base, { recursive: true, force: true })
+})
+
+function montar(
+  id: string,
+  extra: Partial<OpcoesJogador> = {}
+): {
+  jogador: Jogador
+  sessoes: SessaoJogo[]
+  comandos: ComandoJogo[]
+  sair: (codigo: number | null) => void
+  salvas: Record<string, OpcoesJogar>
+} {
+  const sessoes: SessaoJogo[] = []
+  const comandos: ComandoJogo[] = []
+  const salvas: Record<string, OpcoesJogar> = {}
+  let sair: (c: number | null) => void = () => undefined
+  const inst: Instalacao = {
+    projetoId: id,
+    varianteId: 'x',
+    tag: 'v1',
+    pasta: pastaInst,
+    instaladoEm: '2026-12-09T00:00:00Z'
+  }
+  const executar: Executor = async () => ({ codigo: 0, log: join(base, 'x.log'), final: '' })
+  const jogador = new Jogador({
+    pastaLocal: base,
+    adaptador: (p) => adaptadorDe(p.adaptador),
+    instalacao: async () => inst,
+    emOperacao: () => false,
+    pastaJogo: async () => pastaJogo,
+    hardware: async () => hw('nvidia', 8),
+    opcoesSalvas: async (p) => salvas[p] ?? {},
+    salvarOpcoes: async (p, op) => {
+      salvas[p] = op
+    },
+    processosNaPasta: async () => [],
+    executar,
+    notificar: (s) => sessoes.push(s),
+    iniciar: async (c, log) => {
+      comandos.push(c)
+      await writeFile(log, '> cmd x\n  (em y)\n\nsaída do jogo\nexit 1\n')
+      return { pid: 1, fim: new Promise((r) => (sair = r)) }
+    },
+    ...extra
+  })
+  return { jogador, sessoes, comandos, sair: (c) => sair(c), salvas }
+}
+
+const esperar = (cond: () => boolean): Promise<void> => vi.waitFor(() => expect(cond()).toBe(true))
+
+describe('Jogador', () => {
+  it('LarpCity: grava a pasta do jogo, inicia e traduz o código de saída', async () => {
+    const { jogador, sessoes, comandos, sair, salvas } = montar('larpcity')
+    const s = await jogador.jogar(projeto('larpcity'), { console: 'series-x' })
+    expect(s.fase).toBe('rodando')
+    expect(comandos[0]?.args).toEqual([])
+    expect(salvas['larpcity']).toEqual({ console: 'series-x' })
+    expect(await readFile(join(pastaInst, 'game-dir.txt'), 'utf8')).toContain(pastaJogo)
+    await expect(jogador.jogar(projeto('larpcity'))).rejects.toThrow(/já está rodando/)
+
+    sair(0x887a0005)
+    await esperar(() => sessoes.at(-1)?.fase === 'encerrado')
+    const fim = sessoes.at(-1)
+    expect(fim?.codigo).toBe(-2005270523)
+    expect(fim?.codigoHex).toBe('0x887A0005')
+    expect(fim?.diagnostico?.titulo).toMatch(/Device Removed/)
+    expect(fim?.final).toBe('saída do jogo\nexit 1')
+    // Depois de encerrar dá para jogar de novo; o console salvo vale como padrão.
+    await jogador.jogar(projeto('larpcity'))
+    expect(comandos[1]?.args).toEqual([])
+  })
+
+  it('saída 0 não tem diagnóstico; launcher próprio não é diagnosticado', async () => {
+    const a = montar('larpcity')
+    await a.jogador.jogar(projeto('larpcity'))
+    a.sair(0)
+    await esperar(() => a.sessoes.at(-1)?.fase === 'encerrado')
+    expect(a.sessoes.at(-1)?.diagnostico).toBeUndefined()
+
+    const b = montar('clancy')
+    await b.jogador.jogar(projeto('clancy'))
+    b.sair(0xc0000005)
+    await esperar(() => b.sessoes.at(-1)?.fase === 'encerrado')
+    expect(b.sessoes.at(-1)?.codigo).toBe(-1073741819)
+    expect(b.sessoes.at(-1)?.diagnostico).toBeUndefined()
+  })
+
+  it('console padrão pela VRAM: Series S até 12 GB, Series X acima', async () => {
+    const pouco = montar('larpcity')
+    expect((await pouco.jogador.opcoesPadrao(projeto('larpcity'))).console).toBe('series-s')
+    const muito = montar('larpcity', { hardware: async () => hw('amd', 16) })
+    expect((await muito.jogador.opcoesPadrao(projeto('larpcity'))).console).toBe('series-x')
+  })
+
+  it('recusa jogar sem pasta do jogo, com configuração pendente ou com o jogo aberto', async () => {
+    const sem = montar('larpcity', { pastaJogo: async () => null })
+    await expect(sem.jogador.jogar(projeto('larpcity'))).rejects.toThrow(/pasta do jogo/)
+    // O Clancy pergunta sozinho: joga mesmo sem a pasta.
+    const clancy = montar('clancy', { pastaJogo: async () => null })
+    await expect(clancy.jogador.jogar(projeto('clancy'))).resolves.toMatchObject({
+      fase: 'rodando'
+    })
+
+    const del = montar('delusion')
+    await expect(del.jogador.jogar(projeto('delusion'))).rejects.toThrow(/configure\.cmd/)
+    await mkdir(join(pastaInst, 'bin', 'D3D12'), { recursive: true })
+    await writeFile(join(pastaInst, 'bin', 'D3D12', 'D3D12Core.dll'), '')
+    await writeFile(join(pastaInst, 'bin', 'SDL3.dll'), '')
+    await expect(del.jogador.jogar(projeto('delusion'))).resolves.toMatchObject({
+      fase: 'rodando'
+    })
+
+    const aberto = montar('larpcity', { processosNaPasta: async () => ['larp.exe'] })
+    await expect(aberto.jogador.jogar(projeto('larpcity'))).rejects.toThrow(/aberto \(larp\.exe\)/)
+  })
+
+  it('DropItLikeItsHot: grava o game_exe do launcher.ini quando o atual não serve', async () => {
+    const ini = join(base, 'local', 'larp-launcher', 'launcher.ini')
+    await mkdir(join(base, 'local', 'larp-launcher'), { recursive: true })
+    await writeFile(ini, 'fps=30\ngame_exe=C:\\\\x\\\\larp-launcher.exe\npage=Game\n')
+    await montar('dilih').jogador.jogar(projeto('dilih'))
+    const exe = join(pastaJogo, 'game_scarlett_master.exe').replace(/\\/g, '\\\\')
+    expect(await readFile(ini, 'utf8')).toBe(`fps=30\ngame_exe=${exe}\npage=Game\n`)
+  })
+
+  it('Clancy: preenche o game_dir vazio do launcher.ini mantendo o resto e o CRLF', async () => {
+    const ini = join(pastaInst, 'launcher.ini')
+    await writeFile(ini, '; Clancy\r\ngame_dir = \r\nconsole = series-s\r\n')
+    await montar('clancy').jogador.jogar(projeto('clancy'))
+    expect(await readFile(ini, 'utf8')).toBe(
+      `; Clancy\r\ngame_dir = ${pastaJogo}\r\nconsole = series-s\r\n`
+    )
+  })
+
+  it('VODKA: aponta o vodka-launcher para esta instalação; ao desinstalar, limpa', async () => {
+    const pastaCfg = join(process.env['APPDATA'] ?? '', 'app.skuza.vodka')
+    const arquivo = join(pastaCfg, 'launcher-config.json')
+    await mkdir(pastaCfg, { recursive: true })
+    await writeFile(arquivo, JSON.stringify({ paths: { larpExe: 'C:\\x\\vodka.exe' }, theme: 1 }))
+    await montar('vodka').jogador.jogar(projeto('vodka'), { modo: 'launcher' })
+    const cfg = JSON.parse(await readFile(arquivo, 'utf8'))
+    expect(cfg).toEqual({
+      paths: { larpExe: join(pastaInst, 'vodka.exe'), gameDir: pastaJogo },
+      theme: 1
+    })
+    const ctx = { projeto: projeto('vodka') } as Parameters<
+      ReturnType<typeof adaptadorDe>['uninstall']
+    >[0]
+    await adaptadorDe('vodka').uninstall(ctx, [pastaInst])
+    expect(JSON.parse(await readFile(arquivo, 'utf8')).paths.larpExe).toBe('')
+    await rm(pastaCfg, { recursive: true, force: true })
+  })
+
+  it('processo que não inicia vira sessão "falhou"', async () => {
+    const { jogador, sessoes } = montar('dilih', {
+      iniciar: async () => {
+        throw new Error('ENOENT')
+      }
+    })
+    const s = await jogador.jogar(projeto('dilih'))
+    expect(s.fase).toBe('falhou')
+    expect(s.erro).toMatch(/larp-launcher\.exe.*ENOENT/)
+    expect(sessoes).toHaveLength(1)
+  })
+
+  it('recursos: ajuste NVIDIA pela VRAM, configurar só no Delusion', async () => {
+    const r = await montar('larpcity').jogador.recursos(projeto('larpcity'))
+    expect(r).toMatchObject({
+      consoles: ['series-s', 'series-x'],
+      configurar: null,
+      ajusteNvidia: { mb: 2048 },
+      zipLogs: true,
+      precisaPastaJogo: true
+    })
+    const pouca = montar('clancy', { hardware: async () => hw('nvidia', 6) })
+    expect((await pouca.jogador.recursos(projeto('clancy'))).ajusteNvidia).toEqual({ mb: 1024 })
+    const amd = montar('clancy', { hardware: async () => hw('amd', 16) })
+    expect((await amd.jogador.recursos(projeto('clancy'))).ajusteNvidia).toBeNull()
+    const del = await montar('delusion').jogador.recursos(projeto('delusion'))
+    expect(del.configurar?.pendente).toMatch(/SDL3/)
+    const vodka = await montar('vodka').jogador.recursos(projeto('vodka'))
+    expect(vodka).toMatchObject({ modos: ['launcher', 'direto'], zipLogs: false })
+  })
+
+  it('configurar abre o configure.cmd com -GameDir', async () => {
+    let conteudo = ''
+    const { jogador } = montar('delusion', {
+      terminal: async (_s, c) => {
+        conteudo = c
+      }
+    })
+    await jogador.configurar(projeto('delusion'))
+    expect(conteudo).toContain(`call "${join(pastaInst, 'configure.cmd')}" -GameDir "${pastaJogo}"`)
+  })
+
+  it('ajuste NVIDIA: recusa do UAC e sucesso', async () => {
+    const chamadas: string[][] = []
+    const recusa = montar('larpcity', {
+      elevado: async (_e, args) => {
+        chamadas.push(args)
+        return { codigo: 1223, recusado: true }
+      }
+    })
+    expect((await recusa.jogador.ajusteNvidia(projeto('larpcity'))).ok).toBe(false)
+    expect(chamadas[0]).toEqual(['nv-profile', '--mb', '2048'])
+    const ok = montar('larpcity', { elevado: async () => ({ codigo: 0, recusado: false }) })
+    const r = await ok.jogador.ajusteNvidia(projeto('larpcity'))
+    expect(r).toMatchObject({ ok: true })
+    expect(r.mensagem).toMatch(/2048 MB/)
+  })
+})
+
+describe('logs de jogo', () => {
+  it('mantém só os 10 mais novos por projeto', async () => {
+    const pasta = join(base, 'logs')
+    await mkdir(pasta, { recursive: true })
+    for (let i = 10; i < 25; i++)
+      await writeFile(join(pasta, `jogo-dilih-2026-12-01T00-00-${i}-000Z.log`), '')
+    await writeFile(join(pasta, 'jogo-clancy-2026-01-01T00-00-00-000Z.log'), '')
+    const { jogador } = montar('dilih')
+    await jogador.jogar(projeto('dilih'))
+    const nomes = (await readdir(pasta)).sort()
+    expect(nomes.filter((n) => n.startsWith('jogo-dilih-'))).toHaveLength(10)
+    expect(nomes).toContain('jogo-clancy-2026-01-01T00-00-00-000Z.log')
+    expect(nomes).not.toContain('jogo-dilih-2026-12-01T00-00-15-000Z.log')
+  })
+  it('resumo da saída sem cores ANSI e com linhas cortadas', () => {
+    expect(ultimasLinhas('\x1b[2mhora\x1b[0m \x1b[32mINFO\x1b[0m ok\n')).toBe('hora INFO ok')
+    expect(ultimasLinhas('x'.repeat(400))).toHaveLength(301)
+  })
+})
+
+describe('scriptTerminal', () => {
+  it('escapa % e aspas e mantém parâmetros simples sem aspas', () => {
+    const s = scriptTerminal('Configurar X & Y', 'C:\\A 100%', 'configure.cmd', [
+      '-GameDir',
+      'D:\\Jogo "x"'
+    ])
+    expect(s).toContain('title Configurar X  Y')
+    expect(s).toContain('cd /d "C:\\A 100%%"')
+    expect(s).toContain('call "C:\\A 100%%\\configure.cmd" -GameDir "D:\\Jogo x"')
+    expect(s.split('\r\n')[0]).toBe('@echo off')
+  })
+})

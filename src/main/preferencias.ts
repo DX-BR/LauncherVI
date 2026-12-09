@@ -1,12 +1,23 @@
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { dirname } from 'node:path'
 import { z } from 'zod'
+import type { OpcoesJogar } from '@shared/jogo'
 
 const preferenciasSchema = z.object({
   /** Por projeto: mostrar versões de teste (pre-release). */
   preRelease: z.record(z.string(), z.boolean()).default({}),
   /** Pasta do jogo (a que tem o game_scarlett_master.exe), comum a todos os projetos. */
-  pastaJogo: z.string().optional()
+  pastaJogo: z.string().optional(),
+  /** Por projeto: console e modo escolhidos da última vez em Jogar. */
+  jogo: z
+    .record(
+      z.string(),
+      z.object({
+        console: z.enum(['series-s', 'series-x']).optional(),
+        modo: z.enum(['launcher', 'direto']).optional()
+      })
+    )
+    .default({})
 })
 export type Preferencias = z.infer<typeof preferenciasSchema>
 
@@ -45,6 +56,16 @@ export class ArmazemPreferencias {
   async definirPastaJogo(pasta: string): Promise<void> {
     const dados = await this.obter()
     dados.pastaJogo = pasta
+    await this.salvar(dados)
+  }
+
+  async opcoesJogo(projetoId: string): Promise<OpcoesJogar> {
+    return { ...(await this.obter()).jogo[projetoId] }
+  }
+
+  async definirOpcoesJogo(projetoId: string, op: OpcoesJogar): Promise<void> {
+    const dados = await this.obter()
+    dados.jogo[projetoId] = { ...dados.jogo[projetoId], ...op }
     await this.salvar(dados)
   }
 

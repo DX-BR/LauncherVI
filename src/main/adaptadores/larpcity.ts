@@ -1,7 +1,7 @@
 import { mkdir, rename } from 'node:fs/promises'
 import { join } from 'node:path'
 import { copiarSeExistir, existe, vazia } from '../instalacao/pastas'
-import { gravarGameDir, nada, serieDaVersao } from './comum'
+import { gravarGameDir, lancarScriptLarp, logsDaPasta, nada, serieDaVersao } from './comum'
 import type { Adapter, ContextoAdaptador } from './tipos'
 
 const MINUTO = 60_000
@@ -83,11 +83,12 @@ export const larpcity: Adapter = {
 
   configure: gravarGameDir,
 
-  launch: (pasta, console) => ({
-    arquivo: join(pasta, console === 'series-s' ? 'series-s.cmd' : 'series-x.cmd'),
-    args: [],
-    cwd: pasta
-  }),
+  // O configure.cmd do LarpCity só grava o game-dir.txt, o que o configure acima já faz.
+  consoles: ['series-s', 'series-x'],
+  precisaPastaJogo: () => true,
+  launch: (pasta, op) => lancarScriptLarp(pasta, op.console),
+  ferramenta: { exe: join('bin', 'larp.exe'), nvProfile: true, zipLogs: true },
+  pastasLogs: logsDaPasta,
 
   uninstall: nada,
 

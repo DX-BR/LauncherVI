@@ -247,6 +247,19 @@ export class Instalador {
     })
   }
 
+  /** Instalação registrada do projeto (null se não instalado). */
+  obter(projetoId: string): Promise<Instalacao | null> {
+    return this.op.estado.obter(projetoId)
+  }
+
+  /** Há instalação, atualização, desinstalação ou download do projeto em andamento. */
+  emOperacao(projetoId: string): boolean {
+    return (
+      this.ocupados.has(projetoId) ||
+      this.op.downloads.listar().some((d) => d.projetoId === projetoId && downloadAtivo(d.fase))
+    )
+  }
+
   // ---- auxiliares ----
 
   /** Uma operação por projeto, e nenhuma enquanto houver download dele em andamento. */

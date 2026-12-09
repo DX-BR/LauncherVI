@@ -5,7 +5,9 @@ import type { InfoAsset } from '@shared/releases'
 import { definirChaveIni, serieDaVersao } from './comum'
 import { adaptadorDe } from './index'
 import type { VersaoNova } from './tipos'
-import { componentesVodka } from './vodka'
+import { lerGameDirClancy } from './clancy'
+import { definirGameExe, lerGameExe } from './dilih'
+import { ajustarConfigVodka, componentesVodka, pastaConfigVodka, pathComUmCurl } from './vodka'
 
 const asset = (nome: string): InfoAsset => ({
   nome,
@@ -58,12 +60,124 @@ describe('outros adaptadores', () => {
     expect(modo('clancy')).toBe('por-cima')
     expect(modo('dilih')).toBe('pasta-nova')
   })
-  it('VODKA define LARP_DATA_DIR na pasta da instalação', () => {
-    const c = adaptadorDe('vodka').launch(join('apps', 'vodka'), 'series-s')
-    expect(c.env?.['LARP_DATA_DIR']).toBe(join('apps', 'vodka', 'data'))
+  it('VODKA usa as pastas de saves do vodka-launcher (%APPDATA%\\app.skuza.vodka)', () => {
+    const c = adaptadorDe('vodka').launch(join('apps', 'vodka'), {
+      console: 'series-s',
+      modo: 'launcher',
+      pastaJogo: null
+    })
+    expect(c.env?.['LARP_DATA_DIR']).toBe(join(pastaConfigVodka(), 'data'))
+    expect(c.env?.['LARP_CACHE_DIR']).toBe(join(pastaConfigVodka(), 'cache'))
+  })
+  it('launcher-config.json do VODKA: larpExe desta instalação, gameDir só se inválido', () => {
+    const cfg = {
+      paths: { gameDir: 'D:\\Velho', larpExe: 'C:\\Downloads\\vodka.exe', dataDir: 'X' },
+      launch: { console: 'series-s' }
+    }
+    const novo = ajustarConfigVodka(cfg, 'C:\\apps\\vodka.exe', 'D:\\Jogo', () => false)
+    expect(novo).toEqual({
+      paths: { gameDir: 'D:\\Jogo', larpExe: 'C:\\apps\\vodka.exe', dataDir: 'X' },
+      launch: { console: 'series-s' }
+    })
+    expect(ajustarConfigVodka(cfg, 'e', 'D:\\Jogo', () => true).paths?.gameDir).toBe('D:\\Velho')
+  })
+  it('launcher.ini do Clancy: game_dir vazio é null', () => {
+    expect(lerGameDirClancy('; x\r\ngame_dir = \r\nconsole = series-s\r\n')).toBeNull()
+    expect(lerGameDirClancy('game_dir = D:\\Jogo\r\n')).toBe('D:\\Jogo')
+    expect(lerGameDirClancy('console = x\r\n')).toBeNull()
+  })
+  it('launcher.ini do larp-launcher: game_exe com as barras dobradas', () => {
+    expect(lerGameExe('a=1\ngame_exe=D:\\\\Jogo\\\\g.exe\n')).toBe('D:\\Jogo\\g.exe')
+    expect(lerGameExe('a=1\n')).toBeNull()
+    expect(definirGameExe('a=1\ngame_exe=x\nb=2\n', 'D:\\J\\g.exe')).toBe(
+      'a=1\ngame_exe=D:\\\\J\\\\g.exe\nb=2\n'
+    )
+    expect(definirGameExe('a=1', 'D:\\g.exe')).toBe('a=1\ngame_exe=D:\\\\g.exe\n')
+    expect(definirGameExe('', 'D:\\g.exe')).toBe('game_exe=D:\\\\g.exe\n')
+  })
+  it('get-runtimes do VODKA roda sem o curl.exe do Git no PATH', () => {
+    const tem = (p: string): boolean => /System32|mingw64/i.test(p)
+    expect(pathComUmCurl('C:\\Git\\mingw64\\bin;C:\\Windows\\system32;C:\\Node', tem)).toBe(
+      'C:\\Windows\\system32;C:\\Node'
+    )
+    // Sem o curl do Windows, não mexe.
+    expect(pathComUmCurl('C:\\Git\\mingw64\\bin;C:\\Node', tem)).toBe(
+      'C:\\Git\\mingw64\\bin;C:\\Node'
+    )
   })
   it('componentes do VODKA: base sempre, extras válidos sem repetir', () => {
     expect(componentesVodka(['DLSS', 'D3D12', 'xpto', 'DLSS'])).toEqual(['D3D12', 'SDL3', 'DLSS'])
+  })
+})
+
+describe('jogar', () => {
+  const pasta = join('apps', 'x')
+  const op = (console: 'series-s' | 'series-x', modo: 'launcher' | 'direto' = 'launcher') => ({
+    console,
+    modo,
+    pastaJogo: join('D:', 'Jogo')
+  })
+
+  it('LarpCity e Delusion rodam o bin\\launch.ps1 (com -SeriesS no Series S)', () => {
+    for (const id of ['larpcity', 'delusion'] as const) {
+      const s = adaptadorDe(id).launch(pasta, op('series-s'))
+      expect(s).toMatchObject({
+        arquivo: join(pasta, 'bin', 'launch.ps1'),
+        args: ['-SeriesS'],
+        descricao: 'series-s.cmd',
+        codigoDoJogo: true
+      })
+      expect(adaptadorDe(id).launch(pasta, op('series-x')).args).toEqual([])
+    }
+  })
+
+  it('DropItLikeItsHot e Clancy abrem o launcher próprio', () => {
+    expect(adaptadorDe('dilih').launch(pasta, op('series-s')).arquivo).toBe(
+      join(pasta, 'larp-launcher.exe')
+    )
+    const c = adaptadorDe('clancy').launch(pasta, op('series-s'))
+    expect(c.arquivo).toBe(join(pasta, 'Clancy Launcher.exe'))
+    expect(c.codigoDoJogo).toBe(false)
+  })
+
+  it('VODKA no modo direto roda o vodka.exe com o console escolhido', () => {
+    const c = adaptadorDe('vodka').launch(pasta, op('series-x', 'direto'))
+    expect(c.arquivo).toBe(join(pasta, 'vodka.exe'))
+    expect(c.args).toEqual([
+      'run',
+      join('D:', 'Jogo', 'game_scarlett_master.exe'),
+      '--execute',
+      '--console',
+      'series-x'
+    ])
+    expect(c.codigoDoJogo).toBe(true)
+    expect(() =>
+      adaptadorDe('vodka').launch(pasta, { ...op('series-s', 'direto'), pastaJogo: null })
+    ).toThrow(/pasta do jogo/)
+    expect(adaptadorDe('vodka').precisaPastaJogo('launcher')).toBe(false)
+    expect(adaptadorDe('vodka').precisaPastaJogo('direto')).toBe(true)
+  })
+
+  it('só o Delusion tem configuração no terminal, com -GameDir', () => {
+    const cfg = adaptadorDe('delusion').configuracao
+    expect(cfg?.arquivo).toBe('configure.cmd')
+    expect(cfg?.args('D:\\Jogo')).toEqual(['-GameDir', 'D:\\Jogo'])
+    expect(cfg?.args(null)).toEqual([])
+    for (const id of ['larpcity', 'dilih', 'vodka', 'clancy'] as const)
+      expect(adaptadorDe(id).configuracao).toBeUndefined()
+  })
+
+  it('nv-profile --mb só onde o programa aceita; zip-logs fora do VODKA', () => {
+    const nv = (id: Parameters<typeof adaptadorDe>[0]) => adaptadorDe(id).ferramenta?.nvProfile
+    expect(['larpcity', 'delusion', 'clancy'].map((i) => nv(i as 'larpcity'))).toEqual([
+      true,
+      true,
+      true
+    ])
+    expect(nv('dilih')).toBe(false)
+    expect(nv('vodka')).toBeUndefined()
+    expect(adaptadorDe('dilih').ferramenta?.zipLogs).toBe(true)
+    expect(adaptadorDe('vodka').ferramenta).toBeUndefined()
   })
 })
 

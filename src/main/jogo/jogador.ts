@@ -1,0 +1,372 @@
+import { mkdir, readdir, rm, stat } from 'node:fs/promises'
+import { join } from 'node:path'
+import type { Projeto } from '@shared/catalog'
+import type { InfoHardware } from '@shared/hardware'
+import type { Instalacao } from '@shared/instalacoes'
+import type {
+  ConsoleJogo,
+  ModoJogo,
+  OpcoesJogar,
+  RecursosJogo,
+  ResultadoAcao,
+  SessaoJogo
+} from '@shared/jogo'
+import type { Adapter, ComandoJogo, ContextoAdaptador } from '../adaptadores/tipos'
+import { existe } from '../instalacao/pastas'
+import type { Executor } from '../instalacao/processos'
+import { codigoComSinal, codigoHex, diagnosticar } from './codigos'
+import {
+  abrirTerminal,
+  executarElevado,
+  iniciarSolto,
+  lerFim,
+  scriptTerminal,
+  ultimasLinhas,
+  type ProcessoIniciado,
+  type ResultadoElevado
+} from './processo'
+
+export interface OpcoesJogador {
+  /** %LOCALAPPDATA%\LauncherVI (logs\ e tmp\). */
+  pastaLocal: string
+  adaptador: (projeto: Projeto) => Adapter
+  instalacao: (projetoId: string) => Promise<Instalacao | null>
+  emOperacao: (projetoId: string) => boolean
+  pastaJogo: () => Promise<string | null>
+  hardware: () => Promise<InfoHardware>
+  opcoesSalvas: (projetoId: string) => Promise<OpcoesJogar>
+  salvarOpcoes: (projetoId: string, op: OpcoesJogar) => Promise<void>
+  processosNaPasta: (pasta: string) => Promise<string[]>
+  executar: Executor
+  notificar: (sessao: SessaoJogo) => void
+  // Pontos de troca para os testes.
+  iniciar?: (c: ComandoJogo, log: string) => Promise<ProcessoIniciado>
+  terminal?: (script: string, conteudo: string) => Promise<void>
+  elevado?: (exe: string, args: string[], cwd: string) => Promise<ResultadoElevado>
+  agora?: () => Date
+}
+
+export class ErroJogo extends Error {}
+
+/** Pasta onde o crashes.log do jogo fica (dentro de data\ da instalação). */
+const CRASHES = join('data', '7952987A', 'crashes.log')
+
+/** VRAM até a qual a recomendação é Series S e o shader heap é 1024 MB (README do LarpCity). */
+const VRAM_SERIES_S = 12.5
+/** Logs de jogo guardados por projeto (%LOCALAPPDATA%\LauncherVI\logs\jogo-<projeto>-*.log). */
+const LOGS_POR_PROJETO = 10
+const VRAM_HEAP_GRANDE = 7.5
+
+/** Jogar, configurar e as ferramentas (ajuste NVIDIA, logs) de cada projeto instalado. */
+export class Jogador {
+  private readonly sessoes = new Map<string, SessaoJogo>()
+  private readonly iniciando = new Set<string>()
+  private readonly agora: () => Date
+
+  constructor(private readonly op: OpcoesJogador) {
+    this.agora = op.agora ?? (() => new Date())
+  }
+
+  listar(): SessaoJogo[] {
+    return [...this.sessoes.values()]
+  }
+
+  async recursos(projeto: Projeto): Promise<RecursosJogo> {
+    const ad = this.op.adaptador(projeto)
+    const inst = await this.op.instalacao(projeto.id)
+    const gpu = (await this.op.hardware().catch(() => null))?.gpuPrincipal ?? null
+    const pendente = ad.configuracao && inst ? await ad.configuracao.pendente(inst.pasta) : null
+    return {
+      consoles: [...ad.consoles],
+      modos: [...(ad.modos ?? [])],
+      configurar: ad.configuracao ? { pendente } : null,
+      ajusteNvidia:
+        ad.ferramenta?.nvProfile && gpu?.fabricante === 'nvidia'
+          ? { mb: (gpu.vramGb ?? 8) >= VRAM_HEAP_GRANDE ? 2048 : 1024 }
+          : null,
+      zipLogs: !!ad.ferramenta?.zipLogs,
+      precisaPastaJogo: ad.precisaPastaJogo(ad.modos?.[0] ?? 'launcher')
+    }
+  }
+
+  /** Console e modo para mostrar já escolhidos: os da última vez, senão pela VRAM. */
+  async opcoesPadrao(projeto: Projeto): Promise<OpcoesJogar> {
+    const ad = this.op.adaptador(projeto)
+    const salvas = await this.op.opcoesSalvas(projeto.id)
+    const vram = (await this.op.hardware().catch(() => null))?.gpuPrincipal?.vramGb ?? null
+    const porVram: ConsoleJogo = vram !== null && vram >= VRAM_SERIES_S ? 'series-x' : 'series-s'
+    return {
+      console: salvas.console && ad.consoles.includes(salvas.console) ? salvas.console : porVram,
+      modo: salvas.modo && ad.modos?.includes(salvas.modo) ? salvas.modo : 'launcher'
+    }
+  }
+
+  async jogar(projeto: Projeto, pedido: OpcoesJogar = {}): Promise<SessaoJogo> {
+    if (this.sessoes.get(projeto.id)?.fase === 'rodando' || this.iniciando.has(projeto.id))
+      throw new ErroJogo(`${projeto.nome} já está rodando.`)
+    this.iniciando.add(projeto.id)
+    try {
+      return await this.iniciarJogo(projeto, pedido)
+    } finally {
+      this.iniciando.delete(projeto.id)
+    }
+  }
+
+  private async iniciarJogo(projeto: Projeto, pedido: OpcoesJogar): Promise<SessaoJogo> {
+    const ad = this.op.adaptador(projeto)
+    const inst = await this.instalado(projeto)
+    if (this.op.emOperacao(projeto.id))
+      throw new ErroJogo('Espere a operação em andamento (download ou instalação) terminar.')
+    if (!(await existe(inst.pasta)))
+      throw new ErroJogo('A pasta da instalação não existe mais. Desinstale e instale de novo.')
+
+    const padrao = await this.opcoesPadrao(projeto)
+    const consoleJogo: ConsoleJogo =
+      pedido.console && ad.consoles.includes(pedido.console)
+        ? pedido.console
+        : (padrao.console ?? 'series-s')
+    const modo: ModoJogo =
+      pedido.modo && ad.modos?.includes(pedido.modo) ? pedido.modo : (padrao.modo ?? 'launcher')
+
+    const pastaJogo = await this.op.pastaJogo()
+    if (!pastaJogo && ad.precisaPastaJogo(modo))
+      throw new ErroJogo('Escolha a pasta do jogo (painel "Pasta do jogo") antes de jogar.')
+
+    const pendente = await ad.configuracao?.pendente(inst.pasta)
+    if (pendente) throw new ErroJogo(`Falta configurar ${projeto.nome}: ${pendente}`)
+
+    const abertos = await this.op.processosNaPasta(inst.pasta)
+    if (abertos.length)
+      throw new ErroJogo(`${projeto.nome} já está aberto (${abertos.join(', ')}).`)
+
+    // A pasta do jogo pode ter mudado desde a instalação: grava de novo onde o projeto lê.
+    await ad.configure(this.contexto(projeto, pastaJogo), inst.pasta)
+    await this.op.salvarOpcoes(projeto.id, {
+      ...(ad.consoles.length && { console: consoleJogo }),
+      ...(ad.modos?.length && { modo })
+    })
+
+    const comando = ad.launch(inst.pasta, { console: consoleJogo, modo, pastaJogo })
+    const log = await this.arquivoLog(`jogo-${projeto.id}`)
+    const inicio = this.agora()
+    const sessao: SessaoJogo = {
+      projetoId: projeto.id,
+      descricao: comando.descricao,
+      fase: 'rodando',
+      iniciadoEm: inicio.toISOString(),
+      log
+    }
+    let proc: ProcessoIniciado
+    try {
+      proc = await (this.op.iniciar ?? iniciarSolto)(comando, log)
+    } catch (e) {
+      const falha: SessaoJogo = {
+        ...sessao,
+        fase: 'falhou',
+        encerradoEm: this.agora().toISOString(),
+        erro: `Não deu para iniciar ${comando.descricao}: ${e instanceof Error ? e.message : String(e)}`
+      }
+      this.publicar(falha)
+      return falha
+    }
+    this.publicar(sessao)
+    void proc.fim.then((codigo) => this.encerrar(projeto, inst, comando, sessao, inicio, codigo))
+    return sessao
+  }
+
+  private async encerrar(
+    projeto: Projeto,
+    inst: Instalacao,
+    comando: ComandoJogo,
+    sessao: SessaoJogo,
+    inicio: Date,
+    bruto: number | null
+  ): Promise<void> {
+    const codigo = bruto === null ? null : codigoComSinal(bruto)
+    // Sem o cabeçalho (comando e pasta) que o log ganha antes da saída do processo.
+    const saida = (await lerFim(sessao.log)).replace(/^> [^\n]*\n {2}\(em [^\n]*\)\n\n/, '')
+    const fim: SessaoJogo = {
+      ...sessao,
+      fase: 'encerrado',
+      encerradoEm: this.agora().toISOString(),
+      codigo,
+      ...(codigo !== null && codigo !== 0 && { codigoHex: codigoHex(codigo) })
+    }
+    if (codigo !== 0) {
+      const final = ultimasLinhas(saida)
+      if (final) fim.final = final
+    }
+    if (codigo !== null && codigo !== 0 && comando.codigoDoJogo) {
+      const crashLog = await this.crashLogRecente(inst.pasta, inicio)
+      const gpu = (await this.op.hardware().catch(() => null))?.gpuPrincipal ?? null
+      const ad = this.op.adaptador(projeto)
+      const d = diagnosticar(codigo, {
+        adaptador: projeto.adaptador,
+        gpu,
+        temAjusteNvidia: !!ad.ferramenta?.nvProfile,
+        saida,
+        ...(crashLog && { crashLog })
+      })
+      if (d) fim.diagnostico = d
+    }
+    this.publicar(fim)
+  }
+
+  /** Abre o configure.cmd do projeto num terminal visível; resolve quando a janela fecha. */
+  async configurar(projeto: Projeto): Promise<RecursosJogo> {
+    const ad = this.op.adaptador(projeto)
+    if (!ad.configuracao) throw new ErroJogo(`${projeto.nome} não tem configuração própria.`)
+    const inst = await this.instalado(projeto)
+    if (this.op.emOperacao(projeto.id))
+      throw new ErroJogo('Espere a operação em andamento terminar.')
+    const pastaJogo = await this.op.pastaJogo()
+    const script = join(this.op.pastaLocal, 'tmp', `configurar-${projeto.id}.cmd`)
+    const conteudo = scriptTerminal(
+      `Configurar ${projeto.nome} - LauncherVI`,
+      inst.pasta,
+      ad.configuracao.arquivo,
+      ad.configuracao.args(pastaJogo)
+    )
+    await (this.op.terminal ?? abrirTerminal)(script, conteudo)
+    return this.recursos(projeto)
+  }
+
+  /** `nv-profile --mb <N>` como administrador; depois lê o valor (sem precisar de administrador). */
+  async ajusteNvidia(projeto: Projeto): Promise<ResultadoAcao> {
+    const ad = this.op.adaptador(projeto)
+    const inst = await this.instalado(projeto)
+    const rec = await this.recursos(projeto)
+    if (!ad.ferramenta?.nvProfile || !rec.ajusteNvidia)
+      throw new ErroJogo('O ajuste do shader heap só vale para placas NVIDIA neste projeto.')
+    const exe = join(inst.pasta, ad.ferramenta.exe)
+    const mb = String(rec.ajusteNvidia.mb)
+    const r = await (this.op.elevado ?? executarElevado)(
+      exe,
+      ['nv-profile', '--mb', mb],
+      inst.pasta
+    )
+    if (r.recusado)
+      return { ok: false, mensagem: 'O pedido de administrador foi recusado; nada foi alterado.' }
+    const leitura = await this.op.executar(exe, ['nv-profile'], {
+      cwd: inst.pasta,
+      rotulo: `${projeto.id}-nv-profile`,
+      timeoutMs: 60_000
+    })
+    const estado = ultimasLinhas(leitura.final, 3)
+    if (r.codigo !== 0)
+      return {
+        ok: false,
+        mensagem: `O nv-profile terminou com a saída ${r.codigo ?? '?'}${r.mensagem ? ` (${r.mensagem})` : ''}.${estado ? ` Estado atual: ${estado}` : ''}`,
+        caminho: leitura.log
+      }
+    return {
+      ok: true,
+      mensagem: `Shader heap da NVIDIA ajustado para ${mb} MB.${estado ? ` ${estado}` : ''}`,
+      caminho: leitura.log
+    }
+  }
+
+  /** Roda o `zip-logs` do projeto e devolve o zip gerado. */
+  async zipLogs(projeto: Projeto): Promise<ResultadoAcao> {
+    const ad = this.op.adaptador(projeto)
+    const inst = await this.instalado(projeto)
+    if (!ad.ferramenta?.zipLogs) throw new ErroJogo(`${projeto.nome} não gera zip de logs.`)
+    const antes = this.agora().getTime()
+    const r = await this.op.executar(join(inst.pasta, ad.ferramenta.exe), ['zip-logs'], {
+      cwd: inst.pasta,
+      rotulo: `${projeto.id}-zip-logs`,
+      timeoutMs: 5 * 60_000,
+      // Os scripts do projeto rodam o jogo com estes; o zip-logs procura os logs neles.
+      env: { LARP_DATA_DIR: join(inst.pasta, 'data'), LARP_CACHE_DIR: join(inst.pasta, 'cache') }
+    })
+    const citado = /([A-Za-z]:\\[^\r\n"]*?\.zip)/i.exec(await lerFim(r.log, 20_000))?.[1]
+    const zip =
+      (citado && (await existe(citado)) ? citado : null) ??
+      (await this.zipMaisNovo(
+        [join(inst.pasta, 'logs'), ...ad.pastasLogs(inst.pasta), inst.pasta],
+        antes
+      ))
+    if (r.codigo !== 0 || !zip)
+      return {
+        ok: false,
+        mensagem: `O zip-logs falhou (saída ${r.codigo ?? 'tempo esgotado'}).${r.final ? ` ${ultimasLinhas(r.final, 3)}` : ''}`,
+        caminho: r.log
+      }
+    return { ok: true, mensagem: 'Zip de logs gerado.', caminho: zip }
+  }
+
+  /** Primeira pasta de logs que existe (senão, a pasta da instalação). */
+  async pastaLogs(projeto: Projeto): Promise<string> {
+    const inst = await this.instalado(projeto)
+    for (const p of this.op.adaptador(projeto).pastasLogs(inst.pasta)) {
+      if (await existe(p)) return p
+    }
+    return inst.pasta
+  }
+
+  // ---- auxiliares ----
+
+  private publicar(sessao: SessaoJogo): void {
+    this.sessoes.set(sessao.projetoId, sessao)
+    this.op.notificar(sessao)
+  }
+
+  private async instalado(projeto: Projeto): Promise<Instalacao> {
+    const inst = await this.op.instalacao(projeto.id)
+    if (!inst) throw new ErroJogo(`${projeto.nome} não está instalado.`)
+    return inst
+  }
+
+  private contexto(projeto: Projeto, pastaJogo: string | null): ContextoAdaptador {
+    return {
+      projeto,
+      pastaJogo,
+      executar: this.op.executar,
+      etapa: () => undefined,
+      avisar: () => undefined
+    }
+  }
+
+  /** Log novo da sessão; dos anteriores com o mesmo rótulo ficam só os mais novos. */
+  private async arquivoLog(rotulo: string): Promise<string> {
+    const pasta = join(this.op.pastaLocal, 'logs')
+    await mkdir(pasta, { recursive: true })
+    const antigos = (await readdir(pasta))
+      .filter((n) => n.startsWith(`${rotulo}-`) && n.endsWith('.log'))
+      .sort() // o carimbo ISO ordena por data
+    for (const n of antigos.slice(0, Math.max(0, antigos.length - (LOGS_POR_PROJETO - 1)))) {
+      await rm(join(pasta, n), { force: true }).catch(() => undefined)
+    }
+    const carimbo = this.agora().toISOString().replace(/[:.]/g, '-')
+    return join(pasta, `${rotulo}-${carimbo}.log`)
+  }
+
+  /** Fim do crashes.log, só se ele foi escrito depois que o jogo começou. */
+  private async crashLogRecente(pasta: string, inicio: Date): Promise<string | null> {
+    const arquivo = join(pasta, CRASHES)
+    try {
+      if ((await stat(arquivo)).mtimeMs < inicio.getTime() - 1000) return null
+    } catch {
+      return null
+    }
+    return lerFim(arquivo, 4000)
+  }
+
+  private async zipMaisNovo(pastas: string[], desde: number): Promise<string | null> {
+    let melhor: { arquivo: string; t: number } | null = null
+    for (const pasta of pastas) {
+      let nomes: string[]
+      try {
+        nomes = await readdir(pasta)
+      } catch {
+        continue
+      }
+      for (const n of nomes.filter((x) => x.toLowerCase().endsWith('.zip'))) {
+        const arquivo = join(pasta, n)
+        const t = (await stat(arquivo)).mtimeMs
+        if (t >= desde - 1000 && (!melhor || t > melhor.t)) melhor = { arquivo, t }
+      }
+    }
+    return melhor?.arquivo ?? null
+  }
+}

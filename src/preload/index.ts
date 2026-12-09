@@ -1,6 +1,7 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import { IpcChannels, type LauncherApi } from '@shared/api'
 import type { EstadoDownload } from '@shared/downloads'
+import type { SessaoJogo } from '@shared/jogo'
 
 const api: LauncherApi = {
   getAppInfo: () => ipcRenderer.invoke(IpcChannels.getAppInfo),
@@ -29,7 +30,19 @@ const api: LauncherApi = {
       callback(estado)
     ipcRenderer.on(IpcChannels.downloadUpdate, ouvinte)
     return () => ipcRenderer.removeListener(IpcChannels.downloadUpdate, ouvinte)
-  }
+  },
+  getPlayInfo: (projetoId) => ipcRenderer.invoke(IpcChannels.getPlayInfo, projetoId),
+  play: (projetoId, opcoes) => ipcRenderer.invoke(IpcChannels.play, projetoId, opcoes),
+  listPlaySessions: () => ipcRenderer.invoke(IpcChannels.listPlaySessions),
+  onPlayUpdate: (callback) => {
+    const ouvinte = (_e: Electron.IpcRendererEvent, sessao: SessaoJogo): void => callback(sessao)
+    ipcRenderer.on(IpcChannels.playUpdate, ouvinte)
+    return () => ipcRenderer.removeListener(IpcChannels.playUpdate, ouvinte)
+  },
+  configureProject: (projetoId) => ipcRenderer.invoke(IpcChannels.configureProject, projetoId),
+  nvidiaShaderHeap: (projetoId) => ipcRenderer.invoke(IpcChannels.nvidiaShaderHeap, projetoId),
+  openLogsFolder: (projetoId) => ipcRenderer.invoke(IpcChannels.openLogsFolder, projetoId),
+  zipLogs: (projetoId) => ipcRenderer.invoke(IpcChannels.zipLogs, projetoId)
 }
 
 contextBridge.exposeInMainWorld('launcher', api)

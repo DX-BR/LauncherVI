@@ -1,6 +1,14 @@
 import { join } from 'node:path'
 import { existe } from '../instalacao/pastas'
-import { definirChaveIni, gravarTextoWindows, lerTexto, nada, porCimaComCompleto } from './comum'
+import {
+  definirChaveIni,
+  gravarTextoWindows,
+  lancarScriptLarp,
+  lerTexto,
+  logsDaPasta,
+  nada,
+  porCimaComCompleto
+} from './comum'
 import type { Adapter, ContextoAdaptador } from './tipos'
 
 /** Roda o `LarpGpuFixer.exe <pasta> --no-pause` (diagnóstico e reparo, sem perguntas). */
@@ -32,6 +40,17 @@ async function rodarFixer(ctx: ContextoAdaptador, pasta: string): Promise<void> 
   }
 }
 
+/** Bibliotecas que o configure.cmd baixa e o launch.ps1 não (lista do bin\libraries.ps1). */
+const BIBLIOTECAS = [join('D3D12', 'D3D12Core.dll'), 'SDL3.dll']
+
+export async function delusionPendente(pasta: string): Promise<string | null> {
+  const faltam: string[] = []
+  for (const b of BIBLIOTECAS) if (!(await existe(join(pasta, 'bin', b)))) faltam.push(b)
+  if (faltam.length)
+    return `Faltam bibliotecas que o configure.cmd baixa (${faltam.join(', ')}: Agility SDK e SDL3).`
+  return null
+}
+
 /**
  * Delusion: instala a variante escolhida e roda o LarpGpuFixer. Atualiza por cima, guardando o
  * options.ini do usuário (pasta do jogo, resolução, add-ons) e as bibliotecas que o
@@ -50,11 +69,19 @@ export const delusion: Adapter = {
     await gravarTextoWindows(ini, definirChaveIni(texto, 'game_dir', ctx.pastaJogo))
   },
 
-  launch: (pasta, console) => ({
-    arquivo: join(pasta, console === 'series-s' ? 'series-s.cmd' : 'series-x.cmd'),
-    args: [],
-    cwd: pasta
-  }),
+  consoles: ['series-s', 'series-x'],
+  precisaPastaJogo: () => true,
+  launch: (pasta, op) => lancarScriptLarp(pasta, op.console),
+
+  // O configure.cmd pergunta resolução e add-ons e baixa o Agility SDK e o SDL3, sem os quais o
+  // jogo não abre; a parte da NVIDIA ele também oferece (com o pedido de administrador).
+  configuracao: {
+    arquivo: 'configure.cmd',
+    args: (pastaJogo) => (pastaJogo ? ['-GameDir', pastaJogo] : []),
+    pendente: delusionPendente
+  },
+  ferramenta: { exe: join('bin', 'larp.exe'), nvProfile: true, zipLogs: true },
+  pastasLogs: logsDaPasta,
 
   uninstall: nada,
   dataPaths: () => ['data', 'options.ini', 'controls.ini']

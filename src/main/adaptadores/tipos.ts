@@ -1,6 +1,7 @@
 import type { Projeto } from '@shared/catalog'
 import type { Instalacao } from '@shared/instalacoes'
 import type { InfoAsset, ResumoVariante } from '@shared/releases'
+import type { ConsoleJogo, ModoJogo } from '@shared/jogo'
 import type { Executor } from '../instalacao/processos'
 
 /** O que o adaptador recebe para trabalhar. */
@@ -39,14 +40,44 @@ export interface DadosAtualizacao {
   anterior?: string
 }
 
-export type ConsoleJogo = 'series-s' | 'series-x'
+export type { ConsoleJogo, ModoJogo }
 
-/** Como iniciar o jogo (quem executa é a etapa 7). */
+/** Como iniciar o jogo. `.ps1` roda pelo Windows PowerShell, sem janela. */
 export interface ComandoJogo {
   arquivo: string
   args: string[]
   cwd: string
   env?: Record<string, string>
+  /** O que aparece na tela (ex.: "series-s.cmd"). */
+  descricao: string
+  /** O código de saída é o do jogo (e não o de um launcher que abre o jogo e fecha). */
+  codigoDoJogo: boolean
+}
+
+export interface OpcoesLancamento {
+  console: ConsoleJogo
+  modo: ModoJogo
+  /** Pasta do jogo válida (null se não escolhida). */
+  pastaJogo: string | null
+}
+
+/** Configuração interativa do próprio projeto, aberta num terminal visível. */
+export interface ConfiguracaoInterativa {
+  /** Script relativo à pasta da instalação (ex.: configure.cmd). */
+  arquivo: string
+  args(pastaJogo: string | null): string[]
+  /** O que ainda falta configurar; null quando está tudo pronto. */
+  pendente(pasta: string): Promise<string | null>
+}
+
+/** Programa de linha de comando do pacote (larp.exe, clancy.exe). */
+export interface Ferramenta {
+  /** Relativo à pasta da instalação. */
+  exe: string
+  /** Aceita `nv-profile --mb <N>` (ajuste do shader heap da NVIDIA). */
+  nvProfile: boolean
+  /** Aceita `zip-logs`. */
+  zipLogs: boolean
 }
 
 /** Lógica específica de cada projeto: o que fazer depois de extrair, ao atualizar e ao jogar. */
@@ -63,8 +94,18 @@ export interface Adapter {
   update(ctx: ContextoAdaptador, dados: DadosAtualizacao): Promise<void>
   /** Grava a pasta do jogo onde o projeto lê, quando dá para fazer sem perguntar nada. */
   configure(ctx: ContextoAdaptador, pasta: string): Promise<void>
+  /** Consoles para escolher ao jogar (vazio: o launcher do projeto escolhe). */
+  consoles: readonly ConsoleJogo[]
+  /** Jeitos de iniciar (VODKA); ausente: só um. */
+  modos?: readonly ModoJogo[]
+  /** Sem a pasta do jogo não dá para jogar no modo dado (o projeto não pergunta sozinho). */
+  precisaPastaJogo(modo: ModoJogo): boolean
   /** Comando que inicia o jogo. */
-  launch(pasta: string, console: ConsoleJogo): ComandoJogo
+  launch(pasta: string, op: OpcoesLancamento): ComandoJogo
+  configuracao?: ConfiguracaoInterativa
+  ferramenta?: Ferramenta
+  /** Pastas de logs, da mais útil para a menos (absolutas). */
+  pastasLogs(pasta: string): string[]
   /** Limpeza extra além das pastas da instalação (que o instalador apaga). */
   uninstall(ctx: ContextoAdaptador, pastas: string[]): Promise<void>
   /** Saves e configurações do usuário, relativos à pasta da instalação (vão para o backup). */

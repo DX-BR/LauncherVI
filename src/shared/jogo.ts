@@ -1,0 +1,63 @@
+// Jogar, configurar e ferramentas de cada projeto instalado, trocados entre main e renderer.
+
+export type ConsoleJogo = 'series-s' | 'series-x'
+
+/** VODKA: o vodka-launcher.exe (padrão) ou o vodka.exe direto. */
+export type ModoJogo = 'launcher' | 'direto'
+
+export interface OpcoesJogar {
+  console?: ConsoleJogo
+  modo?: ModoJogo
+}
+
+/** O que a tela oferece para o projeto instalado. */
+export interface RecursosJogo {
+  /** Consoles para escolher (vazio: o launcher do projeto escolhe). */
+  consoles: ConsoleJogo[]
+  /** Modos para escolher (vazio: só um jeito de iniciar). */
+  modos: ModoJogo[]
+  /** Configuração no terminal (configure.cmd): null quando o projeto não precisa. */
+  configurar: { pendente: string | null } | null
+  /** Ajuste do shader heap da NVIDIA: null quando não se aplica (GPU, projeto). */
+  ajusteNvidia: { mb: number } | null
+  /** O projeto gera um zip de logs para relatar problemas. */
+  zipLogs: boolean
+  /** Sem a pasta do jogo escolhida não dá para jogar (o projeto não pergunta sozinho). */
+  precisaPastaJogo: boolean
+}
+
+export interface Diagnostico {
+  titulo: string
+  explicacao: string
+  correcoes: string[]
+}
+
+export type FaseJogo = 'rodando' | 'encerrado' | 'falhou'
+
+export interface SessaoJogo {
+  projetoId: string
+  /** O que foi iniciado (ex.: "series-s.cmd", "larp-launcher.exe"). */
+  descricao: string
+  fase: FaseJogo
+  iniciadoEm: string
+  encerradoEm?: string
+  /** Código de saída com sinal (como os READMEs mostram); null se não houver. */
+  codigo?: number | null
+  /** O mesmo código em hexadecimal (0x887A0005). */
+  codigoHex?: string
+  /** Explicação do código, quando ele é conhecido. */
+  diagnostico?: Diagnostico
+  /** Últimas linhas da saída, para quando não há diagnóstico. */
+  final?: string
+  /** Arquivo com a saída do processo. */
+  log: string
+  /** Mensagem quando o processo nem chegou a iniciar. */
+  erro?: string
+}
+
+export interface ResultadoAcao {
+  ok: boolean
+  mensagem: string
+  /** Arquivo ou pasta relacionado (zip gerado, log). */
+  caminho?: string
+}

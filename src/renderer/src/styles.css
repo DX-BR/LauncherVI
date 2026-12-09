@@ -501,6 +501,11 @@ details summary {
 .instalacao p {
   margin: 0;
 }
+.instalacao .botoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
 .confirmacao {
   display: flex;
   flex-direction: column;
@@ -529,4 +534,128 @@ details summary {
 button.perigo {
   border-color: var(--erro);
   color: var(--erro);
+}
+
+/* Jogar (etapa 7) */
+.jogo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 0 2px;
+  border-top: 1px solid var(--borda);
+}
+.linha-jogo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+button.jogar {
+  padding: 6px 22px;
+  font-weight: 600;
+  color: #04210f;
+  background: var(--ok);
+  border-color: var(--ok);
+}
+button.jogar:hover:not(:disabled) {
+  background: #5fd49b;
+}
+.escolha {
+  display: inline-flex;
+  border: 1px solid var(--borda);
+  border-radius: 6px;
+  overflow: hidden;
+}
+.escolha label {
+  display: flex;
+  align-items: center;
+  padding: 4px 10px;
+  font-size: 12px;
+  color: var(--texto-suave);
+  cursor: pointer;
+}
+.escolha label + label {
+  border-left: 1px solid var(--borda);
+}
+.escolha label.marcado {
+  color: var(--texto);
+  background: var(--etiqueta);
+}
+.escolha input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.escolha label:has(input:focus-visible) {
+  outline: 2px solid var(--link);
+  outline-offset: -2px;
+}
+.ferramentas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.ferramentas button {
+  font-size: 12px;
+}
+.sessao {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+p.sessao.rodando {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  color: var(--ok);
+}
+.ponto {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ok);
+  animation: pulsar 1.6s ease-in-out infinite;
+}
+@keyframes pulsar {
+  50% {
+    opacity: 0.35;
+  }
+}
+.fim-erro > p:first-child {
+  color: var(--erro);
+}
+.diagnostico {
+  padding: 8px 10px;
+  border: 1px solid var(--borda);
+  border-left: 3px solid var(--alerta);
+  border-radius: 6px;
+  background: var(--superficie);
+}
+.diagnostico p {
+  margin: 4px 0;
+  color: var(--texto-suave);
+}
+.diagnostico ul {
+  margin: 4px 0 0;
+  padding-left: 18px;
+}
+.diagnostico li + li {
+  margin-top: 3px;
+}
+pre.saida {
+  margin: 0;
+  padding: 6px 8px;
+  max-height: 140px;
+  overflow: auto;
+  font-size: 11px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: var(--superficie);
+  border-radius: 4px;
+}
+.jogo .ok {
+  color: var(--ok);
+}
+.jogo code {
+  overflow-wrap: anywhere;
 }

@@ -3,6 +3,7 @@ import { downloadAtivo, type EstadoDownload } from '@shared/downloads'
 import type { InfoInstalacao } from '@shared/instalacoes'
 import type { ResumoProjeto } from '@shared/releases'
 import { mensagemErro } from './erros'
+import { PainelJogo } from './PainelJogo'
 
 const fmtData = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' })
 
@@ -62,6 +63,8 @@ export function PainelInstalacao({
       {inst.pastaAusente && (
         <p className="erro">A pasta da instalação não existe mais. Desinstale e instale de novo.</p>
       )}
+
+      <PainelJogo instalacao={inst} bloqueado={ativo} />
 
       {!confirmando ? (
         <div className="botoes">

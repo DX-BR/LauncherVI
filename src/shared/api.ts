@@ -9,6 +9,7 @@ import type {
   OpcoesInstalar,
   ResultadoDesinstalar
 } from './instalacoes'
+import type { OpcoesJogar, RecursosJogo, ResultadoAcao, SessaoJogo } from './jogo'
 import type { ResumoProjeto } from './releases'
 
 export interface AppInfo {
@@ -61,6 +62,20 @@ export interface LauncherApi {
   listDownloads(): Promise<EstadoDownload[]>
   /** Recebe cada mudança de estado dos downloads; devolve a função que cancela a inscrição. */
   onDownloadUpdate(callback: (estado: EstadoDownload) => void): () => void
+  /** O que dá para fazer com o projeto instalado (consoles, configurar, ajuste NVIDIA, logs). */
+  getPlayInfo(projetoId: string): Promise<{ recursos: RecursosJogo; padrao: OpcoesJogar }>
+  /** Inicia o jogo; o andamento (rodando, encerrado, código de saída) chega por `onPlayUpdate`. */
+  play(projetoId: string, opcoes: OpcoesJogar): Promise<SessaoJogo>
+  /** Sessões de jogo desta execução do launcher (a última de cada projeto). */
+  listPlaySessions(): Promise<SessaoJogo[]>
+  onPlayUpdate(callback: (sessao: SessaoJogo) => void): () => void
+  /** Abre o configure.cmd do projeto num terminal; resolve quando a janela fecha. */
+  configureProject(projetoId: string): Promise<RecursosJogo>
+  /** Ajusta o shader heap da NVIDIA (pede administrador). */
+  nvidiaShaderHeap(projetoId: string): Promise<ResultadoAcao>
+  openLogsFolder(projetoId: string): Promise<void>
+  /** Gera o zip de logs e o mostra no Explorer. */
+  zipLogs(projetoId: string): Promise<ResultadoAcao>
 }
 
 /** Nomes dos canais IPC, para main e preload usarem os mesmos valores. */
@@ -82,5 +97,13 @@ export const IpcChannels = {
   resumeDownload: 'downloads:resume',
   cancelDownload: 'downloads:cancel',
   listDownloads: 'downloads:list',
-  downloadUpdate: 'downloads:update'
+  downloadUpdate: 'downloads:update',
+  getPlayInfo: 'play:info',
+  play: 'play:start',
+  listPlaySessions: 'play:list',
+  playUpdate: 'play:update',
+  configureProject: 'play:configure',
+  nvidiaShaderHeap: 'play:nvidia-shader-heap',
+  openLogsFolder: 'play:open-logs',
+  zipLogs: 'play:zip-logs'
 } as const
