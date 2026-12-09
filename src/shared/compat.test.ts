@@ -1,0 +1,107 @@
+import { describe, expect, it } from 'vitest'
+import { validarCatalogo } from '../main/catalog'
+import catalogoJson from '../../catalog/projects.json'
+import { avaliarCompatibilidade } from './compat'
+import type { FabricanteGpu } from './catalog'
+import type { InfoHardware } from './hardware'
+
+const projetos = validarCatalogo(catalogoJson).projetos
+const projeto = (id: string) => projetos.find((p) => p.id === id)!
+
+function pc(
+  nome: string,
+  fabricante: FabricanteGpu | 'outro',
+  vramGb: number | null,
+  extra: Partial<InfoHardware> = {}
+): InfoHardware {
+  const gpu = { nome, fabricante, vramGb, driver: null }
+  return {
+    gpus: [gpu],
+    gpuPrincipal: fabricante === 'outro' ? null : gpu,
+    avx2: true,
+    cpu: 'CPU',
+    ramGb: 32,
+    simulado: true,
+    ...extra
+  }
+}
+
+const RTX_3060 = pc('NVIDIA GeForce RTX 3060', 'nvidia', 12)
+const RTX_3070 = pc('NVIDIA GeForce RTX 3070', 'nvidia', 7.98)
+const GTX_1660 = pc('NVIDIA GeForce GTX 1660 SUPER', 'nvidia', 6)
+const RX_7600 = pc('AMD Radeon RX 7600', 'amd', 7.98)
+const RX_7800 = pc('AMD Radeon RX 7800 XT', 'amd', 16)
+const ARC_A770 = pc('Intel(R) Arc(TM) A770 Graphics', 'intel', 16)
+
+const avaliar = (id: string, hw: InfoHardware) => avaliarCompatibilidade(projeto(id), hw)
+
+describe('variante recomendada', () => {
+  it('LarpCity escolhe pelo fabricante da placa', () => {
+    expect(avaliar('larpcity', RTX_3060).varianteRecomendada).toBe('nvidia')
+    expect(avaliar('larpcity', RX_7800).varianteRecomendada).toBe('amd')
+    expect(avaliar('larpcity', ARC_A770).varianteRecomendada).toBe('arc')
+  })
+
+  it('Delusion escolhe pela VRAM, com folga para 7,98 GB contar como 8', () => {
+    expect(avaliar('delusion', RTX_3060).varianteRecomendada).toBe('padrao')
+    expect(avaliar('delusion', RTX_3070).varianteRecomendada).toBe('8gb')
+    expect(avaliar('delusion', RX_7600).varianteRecomendada).toBe('8gb')
+    expect(avaliar('delusion', RX_7800).varianteRecomendada).toBe('padrao')
+  })
+
+  it('com VRAM abaixo de todas, recomenda a menos exigente e avisa', () => {
+    const c = avaliar('delusion', GTX_1660)
+    expect(c.varianteRecomendada).toBe('8gb')
+    expect(c.nivel).toBe('aviso')
+    expect(c.motivos).toEqual(['Pede 8 GB de VRAM; a sua placa tem 6 GB.'])
+  })
+
+  it('VRAM desconhecida não descarta variante: fica a mais completa', () => {
+    expect(
+      avaliar('delusion', pc('NVIDIA GeForce RTX 4070', 'nvidia', null)).varianteRecomendada
+    ).toBe('padrao')
+  })
+})
+
+describe('compatibilidade', () => {
+  it('RTX 3060 12 GB com 32 GB de RAM: tudo compatível', () => {
+    for (const p of projetos)
+      expect(avaliar(p.id, RTX_3060)).toMatchObject({ nivel: 'ok', motivos: [] })
+  })
+
+  it('VODKA em AMD: incompatível, sem bloquear a recomendação dos outros', () => {
+    const c = avaliar('vodka', RX_7800)
+    expect(c.nivel).toBe('incompativel')
+    expect(c.motivos).toEqual(['Feito para placas NVIDIA; a sua é AMD Radeon RX 7800 XT.'])
+    expect(c.varianteRecomendada).toBeNull()
+    expect(avaliar('larpcity', RX_7800).nivel).toBe('ok')
+  })
+
+  it('VODKA em NVIDIA que não é RTX: incompatível', () => {
+    expect(avaliar('vodka', GTX_1660).motivos).toEqual([
+      'Precisa de uma NVIDIA GeForce RTX; a sua é NVIDIA GeForce GTX 1660 SUPER.'
+    ])
+  })
+
+  it('VODKA sem AVX2: incompatível; AVX2 desconhecido não acusa nada', () => {
+    expect(avaliar('vodka', { ...RTX_3060, avx2: false }).motivos).toEqual([
+      'Precisa de um processador com AVX2.'
+    ])
+    expect(avaliar('vodka', { ...RTX_3060, avx2: null }).nivel).toBe('ok')
+  })
+
+  it('Clancy com 16 GB de RAM: aviso de memória', () => {
+    const c = avaliar('clancy', { ...RX_7800, ramGb: 16 })
+    expect(c.nivel).toBe('aviso')
+    expect(c.motivos[0]).toMatch(/^Recomenda 32 GB de RAM; o PC tem 16 GB/)
+  })
+
+  it('sem placa identificada: desconhecido, recomenda a primeira variante', () => {
+    const c = avaliar('larpcity', pc('Microsoft Basic Display Adapter', 'outro', null))
+    expect(c).toEqual({
+      nivel: 'desconhecido',
+      motivos: ['Não deu para identificar a placa de vídeo.'],
+      varianteRecomendada: 'nvidia'
+    })
+  })
+})

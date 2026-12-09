@@ -16,5 +16,6 @@
       "@shared/*": ["./src/shared/*"]
     }
   },
+  "exclude": ["./src/**/*.test.ts"],
   "include": ["./src/renderer/src/**/*", "src/preload/index.d.ts", "src/shared/**/*"]
 }

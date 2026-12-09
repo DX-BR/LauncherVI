@@ -8,6 +8,8 @@
   --erro: #ff6b6b;
   --link: #8fb4ff;
   --etiqueta: #2a2f39;
+  --ok: #4cc38a;
+  --alerta: #f5c542;
   font-family: 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif;
   background: var(--fundo);
   color: var(--texto);
@@ -281,4 +283,131 @@ details summary {
 
 .erro {
   color: var(--erro);
+}
+
+.paineis {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.painel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.painel h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+
+.painel p {
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.ficha {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 4px 14px;
+  margin: 0;
+  font-size: 13px;
+}
+
+.ficha dt {
+  color: var(--texto-suave);
+}
+
+.ficha dd {
+  margin: 0;
+}
+
+.pasta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 10px;
+  font-size: 13px;
+  background: var(--fundo);
+  border-left: 3px solid var(--ok);
+  border-radius: 6px;
+}
+
+.pasta-erro {
+  border-left-color: var(--erro);
+}
+
+.caminho {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cartao .pasta p.erro {
+  color: var(--erro);
+}
+
+.cartao .pasta p.alerta,
+.cartao .compat .alerta {
+  color: var(--alerta);
+}
+
+.nota {
+  font-size: 12px;
+}
+
+.acoes {
+  display: flex;
+  gap: 8px;
+}
+
+.compat {
+  padding: 8px 10px;
+  font-size: 13px;
+  border-radius: 6px;
+  border-left: 3px solid var(--borda);
+  background: var(--fundo);
+}
+
+.compat ul {
+  margin: 4px 0 0;
+  padding-left: 18px;
+  color: var(--texto-suave);
+}
+
+.compat-ok {
+  border-left-color: var(--ok);
+}
+
+.compat-ok strong {
+  color: var(--ok);
+}
+
+.compat-aviso {
+  border-left-color: var(--alerta);
+}
+
+.compat-aviso strong {
+  color: var(--alerta);
+}
+
+.compat-incompativel {
+  border-left-color: var(--erro);
+}
+
+.compat-incompativel strong {
+  color: var(--erro);
+}
+
+.selo-ok {
+  margin-left: 8px;
+  padding: 1px 6px;
+  font-size: 11px;
+  font-weight: 500;
+  color: #04210f;
+  background: var(--ok);
+  border-radius: 4px;
 }

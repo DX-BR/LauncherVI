@@ -59,12 +59,14 @@ Consequências para o design:
 
 **Falta:** nada. Notas: cache em `%LOCALAPPDATA%\LauncherVI\cache\github\` com validade de 5 min (depois disso consulta com `If-None-Match`); "Verificar agora" ignora a validade; consultas simultâneas ao mesmo repo viram uma só; a API traz `digest` em todos os 5 projetos hoje, então o arquivo de hashes só é baixado quando falta o digest; a escolha da versão de teste fica em `%APPDATA%\LauncherVI\preferencias.json`; as notas aparecem como texto puro (markdown formatado fica para a etapa 8); token opcional pela variável `LAUNCHERVI_GITHUB_TOKEN` até existir a tela de configurações. Testado no app empacotado com a API real, com as versões de teste ligadas e sem internet (proxy inválido).
 
-### Etapa 4 — Detecção de hardware e pasta do jogo
+### Etapa 4 — Detecção de hardware e pasta do jogo — ✅ feita em 09/12/2026
 
 - Detectar GPU (fabricante e VRAM) via `systeminformation` ou `Win32_VideoController` + DXGI; detectar AVX2.
 - Recomendar a variante (ex.: Delusion 8 GB vs 10 GB+, LarpCity NVIDIA vs AMD vs Arc) e marcar projetos incompatíveis (VODKA fora de NVIDIA RTX), sem bloquear e com aviso.
 - Tela "Pasta do jogo": seletor de pasta, validar `game_scarlett_master.exe` e checar `data\ttdb\graphics\ttdb_graphics.ttpf` (erro comum de dump incompleto, citado no README do LarpCity).
 - Pronto quando: em máquinas NVIDIA e AMD (ou com valores simulados) a recomendação sai certa e uma pasta inválida é recusada com a mensagem certa.
+
+**Falta:** nada. Notas: a detecção usa um script PowerShell embutido (`src/main/hardware/detectar.ps1`, passado por `-EncodedCommand`, leva ~4 s e roda uma vez por sessão em segundo plano). As GPUs vêm do WMI (só as instaladas) e a VRAM do registro (`HardwareInformation.qwMemorySize`), porque o registro guarda placas já removidas e o WMI corta a VRAM em 4 GB; o casamento entre os dois é por `VEN`/`DEV`. AVX2 via `IsProcessorFeaturePresent(40)`. O catálogo ganhou `requisitos.gpuModelo` (VODKA exige RTX). VRAM tem folga de 0,5 GB (placas de 8 GB reportam 7,98). Projeto incompatível não tem variante recomendada. Pasta sem o executável é recusada (com sugestão quando o jogo está numa subpasta); sem `.rpf` ou sem o `ttdb_graphics.ttpf` (ou com tamanho diferente de 34.411.776 bytes) é aceita com aviso. Simulação de hardware pela variável `LAUNCHERVI_SIMULAR_HW`. Testado no app empacotado com o hardware real (RTX 3060), com AMD RX 7600 simulada e com uma pasta de jogo real escolhida no seletor.
 
 ### Etapa 5 — Download, verificação e extração
 

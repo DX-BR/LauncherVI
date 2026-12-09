@@ -1,9 +1,12 @@
-import { join } from 'node:path'
-import { app, BrowserWindow, ipcMain, net, shell } from 'electron'
+import { isAbsolute, join } from 'node:path'
+import { app, BrowserWindow, dialog, ipcMain, net, shell } from 'electron'
 import { IpcChannels, type AppInfo } from '@shared/api'
 import type { Projeto } from '@shared/catalog'
+import type { EscolhaPastaJogo, InfoHardware } from '@shared/hardware'
 import { carregarCatalogo } from './catalog'
 import { ClienteGitHub } from './github/cliente'
+import { detectarHardware } from './hardware/detectar'
+import { validarPastaJogo } from './pastaJogo'
 import { ArmazemPreferencias } from './preferencias'
 import { resumirProjeto } from './releases'
 
@@ -84,6 +87,45 @@ function registerIpc(): void {
     if (typeof ativo !== 'boolean') throw new Error('Valor inválido para versões de teste.')
     await prefs.definirPreRelease(projeto.id, ativo)
     return resumirProjeto(cliente, projeto, ativo)
+  })
+
+  // Detecção leva alguns segundos (PowerShell): começa já e fica guardada.
+  let hardware: Promise<InfoHardware> | null = null
+  const obterHardware = (): Promise<InfoHardware> => (hardware ??= detectarHardware())
+  void obterHardware()
+  ipcMain.handle(IpcChannels.getHardware, obterHardware)
+
+  ipcMain.handle(IpcChannels.getGameFolder, async () => {
+    const pasta = await prefs.pastaJogo()
+    return pasta ? validarPastaJogo(pasta) : null
+  })
+
+  const usarPasta = async (pasta: string) => {
+    const resultado = await validarPastaJogo(pasta)
+    if (resultado.valida) await prefs.definirPastaJogo(pasta)
+    return resultado
+  }
+
+  ipcMain.handle(IpcChannels.chooseGameFolder, async (e): Promise<EscolhaPastaJogo> => {
+    const janela = BrowserWindow.fromWebContents(e.sender)
+    const atual = await prefs.pastaJogo()
+    const opcoes: Electron.OpenDialogOptions = {
+      title: 'Escolha a pasta do jogo (com o game_scarlett_master.exe)',
+      properties: ['openDirectory'],
+      ...(atual && { defaultPath: atual })
+    }
+    const r = janela
+      ? await dialog.showOpenDialog(janela, opcoes)
+      : await dialog.showOpenDialog(opcoes)
+    const pasta = r.filePaths[0]
+    if (r.canceled || !pasta) return { cancelado: true }
+    return { cancelado: false, resultado: await usarPasta(pasta) }
+  })
+
+  ipcMain.handle(IpcChannels.useGameFolder, async (_e, pasta: unknown) => {
+    if (typeof pasta !== 'string' || !isAbsolute(pasta))
+      throw new Error('Caminho de pasta inválido.')
+    return usarPasta(pasta)
   })
 }
 

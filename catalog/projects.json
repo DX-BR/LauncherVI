@@ -108,6 +108,7 @@
       "adaptador": "vodka",
       "requisitos": {
         "gpu": ["nvidia"],
+        "gpuModelo": { "regex": "\\bRTX\\b", "descricao": "uma NVIDIA GeForce RTX" },
         "avx2": true,
         "observacao": "Feito e testado só em NVIDIA GeForce RTX. Em AMD, use o LarpCity."
       },

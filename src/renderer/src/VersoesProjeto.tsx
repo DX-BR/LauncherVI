@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { InfoAsset, ResumoProjeto, ResumoVariante } from '@shared/releases'
+import { mensagemErro } from './erros'
 
 const fmtTamanho = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 })
 const fmtData = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' })
@@ -8,12 +9,6 @@ function tamanho(bytes: number): string {
   if (bytes >= 1024 ** 3) return `${fmtTamanho.format(bytes / 1024 ** 3)} GB`
   if (bytes >= 1024 ** 2) return `${fmtTamanho.format(bytes / 1024 ** 2)} MB`
   return `${fmtTamanho.format(bytes / 1024)} KB`
-}
-
-function mensagemErro(e: unknown): string {
-  const texto = e instanceof Error ? e.message : String(e)
-  // O Electron prefixa erros de IPC com "Error invoking remote method '...': Error: "
-  return texto.replace(/^Error invoking remote method '[^']+': (?:\w*Error: )?/, '')
 }
 
 function LinhaAsset({ rotulo, asset }: { rotulo: string; asset: InfoAsset }): React.JSX.Element {
@@ -37,14 +32,21 @@ function LinhaAsset({ rotulo, asset }: { rotulo: string; asset: InfoAsset }): Re
 
 function Variante({
   v,
-  mostrarNome
+  mostrarNome,
+  recomendada
 }: {
   v: ResumoVariante
   mostrarNome: boolean
+  recomendada: boolean
 }): React.JSX.Element {
   return (
-    <div className="variante">
-      {mostrarNome && <h3>{v.nome}</h3>}
+    <div className={`variante${recomendada ? ' recomendada' : ''}`}>
+      {(mostrarNome || recomendada) && (
+        <h3>
+          {mostrarNome && v.nome}
+          {recomendada && <span className="selo-ok">recomendada para o seu PC</span>}
+        </h3>
+      )}
       {!v.versao ? (
         <p className="sem-versao">
           {v.soEmTeste
@@ -74,7 +76,14 @@ function Variante({
   )
 }
 
-export function VersoesProjeto({ projetoId }: { projetoId: string }): React.JSX.Element {
+export function VersoesProjeto({
+  projetoId,
+  recomendada
+}: {
+  projetoId: string
+  /** Variante recomendada para o hardware; só é destacada quando há mais de uma. */
+  recomendada: string | null
+}): React.JSX.Element {
   const [resumo, setResumo] = useState<ResumoProjeto | null>(null)
   const [erro, setErro] = useState<string | null>(null)
   const [carregando, setCarregando] = useState(true)
@@ -132,7 +141,12 @@ export function VersoesProjeto({ projetoId }: { projetoId: string }): React.JSX.
       {resumo?.aviso && <p className="alerta">{resumo.aviso}</p>}
 
       {resumo?.variantes.map((v) => (
-        <Variante key={v.varianteId} v={v} mostrarNome={resumo.variantes.length > 1} />
+        <Variante
+          key={v.varianteId}
+          v={v}
+          mostrarNome={resumo.variantes.length > 1}
+          recomendada={resumo.variantes.length > 1 && v.varianteId === recomendada}
+        />
       ))}
 
       {resumo && (

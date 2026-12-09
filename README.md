@@ -20,6 +20,12 @@ As versões vêm da API de releases do GitHub, sem token: 60 consultas por hora.
 As respostas ficam em cache por 5 minutos em `%LOCALAPPDATA%\LauncherVI\cache\github\`.
 Para testar com mais folga, defina `LAUNCHERVI_GITHUB_TOKEN` com um token do GitHub (só leitura de repositórios públicos).
 
+Para ver como o launcher se comporta em outro PC, simule o hardware (vale para `npm run dev` e para o app empacotado):
+
+```powershell
+$env:LAUNCHERVI_SIMULAR_HW = '{"gpu":"AMD Radeon RX 7600","fabricante":"amd","vramGb":8,"avx2":true,"ramGb":16}'
+```
+
 ## Gerar o instalador
 
 ```sh

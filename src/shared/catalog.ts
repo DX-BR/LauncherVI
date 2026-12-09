@@ -46,6 +46,8 @@ export const varianteSchema = z
 export const requisitosSchema = z
   .object({
     gpu: z.array(fabricante).min(1),
+    /** Modelo exigido, testado no nome da placa (ex.: só GeForce RTX). */
+    gpuModelo: z.object({ regex, descricao: textoCurto }).strict().optional(),
     vramMinGb: z.number().positive().optional(),
     ramRecomendadaGb: z.number().positive().optional(),
     avx2: z.boolean().optional(),
