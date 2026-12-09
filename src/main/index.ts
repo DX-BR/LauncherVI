@@ -1,7 +1,11 @@
 import { join } from 'node:path'
-import { app, BrowserWindow, ipcMain, shell } from 'electron'
+import { app, BrowserWindow, ipcMain, net, shell } from 'electron'
 import { IpcChannels, type AppInfo } from '@shared/api'
+import type { Projeto } from '@shared/catalog'
 import { carregarCatalogo } from './catalog'
+import { ClienteGitHub } from './github/cliente'
+import { ArmazemPreferencias } from './preferencias'
+import { resumirProjeto } from './releases'
 
 function createWindow(): void {
   const win = new BrowserWindow({
@@ -51,6 +55,42 @@ function registerIpc(): void {
     node: process.versions.node
   }))
   ipcMain.handle(IpcChannels.listProjects, () => carregarCatalogo().projetos)
+
+  const cliente = new ClienteGitHub({
+    pastaCache: join(pastaLocal(), 'cache', 'github'),
+    fetch: (url, init) => net.fetch(String(url), init),
+    // Token opcional (a tela de configurações chega na etapa 8).
+    ...(process.env['LAUNCHERVI_GITHUB_TOKEN'] && {
+      token: process.env['LAUNCHERVI_GITHUB_TOKEN']
+    })
+  })
+  const prefs = new ArmazemPreferencias(join(app.getPath('userData'), 'preferencias.json'))
+
+  const projetoPorId = (id: unknown): Projeto => {
+    const p = carregarCatalogo().projetos.find((x) => x.id === id)
+    if (!p) throw new Error(`Projeto desconhecido: ${String(id)}`)
+    return p
+  }
+
+  ipcMain.handle(IpcChannels.getReleases, async (_e, id: unknown, opcoes: unknown) => {
+    const projeto = projetoPorId(id)
+    const forcar =
+      typeof opcoes === 'object' && opcoes !== null && 'forcar' in opcoes && opcoes.forcar === true
+    return resumirProjeto(cliente, projeto, await prefs.incluirPreRelease(projeto.id), { forcar })
+  })
+
+  ipcMain.handle(IpcChannels.setPreRelease, async (_e, id: unknown, ativo: unknown) => {
+    const projeto = projetoPorId(id)
+    if (typeof ativo !== 'boolean') throw new Error('Valor inválido para versões de teste.')
+    await prefs.definirPreRelease(projeto.id, ativo)
+    return resumirProjeto(cliente, projeto, ativo)
+  })
+}
+
+/** Pasta local (não sincronizada) do launcher: %LOCALAPPDATA%\LauncherVI. */
+function pastaLocal(): string {
+  const base = process.env['LOCALAPPDATA'] ?? app.getPath('userData')
+  return join(base, 'LauncherVI')
 }
 
 if (!app.requestSingleInstanceLock()) {

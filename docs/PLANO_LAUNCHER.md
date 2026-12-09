@@ -49,13 +49,15 @@ Consequências para o design:
 
 **Falta:** nada. Notas: o schema também tem `licenca` e `checksum.arquivo` (arquivo de hashes publicado pelo projeto); requisitos de variante só usam VRAM mínima (a Etapa 4 escolhe a variante mais exigente que a placa atende); os testes conferem cada regex contra nomes reais de assets coletados em 09/12/2026. Achados para a Etapa 3: no LarpCity, cada GPU pode sair numa release separada (tags `-amd-rc`, `-arc-rc`, `-linux-rc`) e há releases só com UPDATE, sem FULL, então a busca precisa olhar várias releases até achar o asset da variante; o Delusion 2.0 (pre-release) trocou o arquivo para `Delusion.zip` + `.sha256` e não tem versão 8 GB; o LarpCity v1.3.0 não publica `SHA256SUMS.txt`, só as pre-releases mais novas.
 
-### Etapa 3 — Cliente de GitHub Releases
+### Etapa 3 — Cliente de GitHub Releases — ✅ feita em 09/12/2026
 
 - Serviço no main usando `GET /repos/{repo}/releases` com cache em disco e `ETag`/`If-None-Match`, para respeitar o limite de 60 req/h sem token.
 - Separar estável de pre-release, com opção por projeto de "mostrar versões de teste".
 - Escolher o asset pela variante e expor notas da release (markdown), tamanho e data.
 - Usar o `digest` (SHA-256) do asset quando a API trouxer; no VODKA, ler o `SHA256SUMS.txt`; no Clancy, o `.zip.sha256`.
 - Pronto quando: para cada projeto, o app mostra a última versão, o asset escolhido e o hash; funciona offline com o cache.
+
+**Falta:** nada. Notas: cache em `%LOCALAPPDATA%\LauncherVI\cache\github\` com validade de 5 min (depois disso consulta com `If-None-Match`); "Verificar agora" ignora a validade; consultas simultâneas ao mesmo repo viram uma só; a API traz `digest` em todos os 5 projetos hoje, então o arquivo de hashes só é baixado quando falta o digest; a escolha da versão de teste fica em `%APPDATA%\LauncherVI\preferencias.json`; as notas aparecem como texto puro (markdown formatado fica para a etapa 8); token opcional pela variável `LAUNCHERVI_GITHUB_TOKEN` até existir a tela de configurações. Testado no app empacotado com a API real, com as versões de teste ligadas e sem internet (proxy inválido).
 
 ### Etapa 4 — Detecção de hardware e pasta do jogo
 

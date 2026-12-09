@@ -16,6 +16,10 @@ npm test           # testes (Vitest)
 npm run format     # Prettier
 ```
 
+As versões vêm da API de releases do GitHub, sem token: 60 consultas por hora.
+As respostas ficam em cache por 5 minutos em `%LOCALAPPDATA%\LauncherVI\cache\github\`.
+Para testar com mais folga, defina `LAUNCHERVI_GITHUB_TOKEN` com um token do GitHub (só leitura de repositórios públicos).
+
 ## Gerar o instalador
 
 ```sh

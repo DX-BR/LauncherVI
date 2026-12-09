@@ -1,4 +1,5 @@
 import type { FabricanteGpu, Projeto } from '@shared/catalog'
+import { VersoesProjeto } from './VersoesProjeto'
 
 const NOME_GPU: Record<FabricanteGpu, string> = {
   nvidia: 'NVIDIA',
@@ -34,11 +35,7 @@ export function CartaoProjeto({ projeto: p }: { projeto: Projeto }): React.JSX.E
       </ul>
       {p.requisitos.observacao && <p className="observacao">{p.requisitos.observacao}</p>}
 
-      {p.variantes.length > 1 && (
-        <p className="variantes">
-          <strong>Variantes:</strong> {p.variantes.map((v) => v.nome).join(', ')}
-        </p>
-      )}
+      <VersoesProjeto projetoId={p.id} />
 
       <footer className="links">
         <a href={p.links.releases} target="_blank" rel="noreferrer">

@@ -1,0 +1,146 @@
+import { useCallback, useEffect, useState } from 'react'
+import type { InfoAsset, ResumoProjeto, ResumoVariante } from '@shared/releases'
+
+const fmtTamanho = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 })
+const fmtData = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' })
+
+function tamanho(bytes: number): string {
+  if (bytes >= 1024 ** 3) return `${fmtTamanho.format(bytes / 1024 ** 3)} GB`
+  if (bytes >= 1024 ** 2) return `${fmtTamanho.format(bytes / 1024 ** 2)} MB`
+  return `${fmtTamanho.format(bytes / 1024)} KB`
+}
+
+function mensagemErro(e: unknown): string {
+  const texto = e instanceof Error ? e.message : String(e)
+  // O Electron prefixa erros de IPC com "Error invoking remote method '...': Error: "
+  return texto.replace(/^Error invoking remote method '[^']+': (?:\w*Error: )?/, '')
+}
+
+function LinhaAsset({ rotulo, asset }: { rotulo: string; asset: InfoAsset }): React.JSX.Element {
+  return (
+    <div className="asset">
+      <span className="rotulo">{rotulo}</span>
+      <span className="nome-asset">{asset.nome}</span>
+      <span>{tamanho(asset.tamanho)}</span>
+      {asset.sha256 ? (
+        <code
+          title={`SHA-256 (${asset.fonteHash === 'api' ? 'API do GitHub' : 'arquivo de hashes'}): ${asset.sha256}`}
+        >
+          {asset.sha256.slice(0, 12)}…
+        </code>
+      ) : (
+        <span className="alerta">sem hash</span>
+      )}
+    </div>
+  )
+}
+
+function Variante({
+  v,
+  mostrarNome
+}: {
+  v: ResumoVariante
+  mostrarNome: boolean
+}): React.JSX.Element {
+  return (
+    <div className="variante">
+      {mostrarNome && <h3>{v.nome}</h3>}
+      {!v.versao ? (
+        <p className="sem-versao">
+          {v.soEmTeste
+            ? 'Só existe em versão de teste. Ative "versões de teste" para ver.'
+            : 'Nenhuma versão publicada para esta variante.'}
+        </p>
+      ) : (
+        <>
+          <div className="versao">
+            <a href={v.versao.url} target="_blank" rel="noreferrer">
+              {v.versao.tag}
+            </a>
+            {v.versao.preRelease && <span className="selo-teste">teste</span>}
+            <span className="data">{fmtData.format(new Date(v.versao.publicadoEm))}</span>
+          </div>
+          {v.asset && <LinhaAsset rotulo="Completo" asset={v.asset} />}
+          {v.assetAtualizacao && <LinhaAsset rotulo="Atualização" asset={v.assetAtualizacao} />}
+          {v.versao.notas.trim() && (
+            <details>
+              <summary>Notas da versão</summary>
+              <pre className="notas">{v.versao.notas}</pre>
+            </details>
+          )}
+        </>
+      )}
+    </div>
+  )
+}
+
+export function VersoesProjeto({ projetoId }: { projetoId: string }): React.JSX.Element {
+  const [resumo, setResumo] = useState<ResumoProjeto | null>(null)
+  const [erro, setErro] = useState<string | null>(null)
+  const [carregando, setCarregando] = useState(true)
+
+  const aplicar = useCallback((p: Promise<ResumoProjeto>, ativo: () => boolean = () => true) => {
+    p.then((r) => {
+      if (!ativo()) return
+      setResumo(r)
+      setErro(null)
+    })
+      .catch((e: unknown) => ativo() && setErro(mensagemErro(e)))
+      .finally(() => ativo() && setCarregando(false))
+  }, [])
+
+  // Ações do usuário: marca "carregando" e aplica o resultado.
+  const executar = (acao: () => Promise<ResumoProjeto>): void => {
+    setCarregando(true)
+    aplicar(acao())
+  }
+
+  // Carga inicial (o estado já começa como "carregando").
+  useEffect(() => {
+    let vivo = true
+    aplicar(window.launcher.getReleases(projetoId), () => vivo)
+    return () => {
+      vivo = false
+    }
+  }, [aplicar, projetoId])
+
+  return (
+    <section className="versoes" aria-busy={carregando}>
+      <div className="barra-versoes">
+        <label>
+          <input
+            type="checkbox"
+            checked={resumo?.incluirPreRelease ?? false}
+            disabled={carregando || !resumo}
+            onChange={(e) => {
+              const ativo = e.target.checked
+              executar(() => window.launcher.setPreRelease(projetoId, ativo))
+            }}
+          />
+          Versões de teste
+        </label>
+        <button
+          type="button"
+          disabled={carregando}
+          onClick={() => executar(() => window.launcher.getReleases(projetoId, { forcar: true }))}
+        >
+          {carregando ? 'Consultando…' : 'Verificar agora'}
+        </button>
+      </div>
+
+      {erro && <p className="erro">{erro}</p>}
+      {resumo?.aviso && <p className="alerta">{resumo.aviso}</p>}
+
+      {resumo?.variantes.map((v) => (
+        <Variante key={v.varianteId} v={v} mostrarNome={resumo.variantes.length > 1} />
+      ))}
+
+      {resumo && (
+        <p className="atualizado">
+          Consultado em {fmtData.format(new Date(resumo.buscadoEm))}
+          {resumo.origem !== 'rede' && ' (dados salvos)'}
+        </p>
+      )}
+    </section>
+  )
+}
