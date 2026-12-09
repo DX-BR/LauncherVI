@@ -4,6 +4,7 @@ import { IpcChannels, type AppInfo } from '@shared/api'
 import type { Projeto } from '@shared/catalog'
 import type { EscolhaPastaJogo, InfoHardware } from '@shared/hardware'
 import { carregarCatalogo } from './catalog'
+import { GerenciadorDownloads } from './download/gerenciador'
 import { ClienteGitHub } from './github/cliente'
 import { detectarHardware } from './hardware/detectar'
 import { validarPastaJogo } from './pastaJogo'
@@ -127,6 +128,58 @@ function registerIpc(): void {
       throw new Error('Caminho de pasta inválido.')
     return usarPasta(pasta)
   })
+
+  const downloads = new GerenciadorDownloads({
+    fetch: (url, init) => net.fetch(String(url), init),
+    notificar: (estado) => {
+      for (const w of BrowserWindow.getAllWindows()) {
+        w.webContents.send(IpcChannels.downloadUpdate, estado)
+      }
+    }
+  })
+  const idDownload = (id: unknown): string => {
+    if (typeof id !== 'string') throw new Error('Download inválido.')
+    return id
+  }
+
+  // O renderer só diz o projeto e a variante; URL, hash e pastas são resolvidos aqui.
+  ipcMain.handle(IpcChannels.startDownload, async (_e, id: unknown, varianteId: unknown) => {
+    const projeto = projetoPorId(id)
+    const resumo = await resumirProjeto(cliente, projeto, await prefs.incluirPreRelease(projeto.id))
+    const v = resumo.variantes.find((x) => x.varianteId === varianteId)
+    if (!v?.versao || !v.asset) throw new Error('Esta variante não tem versão para baixar.')
+    if (!v.asset.url.startsWith(`https://github.com/${projeto.repo}/releases/download/`)) {
+      throw new Error('Endereço de download inesperado; o download foi recusado.')
+    }
+    const tag = nomeDePasta(v.versao.tag)
+    const pasta = projeto.variantes.length > 1 ? `${tag}-${v.varianteId}` : tag
+    return downloads.iniciar({
+      projetoId: projeto.id,
+      varianteId: v.varianteId,
+      tag: v.versao.tag,
+      asset: v.asset,
+      pastaDownload: join(pastaLocal(), 'downloads', projeto.id, tag),
+      destino: join(pastaLocal(), 'apps', projeto.id, pasta)
+    })
+  })
+  ipcMain.handle(IpcChannels.pauseDownload, (_e, id: unknown) => downloads.pausar(idDownload(id)))
+  ipcMain.handle(IpcChannels.resumeDownload, (_e, id: unknown) => downloads.retomar(idDownload(id)))
+  ipcMain.handle(IpcChannels.cancelDownload, (_e, id: unknown) =>
+    downloads.cancelar(idDownload(id))
+  )
+  ipcMain.handle(IpcChannels.listDownloads, () => downloads.listar())
+  ipcMain.handle(IpcChannels.openDownloadFolder, async (_e, id: unknown) => {
+    const pasta = downloads.listar().find((d) => d.id === idDownload(id))?.pasta
+    if (!pasta) throw new Error('Este download ainda não foi extraído.')
+    const erro = await shell.openPath(pasta)
+    if (erro) throw new Error(erro)
+  })
+}
+
+/** Troca caracteres que o Windows não aceita em nomes de pasta. */
+function nomeDePasta(nome: string): string {
+  // eslint-disable-next-line no-control-regex
+  return nome.replace(/[<>:"/\\|?*\x00-\x1f]/g, '_').replace(/[. ]+$/, '_')
 }
 
 /** Pasta local (não sincronizada) do launcher: %LOCALAPPDATA%\LauncherVI. */

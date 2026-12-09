@@ -1,15 +1,12 @@
 import { useCallback, useEffect, useState } from 'react'
+import type { EstadoDownload } from '@shared/downloads'
 import type { InfoAsset, ResumoProjeto, ResumoVariante } from '@shared/releases'
+import { AcoesDownload } from './Download'
 import { mensagemErro } from './erros'
+import { tamanho } from './formato'
+import { useDownload } from './useDownload'
 
-const fmtTamanho = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 })
 const fmtData = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' })
-
-function tamanho(bytes: number): string {
-  if (bytes >= 1024 ** 3) return `${fmtTamanho.format(bytes / 1024 ** 3)} GB`
-  if (bytes >= 1024 ** 2) return `${fmtTamanho.format(bytes / 1024 ** 2)} MB`
-  return `${fmtTamanho.format(bytes / 1024)} KB`
-}
 
 function LinhaAsset({ rotulo, asset }: { rotulo: string; asset: InfoAsset }): React.JSX.Element {
   return (
@@ -31,13 +28,17 @@ function LinhaAsset({ rotulo, asset }: { rotulo: string; asset: InfoAsset }): Re
 }
 
 function Variante({
+  projetoId,
   v,
   mostrarNome,
-  recomendada
+  recomendada,
+  download
 }: {
+  projetoId: string
   v: ResumoVariante
   mostrarNome: boolean
   recomendada: boolean
+  download: EstadoDownload | null
 }): React.JSX.Element {
   return (
     <div className={`variante${recomendada ? ' recomendada' : ''}`}>
@@ -64,6 +65,9 @@ function Variante({
           </div>
           {v.asset && <LinhaAsset rotulo="Completo" asset={v.asset} />}
           {v.assetAtualizacao && <LinhaAsset rotulo="Atualização" asset={v.assetAtualizacao} />}
+          {v.asset && (
+            <AcoesDownload projetoId={projetoId} varianteId={v.varianteId} download={download} />
+          )}
           {v.versao.notas.trim() && (
             <details>
               <summary>Notas da versão</summary>
@@ -87,6 +91,7 @@ export function VersoesProjeto({
   const [resumo, setResumo] = useState<ResumoProjeto | null>(null)
   const [erro, setErro] = useState<string | null>(null)
   const [carregando, setCarregando] = useState(true)
+  const download = useDownload(projetoId)
 
   const aplicar = useCallback((p: Promise<ResumoProjeto>, ativo: () => boolean = () => true) => {
     p.then((r) => {
@@ -143,6 +148,8 @@ export function VersoesProjeto({
       {resumo?.variantes.map((v) => (
         <Variante
           key={v.varianteId}
+          projetoId={projetoId}
+          download={download}
           v={v}
           mostrarNome={resumo.variantes.length > 1}
           recomendada={resumo.variantes.length > 1 && v.varianteId === recomendada}

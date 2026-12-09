@@ -20,6 +20,10 @@ As versões vêm da API de releases do GitHub, sem token: 60 consultas por hora.
 As respostas ficam em cache por 5 minutos em `%LOCALAPPDATA%\LauncherVI\cache\github\`.
 Para testar com mais folga, defina `LAUNCHERVI_GITHUB_TOKEN` com um token do GitHub (só leitura de repositórios públicos).
 
+Os downloads vão para `%LOCALAPPDATA%\LauncherVI\downloads\<projeto>\<versão>\` (o arquivo fica como `.part` até terminar,
+e um download pausado ou interrompido continua de onde parou). Antes de extrair, o launcher confere o SHA-256 publicado;
+depois extrai para `%LOCALAPPDATA%\LauncherVI\apps\<projeto>\<versão>\` e apaga o zip.
+
 Para ver como o launcher se comporta em outro PC, simule o hardware (vale para `npm run dev` e para o app empacotado):
 
 ```powershell

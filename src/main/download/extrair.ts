@@ -1,0 +1,145 @@
+import { createWriteStream } from 'node:fs'
+import { mkdir } from 'node:fs/promises'
+import { dirname, isAbsolute, join, resolve, sep } from 'node:path'
+import { Transform } from 'node:stream'
+import { pipeline } from 'node:stream/promises'
+import { crc32 } from 'node:zlib'
+import yauzl from 'yauzl'
+import { removerZoneIdentifier } from './arquivos'
+
+export class ErroZip extends Error {}
+
+export interface OpcoesExtrair {
+  signal?: AbortSignal
+  /** Bytes descompactados até agora e total. */
+  onProgresso?: (feito: number, total: number) => void
+  /** Chamada antes de gravar qualquer coisa, com o total descompactado; lance erro para parar. */
+  antesDeExtrair?: (totalBytes: number) => Promise<void> | void
+}
+
+export interface ResultadoExtracao {
+  arquivos: number
+  bytes: number
+}
+
+const PASTA_RAIZ = resolve('/')
+
+/**
+ * Confere o nome de uma entrada do zip e devolve o caminho relativo seguro (com "/").
+ * Recusa caminhos absolutos, com unidade (C:), com ".." e com ":" (fluxos alternativos do NTFS).
+ */
+export function caminhoSeguro(nome: string): string {
+  const n = nome.replace(/\\/g, '/')
+  const partes = n.split('/').filter((p) => p !== '' && p !== '.')
+  const inseguro =
+    n.startsWith('/') ||
+    isAbsolute(n) ||
+    n.includes(':') ||
+    n.includes('\0') ||
+    partes.length === 0 ||
+    partes.some((p) => p === '..')
+  if (inseguro) throw new ErroZip(`O pacote tem um caminho inseguro e foi recusado: ${nome}`)
+  // Segunda barreira: o caminho resolvido tem que ficar dentro da pasta.
+  const dentro = resolve(PASTA_RAIZ, ...partes)
+  if (!dentro.startsWith(PASTA_RAIZ)) throw new ErroZip(`Caminho inseguro: ${nome}`)
+  return partes.join('/') + (n.endsWith('/') ? '/' : '')
+}
+
+function traduzirErroYauzl(e: unknown): Error {
+  if (e instanceof ErroZip || (e instanceof Error && e.name === 'AbortError')) return e
+  const msg = e instanceof Error ? e.message : String(e)
+  if (/invalid relative path|absolute path|invalid characters/i.test(msg)) {
+    return new ErroZip(`O pacote tem um caminho inseguro e foi recusado (${msg}).`)
+  }
+  return new ErroZip(`O arquivo zip está corrompido ou incompleto (${msg}).`)
+}
+
+/** Confere o CRC-32 e o tamanho de uma entrada enquanto ela passa. */
+function conferidor(entrada: yauzl.Entry, onBytes: (n: number) => void): Transform {
+  let crc = 0
+  let tamanho = 0
+  return new Transform({
+    transform(pedaco: Buffer, _enc, cb) {
+      crc = crc32(pedaco, crc)
+      tamanho += pedaco.length
+      onBytes(pedaco.length)
+      cb(null, pedaco)
+    },
+    flush(cb) {
+      if (tamanho !== entrada.uncompressedSize || crc >>> 0 !== entrada.crc32 >>> 0) {
+        cb(new ErroZip(`O arquivo zip está corrompido (falha de CRC em ${entrada.fileName}).`))
+      } else cb()
+    }
+  })
+}
+
+/**
+ * Extrai `zip` para `destino` em streaming. Primeiro lê o índice inteiro e recusa o pacote
+ * se houver qualquer caminho inseguro (zip-slip), antes de gravar o primeiro arquivo.
+ * Cada arquivo tem o CRC conferido e a marca Zone.Identifier removida.
+ */
+export async function extrairZip(
+  zip: string,
+  destino: string,
+  op: OpcoesExtrair = {}
+): Promise<ResultadoExtracao> {
+  let arquivoZip: yauzl.ZipFile
+  try {
+    arquivoZip = await yauzl.openPromise(zip, { lazyEntries: true, autoClose: false })
+  } catch (e) {
+    throw traduzirErroYauzl(e)
+  }
+
+  try {
+    const entradas: { entrada: yauzl.Entry; caminho: string }[] = []
+    let total = 0
+    try {
+      for await (const entrada of arquivoZip.eachEntry()) {
+        op.signal?.throwIfAborted()
+        const caminho = caminhoSeguro(entrada.fileName)
+        if (entrada.isEncrypted()) throw new ErroZip('O pacote tem arquivos protegidos por senha.')
+        entradas.push({ entrada, caminho })
+        total += entrada.uncompressedSize
+      }
+    } catch (e) {
+      throw traduzirErroYauzl(e)
+    }
+    if (entradas.length === 0) throw new ErroZip('O arquivo zip está vazio.')
+
+    await op.antesDeExtrair?.(total)
+
+    const raiz = resolve(destino)
+    await mkdir(raiz, { recursive: true })
+    let feito = 0
+    let arquivos = 0
+    op.onProgresso?.(0, total)
+    for (const { entrada, caminho } of entradas) {
+      op.signal?.throwIfAborted()
+      const alvo = join(raiz, ...caminho.split('/'))
+      if (!alvo.startsWith(raiz + sep)) throw new ErroZip(`Caminho inseguro: ${entrada.fileName}`)
+      if (caminho.endsWith('/')) {
+        await mkdir(alvo, { recursive: true })
+        continue
+      }
+      await mkdir(dirname(alvo), { recursive: true })
+      try {
+        const leitura = await arquivoZip.openReadStreamPromise(entrada)
+        const conferir = conferidor(entrada, (n) => {
+          feito += n
+          op.onProgresso?.(feito, total)
+        })
+        const gravar = createWriteStream(alvo)
+        await (op.signal
+          ? pipeline(leitura, conferir, gravar, { signal: op.signal })
+          : pipeline(leitura, conferir, gravar))
+      } catch (e) {
+        throw traduzirErroYauzl(e)
+      }
+      await removerZoneIdentifier(alvo)
+      arquivos++
+    }
+    return { arquivos, bytes: total }
+  } finally {
+    arquivoZip.close()
+  }
+}
