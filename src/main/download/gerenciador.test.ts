@@ -67,6 +67,28 @@ describe('GerenciadorDownloads', () => {
     expect(fases).toEqual(['baixando', 'verificando', 'extraindo', 'concluido'])
   })
 
+  it('se a primeira fonte falha, continua pela reserva e confere o hash', async () => {
+    servidor = await servidorArquivo(zip)
+    const g = novo()
+    const a = alvo('http://127.0.0.1:1/nada.zip')
+    a.asset.urlReserva = servidor.url
+    await g.iniciar(a)
+    const fim = await g.aguardar('clancy')
+    expect(fim.fase).toBe('concluido')
+    expect(fim.avisos?.[0]).toMatch(/por 127\.0\.0\.1:1 falhou.*Continuando por 127\.0\.0\.1:\d+/)
+  })
+
+  it('sem SHA-256 a reserva não é usada', async () => {
+    servidor = await servidorArquivo(zip)
+    const g = novo()
+    const a = alvo('http://127.0.0.1:1/nada.zip', null)
+    a.asset.urlReserva = servidor.url
+    await g.iniciar(a)
+    const fim = await g.aguardar('clancy')
+    expect(fim.fase).toBe('erro')
+    expect(servidor.requisicoes).toHaveLength(0)
+  })
+
   it('recusa e apaga o arquivo quando o SHA-256 não confere', async () => {
     servidor = await servidorArquivo(zip)
     const g = novo()

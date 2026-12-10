@@ -19,6 +19,7 @@ import { Atualizador } from './atualizador'
 import { downloadAtivo } from '@shared/downloads'
 import { GerenciadorDownloads } from './download/gerenciador'
 import { ClienteGitHub } from './github/cliente'
+import { ClienteEspelho } from './github/espelho'
 import { detectarHardware } from './hardware/detectar'
 import { ArmazemEstado } from './instalacao/estado'
 import { Instalador } from './instalacao/instalador'
@@ -94,7 +95,11 @@ async function registerIpc(): Promise<void> {
   const tokenInicial = tokenDaVariavel ?? (await tokenSalvo())
   const cliente = new ClienteGitHub({
     pastaCache: join(pastaLocal(), 'cache', 'github'),
-    fetch: (url, init) => net.fetch(String(url), init),
+    fetch: buscarNaRede,
+    espelho: new ClienteEspelho({
+      pastaCache: join(pastaLocal(), 'cache', 'espelho'),
+      fetch: buscarNaRede
+    }),
     ...(tokenInicial && { token: tokenInicial })
   })
   const pastaAppsPadrao = join(pastaLocal(), 'apps')
@@ -159,7 +164,7 @@ async function registerIpc(): Promise<void> {
   })
 
   const downloads = new GerenciadorDownloads({
-    fetch: (url, init) => net.fetch(String(url), init),
+    fetch: buscarNaRede,
     notificar: (estado) => {
       for (const w of BrowserWindow.getAllWindows()) {
         w.webContents.send(IpcChannels.downloadUpdate, estado)
@@ -496,6 +501,29 @@ function criarLogAtualizacao(arquivo: string): Logger {
 }
 
 /** Pasta local (não sincronizada) do launcher: %LOCALAPPDATA%\LauncherVI. */
+/**
+ * Busca na rede pelo Electron. Para testar o espelho, `LAUNCHERVI_SIMULAR_GITHUB=fora` faz toda
+ * consulta ao GitHub falhar como sem conexão e `LAUNCHERVI_SIMULAR_GITHUB=limite` faz a API
+ * responder como no limite de consultas (os downloads de github.com continuam).
+ */
+function buscarNaRede(url: string | URL | Request, init?: RequestInit): Promise<Response> {
+  const endereco = String(url instanceof Request ? url.url : url)
+  const simular = process.env['LAUNCHERVI_SIMULAR_GITHUB']
+  const host = new URL(endereco).host
+  if (simular === 'fora' && /(^|\.)github(usercontent)?\.com$/.test(host)) {
+    return Promise.reject(new Error('GitHub bloqueado (LAUNCHERVI_SIMULAR_GITHUB=fora)'))
+  }
+  if (simular === 'limite' && host === 'api.github.com') {
+    return Promise.resolve(
+      new Response('{"message":"API rate limit exceeded"}', {
+        status: 403,
+        headers: { 'x-ratelimit-remaining': '0' }
+      })
+    )
+  }
+  return net.fetch(endereco, init)
+}
+
 function pastaLocal(): string {
   const base = process.env['LOCALAPPDATA'] ?? app.getPath('userData')
   return join(base, 'LauncherVI')

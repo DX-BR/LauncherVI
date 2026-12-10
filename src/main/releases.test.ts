@@ -7,12 +7,13 @@ import { resumirProjeto } from './releases'
 
 const projeto = (id: string) => carregarCatalogo().projetos.find((p) => p.id === id)!
 
-function clienteFalso(releases: ReleaseGh[], hashes = new Map<string, string>()) {
+function clienteFalso(releases: ReleaseGh[], hashes = new Map<string, string>(), espelho?: string) {
   return {
     listarReleases: vi.fn().mockResolvedValue({
       releases,
       origem: 'rede',
-      buscadoEm: '2026-12-09T20:00:00.000Z'
+      buscadoEm: '2026-12-09T20:00:00.000Z',
+      ...(espelho && { espelho, aviso: 'GitHub fora.' })
     }),
     hashesDoArquivo: vi.fn().mockResolvedValue(hashes)
   } as unknown as ClienteGitHub & { hashesDoArquivo: ReturnType<typeof vi.fn> }
@@ -48,6 +49,72 @@ describe('resumirProjeto', () => {
       'skuza-oss/vodka',
       expect.stringMatching(/SHA256SUMS\.txt$/)
     )
+  })
+
+  it('LarpCity pelo GitHub: baixa do GitHub e tem o espelho como reserva', async () => {
+    const cliente = clienteFalso(RELEASES_LARPCITY)
+    const r = await resumirProjeto(cliente, projeto('larpcity'), false)
+    expect(cliente.listarReleases).toHaveBeenCalledWith('larpcity/larp', {
+      forcar: false,
+      espelho: projeto('larpcity').espelho
+    })
+    expect(r.espelho).toBeUndefined()
+    expect(r.variantes[0]?.asset).toMatchObject({
+      url: 'https://github.com/x/y/releases/download/t/larp-v1.3.0-windows-FULL.zip',
+      urlReserva:
+        'https://git.larpcity.xyz/larpcity/larp/releases/download/v1.3.0/larp-v1.3.0-windows-FULL.zip'
+    })
+  })
+
+  it('LarpCity pelo espelho: baixa do espelho com o hash do GitHub e o GitHub como reserva', async () => {
+    const rel = release('v1.3.0', '2026-12-09T01:12:27Z', false, [])
+    const url = (n: string) =>
+      `https://git.larpcity.xyz/larpcity/larp/releases/download/v1.3.0/${n}`
+    rel.assets = [
+      { ...asset('larp-v1.3.0-windows-FULL.zip'), url: url('larp-v1.3.0-windows-FULL.zip') },
+      {
+        ...asset('larp-v1.3.0-amd-windows-amd-FULL.zip', null),
+        url: url('larp-v1.3.0-amd-windows-amd-FULL.zip')
+      },
+      { ...asset('SHA256SUMS.txt', null), url: url('SHA256SUMS.txt') }
+    ]
+    const cliente = clienteFalso(
+      [rel],
+      new Map([['larp-v1.3.0-amd-windows-amd-FULL.zip', 'b'.repeat(64)]]),
+      'git.larpcity.xyz'
+    )
+    const r = await resumirProjeto(cliente, projeto('larpcity'), false)
+    expect(r.espelho).toBe('git.larpcity.xyz')
+    expect(r.variantes[0]?.asset).toMatchObject({
+      url: url('larp-v1.3.0-windows-FULL.zip'),
+      urlReserva:
+        'https://github.com/larpcity/larp/releases/download/v1.3.0/larp-v1.3.0-windows-FULL.zip',
+      sha256: '0'.repeat(64),
+      fonteHash: 'api'
+    })
+    // O arquivo de hashes vem sempre do GitHub, nunca do espelho.
+    expect(cliente.hashesDoArquivo).toHaveBeenCalledWith(
+      'larpcity/larp',
+      'https://github.com/larpcity/larp/releases/download/v1.3.0/SHA256SUMS.txt'
+    )
+    expect(r.variantes[1]?.asset).toMatchObject({ sha256: 'b'.repeat(64), fonteHash: 'arquivo' })
+  })
+
+  it('LarpCity pelo espelho sem hash do GitHub: sem reserva (o instalador recusa)', async () => {
+    const rel = release('v1.3.0', '2026-12-09T01:12:27Z', false, [])
+    rel.assets = [
+      {
+        ...asset('larp-v1.3.0-windows-FULL.zip', null),
+        url: 'https://git.larpcity.xyz/larpcity/larp/releases/download/v1.3.0/larp-v1.3.0-windows-FULL.zip'
+      }
+    ]
+    const r = await resumirProjeto(
+      clienteFalso([rel], new Map(), 'git.larpcity.xyz'),
+      projeto('larpcity'),
+      false
+    )
+    expect(r.variantes[0]?.asset?.sha256).toBeNull()
+    expect(r.variantes[0]?.asset?.urlReserva).toBeUndefined()
   })
 
   it('sem digest e sem arquivo de hashes, deixa o hash vazio', async () => {

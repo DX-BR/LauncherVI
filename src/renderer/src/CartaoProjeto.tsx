@@ -158,6 +158,14 @@ export function CartaoProjeto({
               <>
                 {maisNova.tag}
                 {maisNova.preRelease && <span className="selo-teste">{t('versao.teste')}</span>}
+                {resumo?.espelho && (
+                  <span
+                    className="selo-teste"
+                    title={resumo.aviso ?? t('versoes.doEspelho', { servidor: resumo.espelho })}
+                  >
+                    {t('cartao.espelho')}
+                  </span>
+                )}
               </>
             ) : !er || er.carregando ? (
               <span className="suave">{t('versoes.consultando')}</span>

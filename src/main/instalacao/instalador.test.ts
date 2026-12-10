@@ -42,7 +42,12 @@ interface Publicacao {
   variante?: number
 }
 
-async function montar(p: Projeto, publicacoes: Publicacao[], pastaInstalacao?: string) {
+async function montar(
+  p: Projeto,
+  publicacoes: Publicacao[],
+  pastaInstalacao?: string,
+  ajustar: (r: ResumoProjeto) => ResumoProjeto = (r) => r
+) {
   const rotas = new Map<string, string>()
   const assets = new Map<string, { nome: string; tamanho: number; url: string; sha256: string }>()
   const publicar = async (tag: string, nome: string, entradas: EntradaZip[]) => {
@@ -85,13 +90,15 @@ async function montar(p: Projeto, publicacoes: Publicacao[], pastaInstalacao?: s
     })
   }
   let atual = publicacoes[0]!.tag
-  const resumir = vi.fn(async (_p: Projeto, tag?: string): Promise<ResumoProjeto> => ({
-    projetoId: p.id,
-    origem: 'rede',
-    buscadoEm: '',
-    incluirPreRelease: false,
-    variantes: porTag.get(tag ?? atual) ?? []
-  }))
+  const resumir = vi.fn(async (_p: Projeto, tag?: string): Promise<ResumoProjeto> =>
+    ajustar({
+      projetoId: p.id,
+      origem: 'rede',
+      buscadoEm: '',
+      incluirPreRelease: false,
+      variantes: porTag.get(tag ?? atual) ?? []
+    })
+  )
 
   const downloads = new GerenciadorDownloads({
     fetch: (url, init) => fetch(rotas.get(String(url)) ?? String(url), init),
@@ -265,6 +272,83 @@ describe('Instalador', () => {
     expect(await ler(pasta, 'bin', 'D3D12', 'D3D12Core.dll')).toBe('sdk')
     expect(await ler(pasta, 'options.ini')).toBe('frame_rate = 40')
     expect(await existe(join(pasta, 'INSTALL-UPDATE.txt'))).toBe(false)
+  })
+
+  it('LarpCity pelo espelho: baixa de lá e confere com o hash do GitHub', async () => {
+    const p = projeto('larpcity')
+    const espelho = 'https://git.larpcity.xyz/larpcity/larp/releases/download/'
+    const github = 'https://github.com/larpcity/larp/releases/download/'
+    const m = await montar(
+      p,
+      [{ tag: 'v1.3.0', zip: [{ nome: 'Larp/bin/larp.exe', dados: '1.3.0' }] }],
+      undefined,
+      (r) => ({
+        ...r,
+        espelho: 'git.larpcity.xyz',
+        variantes: r.variantes.map((v) => ({
+          ...v,
+          // O fetch de teste só conhece a URL do GitHub: a do espelho falha e cai na reserva.
+          asset: {
+            ...v.asset!,
+            url: v.asset!.url.replace(github, espelho),
+            urlReserva: v.asset!.url
+          }
+        }))
+      })
+    )
+    await m.instalador.instalar(p, 'nvidia')
+    const fim = await m.esperar()
+    expect(await ler(fim.pasta!, 'bin', 'larp.exe')).toBe('1.3.0')
+    expect(fim.avisos?.join(' ')).toMatch(
+      /por git\.larpcity\.xyz falhou.*Continuando por github\.com/
+    )
+  })
+
+  it('LarpCity pelo espelho sem SHA-256 do GitHub: recusa com explicação', async () => {
+    const p = projeto('larpcity')
+    const m = await montar(
+      p,
+      [{ tag: 'v1.3.0', zip: [{ nome: 'Larp/bin/larp.exe', dados: '1.3.0' }] }],
+      undefined,
+      (r) => ({
+        ...r,
+        espelho: 'git.larpcity.xyz',
+        variantes: r.variantes.map((v) => ({
+          ...v,
+          asset: {
+            ...v.asset!,
+            url: v.asset!.url.replace('https://github.com/', 'https://git.larpcity.xyz/'),
+            sha256: null,
+            fonteHash: null
+          }
+        }))
+      })
+    )
+    await expect(m.instalador.instalar(p, 'nvidia')).rejects.toThrow(
+      /espelho git\.larpcity\.xyz.*não há SHA-256 vindo do GitHub/
+    )
+  })
+
+  it('recusa endereço de download fora do GitHub e do espelho do catálogo', async () => {
+    const p = projeto('clancy')
+    const m = await montar(
+      p,
+      [{ tag: 'v1.6.2', zip: [{ nome: 'VERSION', dados: '1.6.2' }] }],
+      undefined,
+      (r) => ({
+        ...r,
+        variantes: r.variantes.map((v) => ({
+          ...v,
+          asset: {
+            ...v.asset!,
+            urlReserva: 'https://git.larpcity.xyz/ka1qux/clancy-larp/releases/download/x'
+          }
+        }))
+      })
+    )
+    await expect(m.instalador.instalar(p, 'padrao')).rejects.toThrow(
+      /Endereço de download inesperado/
+    )
   })
 
   it('Delusion roda o LarpGpuFixer e grava a pasta do jogo no options.ini', async () => {

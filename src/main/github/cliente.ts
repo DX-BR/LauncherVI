@@ -2,7 +2,9 @@ import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { randomUUID } from 'node:crypto'
 import { join } from 'node:path'
 import { z } from 'zod'
+import type { Espelho } from '@shared/catalog'
 import type { OrigemDados, ReleaseGh } from '@shared/releases'
+import { servidorEspelho, type ClienteEspelho } from './espelho'
 import { lerArquivoHashes } from './hashes'
 
 const API = 'https://api.github.com'
@@ -46,10 +48,14 @@ export interface ResultadoReleases {
   origem: OrigemDados
   buscadoEm: string
   aviso?: string
+  /** Servidor do espelho quando as releases vieram dele. */
+  espelho?: string
 }
 
 export interface OpcoesCliente {
   pastaCache: string
+  /** Cliente do espelho, consultado quando o GitHub falha e o projeto tem `espelho`. */
+  espelho?: ClienteEspelho
   fetch?: typeof fetch
   token?: string
   agora?: () => number
@@ -72,6 +78,26 @@ function converterRelease(r: z.infer<typeof releaseApiSchema>): ReleaseGh {
       digest: a.digest ?? null
     }))
   }
+}
+
+/**
+ * Releases do espelho com o que só o GitHub tem: o SHA-256 (`digest`) de cada asset de mesma tag,
+ * nome e tamanho, e a data de publicação (o espelho pode ter importado com outra data). Asset sem
+ * par no GitHub fica sem hash.
+ */
+export function completarComGitHub(espelho: ReleaseGh[], github: ReleaseGh[]): ReleaseGh[] {
+  const porTag = new Map(github.map((r) => [r.tag, r]))
+  return espelho.map((r) => {
+    const gh = porTag.get(r.tag)
+    return {
+      ...r,
+      ...(gh && { publicadoEm: gh.publicadoEm }),
+      assets: r.assets.map((a) => ({
+        ...a,
+        digest: gh?.assets.find((x) => x.nome === a.nome && x.tamanho === a.tamanho)?.digest ?? null
+      }))
+    }
+  })
 }
 
 function horario(epochSeg: number): string {
@@ -127,12 +153,19 @@ export class ClienteGitHub {
     return { limite: corpo.data.rate.limit, restante: corpo.data.rate.remaining }
   }
 
-  /** Releases do repo (mais novas primeiro). Usa o cache se a rede falhar. */
-  listarReleases(repo: string, { forcar = false } = {}): Promise<ResultadoReleases> {
+  /**
+   * Releases do repo. Se o GitHub falhar (sem conexão, erro do servidor ou limite de consultas) e
+   * houver `espelho`, usa a lista do espelho com os hashes e datas do cache do GitHub; senão, o
+   * cache do GitHub.
+   */
+  listarReleases(
+    repo: string,
+    { forcar = false, espelho }: { forcar?: boolean; espelho?: Espelho } = {}
+  ): Promise<ResultadoReleases> {
     const chave = repo.toLowerCase()
     const pendente = this.emAndamento.get(chave)
     if (pendente) return pendente
-    const p = this.buscar(repo, forcar).finally(() => this.emAndamento.delete(chave))
+    const p = this.buscar(repo, forcar, espelho).finally(() => this.emAndamento.delete(chave))
     this.emAndamento.set(chave, p)
     return p
   }
@@ -143,7 +176,10 @@ export class ClienteGitHub {
     const salvo = cache?.hashes[url]
     if (salvo) return new Map(Object.entries(salvo))
 
-    const resp = await this.fetch(url, { headers: { 'User-Agent': 'LauncherVI' } })
+    const resp = await this.fetch(url, {
+      headers: { 'User-Agent': 'LauncherVI' },
+      signal: AbortSignal.timeout(20_000)
+    })
     if (!resp.ok) throw new ErroGitHub(`Falha ao baixar o arquivo de hashes (HTTP ${resp.status}).`)
     const texto = await resp.text()
     if (texto.length > LIMITE_ARQUIVO_HASH) throw new ErroGitHub('Arquivo de hashes grande demais.')
@@ -155,7 +191,11 @@ export class ClienteGitHub {
     return hashes
   }
 
-  private async buscar(repo: string, forcar: boolean): Promise<ResultadoReleases> {
+  private async buscar(
+    repo: string,
+    forcar: boolean,
+    espelho: Espelho | undefined
+  ): Promise<ResultadoReleases> {
     const cache = await this.lerCache(repo)
     if (cache && !forcar && this.agora() - Date.parse(cache.buscadoEm) < VALIDADE_CACHE_MS) {
       return { releases: cache.releases, origem: 'cache', buscadoEm: cache.buscadoEm }
@@ -173,7 +213,8 @@ export class ClienteGitHub {
     try {
       resp = await this.fetch(`${API}/repos/${repo}/releases?per_page=100`, { headers })
     } catch (e) {
-      return this.usarCacheOuFalhar(cache, `Sem conexão com o GitHub (${(e as Error).message}).`)
+      const motivo = `Sem conexão com o GitHub (${(e as Error).message}).`
+      return this.tentarEspelho(cache, motivo, espelho, forcar)
     }
 
     const buscadoEm = new Date(this.agora()).toISOString()
@@ -188,11 +229,14 @@ export class ClienteGitHub {
       const restante = resp.headers.get('x-ratelimit-remaining')
       const reset = Number(resp.headers.get('x-ratelimit-reset'))
       let motivo = `O GitHub respondeu HTTP ${resp.status}.`
-      if ((resp.status === 403 || resp.status === 429) && restante === '0') {
+      const limite = resp.status === 429 || (resp.status === 403 && restante === '0')
+      if (limite) {
         motivo = `Limite de consultas ao GitHub atingido${reset ? `; libera às ${horario(reset)}` : ''}.`
       } else if (resp.status === 404) {
         motivo = `Repositório ${repo} não encontrado no GitHub.`
       }
+      // O espelho serve para o GitHub fora do ar ou no limite, não para um repo que sumiu.
+      if (limite || resp.status >= 500) return this.tentarEspelho(cache, motivo, espelho, forcar)
       return this.usarCacheOuFalhar(cache, motivo)
     }
 
@@ -211,6 +255,38 @@ export class ClienteGitHub {
     }
     await this.salvarCache(repo, novo)
     return { releases, origem: 'rede', buscadoEm }
+  }
+
+  /** O GitHub falhou: tenta o espelho; se ele também falhar, o cache do GitHub. */
+  private async tentarEspelho(
+    cache: ArquivoCache | null,
+    motivo: string,
+    espelho: Espelho | undefined,
+    forcar: boolean
+  ): Promise<ResultadoReleases> {
+    if (!espelho || !this.opcoes.espelho) return this.usarCacheOuFalhar(cache, motivo)
+    const servidor = servidorEspelho(espelho)
+    let falhaEspelho: string
+    try {
+      const r = await this.opcoes.espelho.listarReleases(espelho, { forcar })
+      // Espelho fora do ar com cache antigo: o cache do GitHub, se houver, vale mais.
+      if (r.origem !== 'cache-offline' || !cache) {
+        return {
+          releases: completarComGitHub(r.releases, cache?.releases ?? []),
+          origem: r.origem,
+          buscadoEm: r.buscadoEm,
+          espelho: servidor,
+          aviso:
+            r.origem === 'cache-offline'
+              ? `${motivo} ${r.aviso ?? ''} Mostrando dados salvos do espelho ${servidor}.`
+              : `${motivo} Lista de versões do espelho ${servidor}.`
+        }
+      }
+      falhaEspelho = r.aviso ?? `O espelho ${servidor} não respondeu.`
+    } catch (e) {
+      falhaEspelho = (e as Error).message
+    }
+    return this.usarCacheOuFalhar(cache, `${motivo} ${falhaEspelho}`)
   }
 
   private usarCacheOuFalhar(cache: ArquivoCache | null, motivo: string): ResultadoReleases {

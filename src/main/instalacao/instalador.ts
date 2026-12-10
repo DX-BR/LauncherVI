@@ -17,6 +17,7 @@ import { fazerBackup, listarBackups, restaurarUltimo, type ItemBackup } from './
 import type { ArmazemEstado } from './estado'
 import { apagarPasta, copiarSeExistir, existe, mesclarPasta, nomeDePasta, vazia } from './pastas'
 import type { Executor } from './processos'
+import { prefixoDownloadEspelho, prefixoDownloadGitHub } from '../github/espelho'
 
 export interface OpcoesInstalador {
   /** %LOCALAPPDATA%\LauncherVI: tem downloads\ e backups\ (e apps\, a pasta de instalação padrão). */
@@ -468,10 +469,22 @@ export class Instalador {
           : 'Esta variante não tem versão para baixar.'
       )
     }
-    const prefixo = `https://github.com/${projeto.repo}/releases/download/`
+    const github = prefixoDownloadGitHub(projeto.repo)
+    const espelho = projeto.espelho ? prefixoDownloadEspelho(projeto.espelho) : null
+    const doEspelho = (url: string): boolean => espelho !== null && url.startsWith(espelho)
     const assets = [v.asset, ...(v.assetAtualizacao ? [v.assetAtualizacao] : [])]
-    if (assets.some((a) => !a.url.startsWith(prefixo))) {
+    const urls = assets.flatMap((a) => [a.url, ...(a.urlReserva ? [a.urlReserva] : [])])
+    if (urls.some((u) => !u.startsWith(github) && !doEspelho(u))) {
       throw new ErroInstalacao('Endereço de download inesperado; o download foi recusado.')
+    }
+    // O espelho não publica hash: só é usado com o SHA-256 que veio do GitHub.
+    if (assets.some((a) => !a.sha256 && [a.url, a.urlReserva].some((u) => u && doEspelho(u)))) {
+      const servidor = resumo.espelho ?? new URL(projeto.espelho!.url).host
+      throw new ErroInstalacao(
+        `O GitHub não está respondendo e a versão ${v.versao.tag} só pode ser baixada do espelho ${servidor}, ` +
+          'mas não há SHA-256 vindo do GitHub para conferir o arquivo (o espelho não publica hash). ' +
+          'Por segurança o download foi recusado. Tente de novo quando o GitHub voltar ou escolha uma versão já consultada antes.'
+      )
     }
     return v as VersaoNova
   }

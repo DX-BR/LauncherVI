@@ -68,6 +68,14 @@ function existe(caminho: string): Promise<boolean> {
   )
 }
 
+function servidor(url: string): string {
+  try {
+    return new URL(url).host
+  } catch {
+    return url
+  }
+}
+
 function tamanho(bytes: number): string {
   return `${(bytes / 1024 ** 2).toFixed(0)} MB`
 }
@@ -198,27 +206,44 @@ export class GerenciadorDownloads {
           `Espaço insuficiente em disco: o download precisa de ${tamanho(alvo.asset.tamanho)} e há ${tamanho(livre)} livres.`
         )
       }
-      const medidor = this.medidorVelocidade()
-      let ultimo = 0
-      await baixarArquivo({
-        url: alvo.asset.url,
-        destino: zip,
-        tamanho: alvo.asset.tamanho,
-        signal,
-        ...(this.op.fetch && { fetch: this.op.fetch }),
-        ...(this.op.esperar && { esperar: this.op.esperar }),
-        onProgresso: ({ feito, total, tentativa }) => {
-          const agora = this.agora()
-          if (agora - ultimo < INTERVALO_PROGRESSO_MS && feito < total) return
-          ultimo = agora
-          this.mudar(t, {
-            feito,
-            total,
-            velocidade: medidor(feito),
-            tentativa: tentativa > 1 ? tentativa : undefined
-          })
-        }
-      })
+      const baixarDe = (url: string): Promise<void> => {
+        const medidor = this.medidorVelocidade()
+        let ultimo = 0
+        return baixarArquivo({
+          url,
+          destino: zip,
+          tamanho: alvo.asset.tamanho,
+          signal,
+          ...(this.op.fetch && { fetch: this.op.fetch }),
+          ...(this.op.esperar && { esperar: this.op.esperar }),
+          onProgresso: ({ feito, total, tentativa }) => {
+            const agora = this.agora()
+            if (agora - ultimo < INTERVALO_PROGRESSO_MS && feito < total) return
+            ultimo = agora
+            this.mudar(t, {
+              feito,
+              total,
+              velocidade: medidor(feito),
+              tentativa: tentativa > 1 ? tentativa : undefined
+            })
+          }
+        })
+      }
+      // Segunda opção (GitHub ou espelho) só com o SHA-256 do GitHub para conferir no fim.
+      const reserva = alvo.asset.sha256 ? alvo.asset.urlReserva : undefined
+      try {
+        await baixarDe(alvo.asset.url)
+      } catch (e) {
+        if (signal.aborted || !reserva) throw e
+        const msg = e instanceof Error ? e.message : String(e)
+        this.avisar(
+          t,
+          `O download por ${servidor(alvo.asset.url)} falhou (${msg}). Continuando por ${servidor(reserva)}; o arquivo é conferido com o SHA-256 do GitHub.`
+        )
+        // Mesmo arquivo e mesmo hash: o que já foi baixado (.part) continua valendo.
+        this.mudar(t, { tentativa: undefined })
+        await baixarDe(reserva)
+      }
     }
     await removerZoneIdentifier(zip)
 

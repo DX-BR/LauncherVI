@@ -65,6 +65,22 @@ export const projetoSchema = z
     adaptador: z.enum(ADAPTADORES),
     requisitos: requisitosSchema,
     variantes: z.array(varianteSchema).min(1),
+    /**
+     * Cópia das releases em outro servidor, consultada só quando o GitHub falha. Os pacotes de lá
+     * só são baixados com o SHA-256 vindo do GitHub.
+     */
+    espelho: z
+      .object({
+        tipo: z.literal('gitea'),
+        /** Endereço do servidor, sem barra no fim (ex.: https://git.exemplo.org). */
+        url: urlHttps.refine(
+          (u) => !u.endsWith('/') && new URL(u).pathname === '/',
+          'só o endereço do servidor, sem caminho nem barra no fim'
+        ),
+        repo: z.string().regex(/^[\w.-]+\/[\w.-]+$/, 'formato esperado: dono/repositorio')
+      })
+      .strict()
+      .optional(),
     /** Asset extra com os hashes, quando o projeto publica um. O digest da API do GitHub vem antes. */
     checksum: z.object({ arquivo: regex }).strict().optional(),
     links: z
@@ -126,4 +142,5 @@ export type Adaptador = (typeof ADAPTADORES)[number]
 export type Variante = z.infer<typeof varianteSchema>
 export type Requisitos = z.infer<typeof requisitosSchema>
 export type Projeto = z.infer<typeof projetoSchema>
+export type Espelho = NonNullable<Projeto['espelho']>
 export type Catalogo = z.infer<typeof catalogoSchema>

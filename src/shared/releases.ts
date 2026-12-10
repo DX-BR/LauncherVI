@@ -27,7 +27,13 @@ export type FonteHash = 'api' | 'arquivo'
 export interface InfoAsset {
   nome: string
   tamanho: number
+  /** Onde baixar primeiro: o GitHub ou, quando a lista veio do espelho, o espelho. */
   url: string
+  /**
+   * Segunda opção se o download pela `url` falhar (o espelho ou o GitHub). Só existe com
+   * `sha256`, porque o espelho nunca é usado sem o hash vindo do GitHub.
+   */
+  urlReserva?: string
   sha256: string | null
   fonteHash: FonteHash | null
 }
@@ -54,6 +60,8 @@ export interface ResumoProjeto {
   origem: OrigemDados
   buscadoEm: string
   aviso?: string
+  /** Servidor do espelho quando a lista veio dele (o GitHub falhou), ex.: "git.larpcity.xyz". */
+  espelho?: string
   incluirPreRelease: boolean
   variantes: ResumoVariante[]
 }
@@ -74,6 +82,8 @@ export interface ListaVersoes {
   origem: OrigemDados
   buscadoEm: string
   aviso?: string
+  /** Servidor do espelho quando a lista veio dele (o GitHub falhou). */
+  espelho?: string
   /** Mais novas primeiro; só as que têm pacote de alguma variante. */
   versoes: VersaoPublicada[]
 }

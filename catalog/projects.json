@@ -37,6 +37,7 @@
         }
       ],
       "checksum": { "arquivo": "^SHA256SUMS\\.txt$" },
+      "espelho": { "tipo": "gitea", "url": "https://git.larpcity.xyz", "repo": "larpcity/larp" },
       "links": {
         "repo": "https://github.com/larpcity/larp",
         "releases": "https://github.com/larpcity/larp/releases",

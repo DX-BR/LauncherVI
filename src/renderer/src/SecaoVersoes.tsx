@@ -344,6 +344,7 @@ export function SecaoVersoes({
       {lista && (
         <p className="atualizado">
           {t('versoes.consultadoEm', { data: fmt.dataHora(lista.buscadoEm) })}
+          {lista.espelho && ` ${t('versoes.doEspelho', { servidor: lista.espelho })}`}
           {lista.origem !== 'rede' && ` ${t('versoes.dadosSalvos')}`}
         </p>
       )}

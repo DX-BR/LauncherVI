@@ -20,6 +20,7 @@ export const en: Record<Chave, string> = {
   'cartao.maisNova': 'Latest',
   'cartao.naoInstalado': 'not installed',
   'cartao.semConsulta': 'could not check',
+  'cartao.espelho': 'mirror',
   'cartao.detalhes': 'Details',
   'cartao.emAndamento': 'In progress…',
   'cartao.escolherVersao': 'Choose version',
@@ -114,6 +115,7 @@ export const en: Record<Chave, string> = {
   'versoes.confirmaBackup': 'Saves are backed up first.',
   'versoes.consultadoEm': 'Checked on {data}',
   'versoes.dadosSalvos': '(saved data)',
+  'versoes.doEspelho': 'on the mirror {servidor} (GitHub did not respond)',
 
   'versao.teste': 'test',
   'versao.completo': 'Full',

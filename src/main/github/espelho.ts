@@ -1,0 +1,217 @@
+import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
+import { randomUUID } from 'node:crypto'
+import { join } from 'node:path'
+import { z } from 'zod'
+import type { Espelho } from '@shared/catalog'
+import type { OrigemDados, ReleaseGh } from '@shared/releases'
+import { VALIDADE_CACHE_MS } from './cliente'
+
+/**
+ * Releases por página na API do Gitea. O git.larpcity.xyz leva de 10 a 30 s para montar uma
+ * página de 50 releases e ~3 s para uma de 10, então as páginas são pequenas e vêm em paralelo.
+ */
+export const POR_PAGINA = 10
+const MAX_PAGINAS = 30
+const PAGINAS_EM_PARALELO = 5
+const TEMPO_LIMITE_MS = 30_000
+
+const releaseGiteaSchema = z.object({
+  tag_name: z.string(),
+  name: z.string().nullable(),
+  draft: z.boolean(),
+  prerelease: z.boolean(),
+  published_at: z.string().nullable(),
+  created_at: z.string(),
+  body: z.string().nullable(),
+  html_url: z.string(),
+  assets: z.array(
+    z.object({ name: z.string(), size: z.number(), browser_download_url: z.string() })
+  )
+})
+
+const arquivoCacheSchema = z.object({
+  versao: z.literal(1),
+  url: z.string(),
+  repo: z.string(),
+  buscadoEm: z.string(),
+  releases: z.array(z.custom<ReleaseGh>())
+})
+type ArquivoCache = z.infer<typeof arquivoCacheSchema>
+
+export interface ResultadoEspelho {
+  releases: ReleaseGh[]
+  origem: OrigemDados
+  buscadoEm: string
+  aviso?: string
+}
+
+export interface OpcoesEspelho {
+  pastaCache: string
+  fetch?: typeof fetch
+  agora?: () => number
+}
+
+export class ErroEspelho extends Error {}
+
+/** Nome do servidor do espelho, para as mensagens (ex.: "git.larpcity.xyz"). */
+export function servidorEspelho(espelho: Espelho): string {
+  return new URL(espelho.url).host
+}
+
+/** Prefixo dos downloads de release no espelho (Gitea). */
+export function prefixoDownloadEspelho(espelho: Espelho): string {
+  return `${espelho.url}/${espelho.repo}/releases/download/`
+}
+
+/** Prefixo dos downloads de release no GitHub. */
+export function prefixoDownloadGitHub(repo: string): string {
+  return `https://github.com/${repo}/releases/download/`
+}
+
+const caminho = (tag: string, nome: string): string =>
+  `${encodeURIComponent(tag)}/${encodeURIComponent(nome)}`
+
+export function urlDownloadEspelho(espelho: Espelho, tag: string, nome: string): string {
+  return prefixoDownloadEspelho(espelho) + caminho(tag, nome)
+}
+
+export function urlDownloadGitHub(repo: string, tag: string, nome: string): string {
+  return prefixoDownloadGitHub(repo) + caminho(tag, nome)
+}
+
+/**
+ * Lê as releases de um espelho Gitea (`GET /api/v1/repos/{repo}/releases`, paginada), com cache
+ * em disco próprio. O Gitea não publica SHA-256: o `digest` sai sempre vazio, e quem usa estas
+ * releases completa o hash com o que veio do GitHub.
+ */
+export class ClienteEspelho {
+  private readonly fetch: typeof fetch
+  private readonly agora: () => number
+
+  constructor(private readonly opcoes: OpcoesEspelho) {
+    this.fetch = opcoes.fetch ?? globalThis.fetch
+    this.agora = opcoes.agora ?? Date.now
+  }
+
+  async listarReleases(espelho: Espelho, { forcar = false } = {}): Promise<ResultadoEspelho> {
+    const cache = await this.lerCache(espelho)
+    if (cache && !forcar && this.agora() - Date.parse(cache.buscadoEm) < VALIDADE_CACHE_MS) {
+      return { releases: cache.releases, origem: 'cache', buscadoEm: cache.buscadoEm }
+    }
+    let releases: ReleaseGh[]
+    try {
+      releases = await this.buscar(espelho)
+    } catch (e) {
+      const motivo = (e as Error).message
+      if (!cache) throw new ErroEspelho(motivo)
+      return {
+        releases: cache.releases,
+        origem: 'cache-offline',
+        buscadoEm: cache.buscadoEm,
+        aviso: motivo
+      }
+    }
+    const buscadoEm = new Date(this.agora()).toISOString()
+    await this.salvarCache(espelho, {
+      versao: 1,
+      url: espelho.url,
+      repo: espelho.repo,
+      buscadoEm,
+      releases
+    })
+    return { releases, origem: 'rede', buscadoEm }
+  }
+
+  private async pagina(
+    espelho: Espelho,
+    n: number
+  ): Promise<{ releases: z.infer<typeof releaseGiteaSchema>[]; total: number | null }> {
+    const servidor = servidorEspelho(espelho)
+    const url = `${espelho.url}/api/v1/repos/${espelho.repo}/releases?limit=${POR_PAGINA}&page=${n}`
+    let resp: Response
+    try {
+      resp = await this.fetch(url, {
+        headers: { Accept: 'application/json', 'User-Agent': 'LauncherVI' },
+        signal: AbortSignal.timeout(TEMPO_LIMITE_MS)
+      })
+    } catch (e) {
+      throw new ErroEspelho(`Sem conexão com o espelho ${servidor} (${(e as Error).message}).`)
+    }
+    if (!resp.ok) throw new ErroEspelho(`O espelho ${servidor} respondeu HTTP ${resp.status}.`)
+    const corpo = z.array(releaseGiteaSchema).safeParse(await resp.json().catch(() => null))
+    if (!corpo.success) throw new ErroEspelho(`Resposta inesperada do espelho ${servidor}.`)
+    const total = Number(resp.headers.get('x-total-count'))
+    return { releases: corpo.data, total: Number.isFinite(total) && total > 0 ? total : null }
+  }
+
+  private async buscar(espelho: Espelho): Promise<ReleaseGh[]> {
+    const prefixo = prefixoDownloadEspelho(espelho)
+    // A primeira página diz o total (X-Total-Count); as outras vêm em paralelo.
+    const primeira = await this.pagina(espelho, 1)
+    const todas = [...primeira.releases]
+    if (primeira.releases.length === POR_PAGINA) {
+      const paginas = primeira.total
+        ? Math.min(Math.ceil(primeira.total / POR_PAGINA), MAX_PAGINAS)
+        : MAX_PAGINAS
+      for (let de = 2; de <= paginas; de += PAGINAS_EM_PARALELO) {
+        const lote = await Promise.all(
+          Array.from({ length: Math.min(PAGINAS_EM_PARALELO, paginas - de + 1) }, (_, i) =>
+            this.pagina(espelho, de + i)
+          )
+        )
+        for (const p of lote) todas.push(...p.releases)
+        // Sem total no cabeçalho: para na primeira página incompleta.
+        if (lote.some((p) => p.releases.length < POR_PAGINA)) break
+      }
+    }
+    // Páginas paralelas podem repetir uma release se outra for publicada no meio da consulta.
+    const vistas = new Set<string>()
+    return todas
+      .filter((r) => !vistas.has(r.tag_name) && vistas.add(r.tag_name))
+      .filter((r) => !r.draft)
+      .map((r) => ({
+        tag: r.tag_name,
+        nome: r.name?.trim() || r.tag_name,
+        preRelease: r.prerelease,
+        publicadoEm: r.published_at ?? r.created_at,
+        notas: r.body ?? '',
+        url: r.html_url,
+        // Asset fora do espelho (link externo) não é baixado.
+        assets: r.assets
+          .filter((a) => a.browser_download_url.startsWith(prefixo))
+          .map((a) => ({
+            nome: a.name,
+            tamanho: a.size,
+            url: a.browser_download_url,
+            digest: null
+          }))
+      }))
+  }
+
+  private arquivo(espelho: Espelho): string {
+    const nome = `${servidorEspelho(espelho)}__${espelho.repo.replace('/', '__')}`.toLowerCase()
+    return join(this.opcoes.pastaCache, `${nome.replace(/[^a-z0-9_.-]/g, '_')}.json`)
+  }
+
+  private async lerCache(espelho: Espelho): Promise<ArquivoCache | null> {
+    try {
+      const dados = arquivoCacheSchema.safeParse(
+        JSON.parse(await readFile(this.arquivo(espelho), 'utf8'))
+      )
+      if (!dados.success) return null
+      // Cache de outro endereço (o catálogo mudou o espelho): não vale.
+      if (dados.data.url !== espelho.url || dados.data.repo !== espelho.repo) return null
+      return dados.data
+    } catch {
+      return null
+    }
+  }
+
+  private async salvarCache(espelho: Espelho, cache: ArquivoCache): Promise<void> {
+    await mkdir(this.opcoes.pastaCache, { recursive: true })
+    const destino = this.arquivo(espelho)
+    const temp = `${destino}.${randomUUID()}.tmp`
+    await writeFile(temp, JSON.stringify(cache))
+    await rename(temp, destino)
+  }
+}

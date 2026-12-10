@@ -1,6 +1,7 @@
 import type { Projeto } from '@shared/catalog'
 import type { AssetGh, InfoAsset, ListaVersoes, ReleaseGh, ResumoProjeto } from '@shared/releases'
 import type { ClienteGitHub } from './github/cliente'
+import { urlDownloadEspelho, urlDownloadGitHub } from './github/espelho'
 import { hashDaApi, hashParaAsset } from './github/hashes'
 import { escolherRelease } from './github/selecao'
 
@@ -11,7 +12,10 @@ export async function resumirProjeto(
   incluirPreRelease: boolean,
   { forcar = false, tag }: { forcar?: boolean; tag?: string } = {}
 ): Promise<ResumoProjeto> {
-  const r = await cliente.listarReleases(projeto.repo, { forcar })
+  const r = await cliente.listarReleases(projeto.repo, {
+    forcar,
+    ...(projeto.espelho && { espelho: projeto.espelho })
+  })
   let releases = r.releases
   if (tag !== undefined) {
     // Versão específica: só a release com essa tag, seja estável ou de teste.
@@ -20,26 +24,53 @@ export async function resumirProjeto(
     incluirPreRelease = true
   }
 
-  const infoAsset = async (release: ReleaseGh, asset: AssetGh): Promise<InfoAsset> => {
-    const base = { nome: asset.nome, tamanho: asset.tamanho, url: asset.url }
-    const daApi = hashDaApi(asset)
-    if (daApi) return { ...base, sha256: daApi, fonteHash: 'api' }
+  // Endereço no GitHub de um asset: quando a lista veio do espelho, o `url` dele aponta para lá.
+  const urlGitHub = (release: ReleaseGh, asset: AssetGh): string =>
+    r.espelho ? urlDownloadGitHub(projeto.repo, release.tag, asset.nome) : asset.url
 
-    // Sem digest na API: tenta o arquivo de hashes publicado na mesma release.
+  const hashDoAsset = async (
+    release: ReleaseGh,
+    asset: AssetGh
+  ): Promise<Pick<InfoAsset, 'sha256' | 'fonteHash'>> => {
+    // Com a lista do espelho, o digest já veio do cache do GitHub (veja `completarComGitHub`).
+    const daApi = hashDaApi(asset)
+    if (daApi) return { sha256: daApi, fonteHash: 'api' }
+
+    // Sem digest: tenta o arquivo de hashes da mesma release, sempre baixado do GitHub.
     const re = projeto.checksum ? new RegExp(projeto.checksum.arquivo) : null
     const arquivo = re ? release.assets.find((a) => re.test(a.nome)) : undefined
     if (arquivo) {
       try {
         const sha = hashParaAsset(
-          await cliente.hashesDoArquivo(projeto.repo, arquivo.url),
+          await cliente.hashesDoArquivo(projeto.repo, urlGitHub(release, arquivo)),
           asset.nome
         )
-        if (sha) return { ...base, sha256: sha, fonteHash: 'arquivo' }
+        if (sha) return { sha256: sha, fonteHash: 'arquivo' }
       } catch {
         // sem hash; a etapa de download decide o que fazer
       }
     }
-    return { ...base, sha256: null, fonteHash: null }
+    return { sha256: null, fonteHash: null }
+  }
+
+  const infoAsset = async (release: ReleaseGh, asset: AssetGh): Promise<InfoAsset> => {
+    const hash = await hashDoAsset(release, asset)
+    const gh = urlGitHub(release, asset)
+    const esp = projeto.espelho
+      ? r.espelho
+        ? asset.url
+        : urlDownloadEspelho(projeto.espelho, release.tag, asset.nome)
+      : undefined
+    // Lista do espelho: baixa de lá primeiro (o GitHub acabou de falhar) e do GitHub em seguida.
+    const [url, reserva] = r.espelho ? [esp!, gh] : [gh, esp]
+    return {
+      nome: asset.nome,
+      tamanho: asset.tamanho,
+      url,
+      // Sem hash do GitHub não há segunda opção: o espelho nunca é usado sem ele.
+      ...(reserva && hash.sha256 && { urlReserva: reserva }),
+      ...hash
+    }
   }
 
   const variantes = await Promise.all(
@@ -72,6 +103,7 @@ export async function resumirProjeto(
     origem: r.origem,
     buscadoEm: r.buscadoEm,
     ...(r.aviso && { aviso: r.aviso }),
+    ...(r.espelho && { espelho: r.espelho }),
     incluirPreRelease,
     variantes
   }
@@ -83,7 +115,10 @@ export async function listarVersoes(
   projeto: Projeto,
   { forcar = false }: { forcar?: boolean } = {}
 ): Promise<ListaVersoes> {
-  const r = await cliente.listarReleases(projeto.repo, { forcar })
+  const r = await cliente.listarReleases(projeto.repo, {
+    forcar,
+    ...(projeto.espelho && { espelho: projeto.espelho })
+  })
   const variantes = projeto.variantes.map((v) => ({ id: v.id, re: new RegExp(v.asset) }))
   const versoes = [...r.releases]
     .sort((a, b) => b.publicadoEm.localeCompare(a.publicadoEm))
@@ -101,6 +136,7 @@ export async function listarVersoes(
     origem: r.origem,
     buscadoEm: r.buscadoEm,
     ...(r.aviso && { aviso: r.aviso }),
+    ...(r.espelho && { espelho: r.espelho }),
     versoes
   }
 }

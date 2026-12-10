@@ -20,6 +20,7 @@ export const pt = {
   'cartao.maisNova': 'Mais nova',
   'cartao.naoInstalado': 'não instalado',
   'cartao.semConsulta': 'não deu para consultar',
+  'cartao.espelho': 'espelho',
   'cartao.detalhes': 'Detalhes',
   'cartao.emAndamento': 'Em andamento…',
   'cartao.escolherVersao': 'Escolher versão',
@@ -113,6 +114,7 @@ export const pt = {
   'versoes.confirmaBackup': 'Os saves vão para o backup antes.',
   'versoes.consultadoEm': 'Consultado em {data}',
   'versoes.dadosSalvos': '(dados salvos)',
+  'versoes.doEspelho': 'no espelho {servidor} (o GitHub não respondeu)',
 
   'versao.teste': 'teste',
   'versao.completo': 'Completo',
