@@ -1,6 +1,6 @@
 import { writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
-import { join } from 'node:path'
+import { isAbsolute, join, resolve } from 'node:path'
 import { copiarSeExistir, existe } from '../instalacao/pastas'
 import {
   definirChaveIni,
@@ -11,7 +11,7 @@ import {
   nada,
   pastaNovaComCompleto
 } from './comum'
-import type { Adapter, ContextoAdaptador } from './tipos'
+import type { Adapter, ContextoAdaptador, PastaCache } from './tipos'
 
 /**
  * Saves e cache do Bandaid fora da instalação (o options.ini não aceita uma pasta dentro dela) e
@@ -70,6 +70,34 @@ async function gravarPastasDados(pasta: string): Promise<void> {
   }
   // O options.ini do pacote é UTF-8 sem BOM e com LF: grava do mesmo jeito.
   if (texto !== original) await writeFile(ini, texto)
+}
+
+/**
+ * Cache que o Bandaid usa: o `cache_dir` do options.ini (o launch.ps1 lê de lá a cada partida).
+ * Com `default` (ou sem a chave ou o arquivo), é o cache do larp original, %LOCALAPPDATA%\larp\cache,
+ * compartilhado com ele. O configure grava a pasta própria em dados\bandaid\cache.
+ */
+export async function cacheBandaid(pasta: string): Promise<PastaCache[]> {
+  const texto = await lerTexto(join(pasta, 'options.ini'))
+  const v = texto === null ? null : lerChaveIni(texto, 'cache_dir')?.replace(/^"(.*)"$/, '$1')
+  if (!v || v.toLowerCase() === 'default') {
+    const local = process.env['LOCALAPPDATA'] ?? join(homedir(), 'AppData', 'Local')
+    return [
+      {
+        caminho: join(local, 'larp', 'cache'),
+        rotulo: 'Cache do larp (compartilhado)',
+        externa: true,
+        compartilhada: true
+      }
+    ]
+  }
+  return [
+    {
+      caminho: isAbsolute(v) ? resolve(v) : resolve(pasta, v),
+      rotulo: 'Cache do Bandaid',
+      externa: true
+    }
+  ]
 }
 
 /**
@@ -134,5 +162,6 @@ export const bandaid: Adapter = {
   pastasLogs: logsDaPasta,
 
   uninstall: nada,
-  dataPaths: () => ['options.ini', 'controls.ini', 'game-dir.txt']
+  dataPaths: () => ['options.ini', 'controls.ini', 'game-dir.txt'],
+  pastasCache: cacheBandaid
 }

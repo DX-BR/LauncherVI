@@ -255,6 +255,116 @@ describe('Bandaid', () => {
   })
 })
 
+describe('pastas de cache', () => {
+  /** LOCALAPPDATA e APPDATA num temporário: nada do usuário é lido. */
+  async function isolado<T>(fn: (raiz: string) => Promise<T>): Promise<T> {
+    const raiz = await mkdtemp(join(tmpdir(), 'lvi-cache-'))
+    vi.stubEnv('LOCALAPPDATA', join(raiz, 'Local'))
+    vi.stubEnv('APPDATA', join(raiz, 'Roaming'))
+    try {
+      return await fn(raiz)
+    } finally {
+      vi.unstubAllEnvs()
+      await rm(raiz, { recursive: true, force: true })
+    }
+  }
+
+  it('cache\\ na instalação: LarpCity, Neo, Delusion, DropItLikeItsHot e Clancy', async () => {
+    const pasta = join(tmpdir(), 'apps', 'x', 'v1')
+    for (const id of ['larpcity', 'neo', 'delusion', 'dilih', 'clancy'] as const) {
+      expect(await adaptadorDe(id).pastasCache(pasta), id).toEqual([
+        { caminho: join(pasta, 'cache'), rotulo: 'Shaders e pipelines', externa: false }
+      ])
+    }
+  })
+
+  it('Clancy: data\\ (saves) não entra', async () => {
+    const pastas = await adaptadorDe('clancy').pastasCache('C:\\apps\\clancy\\v1.6.2')
+    expect(pastas.map((p) => p.caminho)).not.toContain(join('C:\\apps\\clancy\\v1.6.2', 'data'))
+  })
+
+  it('Bandaid: cache_dir do options.ini', () =>
+    isolado(async (raiz) => {
+      const pasta = join(raiz, 'bandaid')
+      await mkdir(pasta, { recursive: true })
+      const meu = join(raiz, 'D', 'larp', 'cache')
+      await writeFile(join(pasta, 'options.ini'), `; cache_dir = X\ncache_dir = ${meu} ; meu\n`)
+      expect(await adaptadorDe('bandaid').pastasCache(pasta)).toEqual([
+        { caminho: meu, rotulo: 'Cache do Bandaid', externa: true }
+      ])
+    }))
+
+  it('Bandaid: cache_dir default, ausente ou sem options.ini usa o do larp (compartilhado)', () =>
+    isolado(async (raiz) => {
+      const pasta = join(raiz, 'bandaid')
+      await mkdir(pasta, { recursive: true })
+      const esperado = [
+        {
+          caminho: join(raiz, 'Local', 'larp', 'cache'),
+          rotulo: 'Cache do larp (compartilhado)',
+          externa: true,
+          compartilhada: true
+        }
+      ]
+      const ad = adaptadorDe('bandaid')
+      expect(await ad.pastasCache(pasta)).toEqual(esperado)
+      await writeFile(join(pasta, 'options.ini'), 'cache_dir = Default\n')
+      expect(await ad.pastasCache(pasta)).toEqual(esperado)
+      await writeFile(join(pasta, 'options.ini'), 'frame_rate = 60\n')
+      expect(await ad.pastasCache(pasta)).toEqual(esperado)
+    }))
+
+  it('Bandaid: depois do configure, a pasta própria em dados\\bandaid\\cache', () =>
+    isolado(async (raiz) => {
+      const pasta = join(raiz, 'bandaid')
+      await mkdir(pasta, { recursive: true })
+      await writeFile(join(pasta, 'options.ini'), 'cache_dir = default\ndata_dir = default\n')
+      const ad = adaptadorDe('bandaid')
+      await ad.configure(
+        {
+          projeto: {} as never,
+          pastaJogo: null,
+          executar: vi.fn(),
+          etapa: vi.fn(),
+          avisar: vi.fn()
+        },
+        pasta
+      )
+      expect((await ad.pastasCache(pasta))[0]?.caminho).toBe(
+        join(raiz, 'Local', 'LauncherVI', 'dados', 'bandaid', 'cache')
+      )
+    }))
+
+  it('VODKA: sem launcher-config.json, o cache padrão em %APPDATA%\\app.skuza.vodka', () =>
+    isolado(async (raiz) => {
+      expect(await adaptadorDe('vodka').pastasCache(join(raiz, 'vodka'))).toEqual([
+        {
+          caminho: join(raiz, 'Roaming', 'app.skuza.vodka', 'cache'),
+          rotulo: 'Cache do VODKA',
+          externa: true,
+          compartilhada: true
+        }
+      ])
+    }))
+
+  it('VODKA: cacheDir do launcher-config.json', () =>
+    isolado(async (raiz) => {
+      const cfg = join(raiz, 'Roaming', 'app.skuza.vodka')
+      await mkdir(cfg, { recursive: true })
+      const meu = join(raiz, 'E', 'vodka-cache')
+      await writeFile(
+        join(cfg, 'launcher-config.json'),
+        JSON.stringify({ paths: { cacheDir: meu, dataDir: join(raiz, 'E', 'saves') } })
+      )
+      const [c] = await adaptadorDe('vodka').pastasCache(join(raiz, 'vodka'))
+      expect(c?.caminho).toBe(meu)
+      // launcher-config.json quebrado: volta ao padrão
+      await writeFile(join(cfg, 'launcher-config.json'), '{ quebrado')
+      const [d] = await adaptadorDe('vodka').pastasCache(join(raiz, 'vodka'))
+      expect(d?.caminho).toBe(join(cfg, 'cache'))
+    }))
+})
+
 describe('auxiliares', () => {
   it('serieDaVersao', () => {
     expect(serieDaVersao('v1.3.1-amd-rc.3')).toBe('1.3')

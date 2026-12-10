@@ -3,6 +3,7 @@ import { dirname, join } from 'node:path'
 import { copiarSeExistir, existe, vazia } from '../instalacao/pastas'
 import { mesclarOptionsIni } from './bandaid'
 import {
+  cacheNaInstalacao,
   gravarGameDir,
   lancarScriptLarp,
   lerTexto,
@@ -113,5 +114,6 @@ export const neo: Adapter = {
 
   uninstall: nada,
 
-  dataPaths: () => ['data', 'game-dir.txt', 'options.ini', 'controls.ini']
+  dataPaths: () => ['data', 'game-dir.txt', 'options.ini', 'controls.ini'],
+  pastasCache: cacheNaInstalacao
 }

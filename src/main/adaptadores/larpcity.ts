@@ -1,7 +1,14 @@
 import { mkdir, rename } from 'node:fs/promises'
 import { join } from 'node:path'
 import { copiarSeExistir, existe, vazia } from '../instalacao/pastas'
-import { gravarGameDir, lancarScriptLarp, logsDaPasta, nada, serieDaVersao } from './comum'
+import {
+  cacheNaInstalacao,
+  gravarGameDir,
+  lancarScriptLarp,
+  logsDaPasta,
+  nada,
+  serieDaVersao
+} from './comum'
 import type { Adapter, ContextoAdaptador } from './tipos'
 
 const MINUTO = 60_000
@@ -93,5 +100,6 @@ export const larpcity: Adapter = {
 
   uninstall: nada,
 
-  dataPaths: () => ['data', 'game-dir.txt', 'options.ini', 'controls.ini', 'mods', 'mfg']
+  dataPaths: () => ['data', 'game-dir.txt', 'options.ini', 'controls.ini', 'mods', 'mfg'],
+  pastasCache: cacheNaInstalacao
 }

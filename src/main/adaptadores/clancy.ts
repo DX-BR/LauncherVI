@@ -1,7 +1,7 @@
 import { join } from 'node:path'
 import { writeFile } from 'node:fs/promises'
 import { existe } from '../instalacao/pastas'
-import { definirChaveIni, lerTexto, nada, porCimaComCompleto } from './comum'
+import { cacheNaInstalacao, definirChaveIni, lerTexto, nada, porCimaComCompleto } from './comum'
 import type { Adapter } from './tipos'
 
 /**
@@ -49,6 +49,8 @@ export const clancy: Adapter = {
   pastasLogs: (pasta) => [join(pasta, 'logs'), join(pasta, 'data')],
   uninstall: nada,
   dataPaths: () => ['data', 'launcher.ini'],
+  // O cache fica em `cache\` ao lado de data\ (que só tem os saves), não dentro dela.
+  pastasCache: cacheNaInstalacao,
 
   async lerVersao(pasta) {
     const v = (await lerTexto(join(pasta, 'VERSION')))?.trim()

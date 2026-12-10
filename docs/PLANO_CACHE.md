@@ -10,11 +10,11 @@ Hoje o launcher não tem tela nem API de cache. Ele só decide o que fazer com o
 | :--------------- | :------------------------------------------------------------------------------------------------------ | :------------------------------------------------------------------------------------------------------------ |
 | LarpCity         | `cache\` na pasta da instalação                                                                         | Por cima: fica. Em pasta nova: **movido** pelo `update-from-old-folder` (ou pelo próprio launcher se o script falhar). |
 | LarpCity Neo     | `cache\` na pasta da instalação                                                                         | Sempre pasta nova: **movido** da versão anterior.                                                             |
-| Delusion         | A confirmar (provavelmente `cache\` na instalação)                                                       | Por cima: fica. Em pasta nova (voltar de versão): não vai junto.                                              |
+| Delusion         | `cache\` na pasta da instalação (confirmado na etapa 1)                                                  | Por cima: fica. Em pasta nova (voltar de versão): não vai junto.                                              |
 | VODKA            | Fora da instalação: `cacheDir` do `%APPDATA%\app.skuza.vodka\launcher-config.json` (padrão `...\cache`) | Por cima, e o cache não é tocado.                                                                             |
-| Clancy           | Dentro de `data\` na instalação (~2 GB), **junto com os saves**                                          | Por cima, e o cache não é tocado.                                                                             |
+| Clancy           | `cache\` na pasta da instalação, ao lado de `data\` (confirmado na etapa 1: `data\` só tem saves)        | Por cima, e o cache não é tocado.                                                                             |
 | Bandaid          | Fora da instalação: `%LOCALAPPDATA%\LauncherVI\dados\bandaid\cache` (`cache_dir` do `options.ini`)       | Pasta nova, e o cache externo continua.                                                                       |
-| DropItLikeItsHot | A confirmar (o larp-launcher dele oferece trazer "shaders" da pasta antiga)                              | Pasta nova; o cache fica a cargo do larp-launcher dele.                                                       |
+| DropItLikeItsHot | `cache\` na pasta da instalação (confirmado na etapa 1; não usa o `%LOCALAPPDATA%\larp`)                 | Pasta nova; o cache fica a cargo do larp-launcher dele.                                                       |
 
 Problemas:
 
@@ -34,7 +34,20 @@ Problemas:
 
 ---
 
-### Etapa 1 — Levantamento e contrato do adaptador
+### Etapa 1 — Levantamento e contrato do adaptador — ✅ feita em 10/12/2026
+
+**Levantamento (10/12/2026, nos pacotes instalados):**
+
+- LarpCity v1.3.0, Delusion v1.7.2, DropItLikeItsHot v1.2.4.3: o `bin\launch.ps1` fixa `LARP_CACHE_DIR = <instalação>\cache` e `LARP_DATA_DIR = <instalação>\data`, sem opção no `options.ini`. O cache tem `dstorage\`, `images\`, `pipelines\` e `shaders\` (285–356 MB aqui).
+- DropItLikeItsHot: o larp-launcher passa o mesmo `LARP_CACHE_DIR` da instalação (visto no log dele em `%LOCALAPPDATA%\larp-launcher\logs`). O `%LOCALAPPDATA%\larp\cache` (3,1 GB aqui) é do larp original (ou do Bandaid sem `cache_dir`), não do DILIH.
+- Clancy v1.6.2: o cache fica em `cache\` na instalação, **fora** de `data\`; `data\` só tem os saves (`7952987A\`). A anotação da situação atual estava errada; a decisão "Saves nunca entram" fica simples: só `cache\`.
+- LarpCity Neo: não instalado aqui; usa os mesmos scripts do LarpCity e o adaptador já move `cache\` entre versões: `cache\` na instalação.
+- Só o **Bandaid** lê `cache_dir` do `options.ini`. Com `default` (ou sem a chave/arquivo), o `launch.ps1` deixa o larp usar o padrão dele, `%LOCALAPPDATA%\larp\cache`, compartilhado com o larp original; o `configure` do LauncherVI troca para `dados\bandaid\cache`.
+- VODKA: `paths.cacheDir` do `launcher-config.json`; sem ele (ou com o arquivo quebrado), `%APPDATA%\app.skuza.vodka\cache`.
+
+**Contrato:** `PastaCache` e `Adapter.pastasCache` em `tipos.ts`; `cacheNaInstalacao` em `comum.ts` (LarpCity, Neo, Delusion, DILIH, Clancy); `cacheBandaid` (externa; `compartilhada` quando cai no cache do larp); VODKA externa e `compartilhada`. Testes em `adaptadores.test.ts` (`pastas de cache`), com `LOCALAPPDATA`/`APPDATA` temporários.
+
+**Falta:** nada
 
 Confirmar onde cada projeto guarda o cache e descrever isso no `Adapter`.
 
@@ -120,4 +133,4 @@ Pronto quando: o fluxo completo funciona no app empacotado sem perder saves.
 - Limpar tudo de uma vez ou deixar escolher só os shaders (onde o projeto separa shaders de outros caches)?
 - Avisar quando o cache passar de um tamanho (ex.: 10 GB), ou só mostrar?
 - Ao trocar de variante (ex.: NVIDIA → AMD), o cache antigo não serve: limpar automaticamente ou só sugerir?
-- DropItLikeItsHot: se o cache dele ficar no `%LOCALAPPDATA%\larp` (compartilhado com o larp original), o launcher deve mexer nele?
+- ~~DropItLikeItsHot: se o cache dele ficar no `%LOCALAPPDATA%\larp` (compartilhado com o larp original), o launcher deve mexer nele?~~ Não fica (etapa 1). A mesma pergunta vale para o Bandaid com `cache_dir = default`: a pasta vem marcada como `compartilhada`.

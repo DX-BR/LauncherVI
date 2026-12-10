@@ -85,6 +85,18 @@ export interface Ferramenta {
   zipLogs: boolean
 }
 
+/** Pasta de cache de um projeto (shaders, pipelines etc.): pode ser limpa sem perder saves. */
+export interface PastaCache {
+  /** Caminho absoluto. */
+  caminho: string
+  /** O que aparece na tela (ex.: "Shaders e pipelines", "Cache do VODKA"). */
+  rotulo: string
+  /** Fica fora da pasta da instalação (sobrevive à desinstalação). */
+  externa: boolean
+  /** Usada por mais de uma coisa (ex.: o vodka-launcher e o modo direto, ou o larp original). */
+  compartilhada?: boolean
+}
+
 /** Lógica específica de cada projeto: o que fazer depois de extrair, ao atualizar e ao jogar. */
 export interface Adapter {
   /** Pasta de dentro do zip que vira a raiz da instalação (`'auto'`: a pasta raiz única). */
@@ -120,6 +132,8 @@ export interface Adapter {
   uninstall(ctx: ContextoAdaptador, pastas: string[]): Promise<void>
   /** Saves e configurações do usuário, relativos à pasta da instalação (vão para o backup). */
   dataPaths(pasta: string): string[]
+  /** Pastas de cache que o projeto usa (absolutas); só essas podem ser limpas. */
+  pastasCache(pasta: string): Promise<PastaCache[]>
   /** Versão que o próprio pacote diz ter (para quem se atualiza sozinho). */
   lerVersao?(pasta: string): Promise<string | null>
 }

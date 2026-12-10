@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
-import { join, relative } from 'node:path'
+import { join, relative, resolve } from 'node:path'
 import { COMPONENTES_VODKA, COMPONENTES_VODKA_BASE } from '@shared/instalacoes'
 import { existe } from '../instalacao/pastas'
 import { lerTexto, porCimaComCompleto } from './comum'
@@ -108,7 +108,7 @@ async function configurarVodka(pastaJogo: string | null, pasta: string): Promise
 }
 
 /** Saves e cache que o vodka-launcher usa; o modo direto usa os mesmos. */
-function pastasDadosVodka(): { dados: string; cache: string } {
+export function pastasDadosVodka(): { dados: string; cache: string } {
   let cfg: ConfigVodka | null = null
   try {
     cfg = lerConfigVodka(readFileSync(join(pastaConfigVodka(), 'launcher-config.json'), 'utf8'))
@@ -183,5 +183,14 @@ export const vodka: Adapter = {
       `${JSON.stringify({ ...cfg, paths: { ...cfg.paths, larpExe: '' } }, null, 2)}\n`
     )
   },
-  dataPaths: () => ['data', 'settings.ini', 'launcher-config.json', 'bindings.ini']
+  dataPaths: () => ['data', 'settings.ini', 'launcher-config.json', 'bindings.ini'],
+  // Fora da instalação e usado tanto pelo vodka-launcher quanto pelo modo direto.
+  pastasCache: async () => [
+    {
+      caminho: resolve(pastasDadosVodka().cache),
+      rotulo: 'Cache do VODKA',
+      externa: true,
+      compartilhada: true
+    }
+  ]
 }

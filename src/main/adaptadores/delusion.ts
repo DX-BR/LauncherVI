@@ -1,6 +1,7 @@
 import { join } from 'node:path'
 import { copiarSeExistir, existe } from '../instalacao/pastas'
 import {
+  cacheNaInstalacao,
   definirChaveIni,
   gravarTextoWindows,
   lancarScriptLarp,
@@ -97,5 +98,6 @@ export const delusion: Adapter = {
   pastasLogs: logsDaPasta,
 
   uninstall: nada,
-  dataPaths: () => ['data', 'options.ini', 'controls.ini']
+  dataPaths: () => ['data', 'options.ini', 'controls.ini'],
+  pastasCache: cacheNaInstalacao
 }

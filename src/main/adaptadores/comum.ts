@@ -5,6 +5,7 @@ import type {
   ComandoJogo,
   ConsoleJogo,
   ContextoAdaptador,
+  PastaCache,
   PlanoAtualizacao,
   VersaoNova
 } from './tipos'
@@ -84,6 +85,15 @@ export function lancarScriptLarp(pasta: string, console: ConsoleJogo): ComandoJo
     codigoDoJogo: true
   }
 }
+
+/**
+ * `cache\` na instalação: o `bin\launch.ps1` do LarpCity, Neo, Delusion e DropItLikeItsHot define
+ * `LARP_CACHE_DIR` como essa pasta (fixo, sem opção no options.ini); o Clancy Launcher usa a mesma.
+ * Tem dstorage\, images\, pipelines\ e shaders\; os saves ficam em data\.
+ */
+export const cacheNaInstalacao = async (pasta: string): Promise<PastaCache[]> => [
+  { caminho: join(pasta, 'cache'), rotulo: 'Shaders e pipelines', externa: false }
+]
 
 /** Pasta de logs na instalação (logs\play.log dos scripts e os zips do zip-logs). */
 export const logsDaPasta = (pasta: string): string[] => [join(pasta, 'logs')]
