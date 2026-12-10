@@ -18,7 +18,7 @@ export function TelaDownloads({
 
   return (
     <div className="tela">
-      <h1>{t('downloads.titulo')}</h1>
+      <h1 className="titulo-tela">{t('downloads.titulo')}</h1>
       <p className="subtitulo">{t('downloads.explicacao')}</p>
       {lista.length === 0 && <p className="suave vazio">{t('downloads.vazio')}</p>}
       {lista.map((d) => (

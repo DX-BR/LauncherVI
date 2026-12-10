@@ -3,6 +3,7 @@ import type { AppInfo } from '@shared/api'
 import type { Configuracoes, Idioma } from '@shared/configuracoes'
 import { useDados } from './dados'
 import { mensagemErro } from './erros'
+import { SeletorVisual } from './visual/SeletorVisual'
 import { useI18n } from './i18n'
 import { PainelPastaJogo } from './PainelPastaJogo'
 import { PainelPc } from './PainelPc'
@@ -209,6 +210,63 @@ function TokenGithub({
   )
 }
 
+function Aparencia({
+  config,
+  definir
+}: {
+  config: Configuracoes
+  definir: (c: Configuracoes) => void
+}): React.JSX.Element {
+  const { t } = useI18n()
+  const { recarregarFundo } = useDados()
+  const { ocupado, erro, ok, agir } = useAcao()
+  return (
+    <section className="cartao secao">
+      <h2>{t('config.aparencia')}</h2>
+      <h3 className="subtitulo-secao">{t('visual.titulo')}</h3>
+      <p className="observacao">{t('visual.explicacao')}</p>
+      <SeletorVisual />
+      <h3 className="subtitulo-secao">{t('config.fundo')}</h3>
+      <p className="observacao">{t('config.fundoExplicacao')}</p>
+      <p>
+        <strong>{config.temFundo ? t('config.fundoProprio') : t('config.fundoPadrao')}</strong>
+      </p>
+      <div className="botoes">
+        <button
+          type="button"
+          disabled={ocupado}
+          onClick={() =>
+            agir(async () => {
+              const r = await window.launcher.chooseBackground()
+              definir(r.configuracoes)
+              recarregarFundo()
+              return r.cancelado ? null : t('config.fundoSalvo')
+            })
+          }
+        >
+          {t('config.escolherFundo')}
+        </button>
+        {config.temFundo && (
+          <button
+            type="button"
+            disabled={ocupado}
+            onClick={() =>
+              agir(async () => {
+                definir(await window.launcher.clearBackground())
+                recarregarFundo()
+                return t('config.fundoSalvo')
+              })
+            }
+          >
+            {t('config.fundoPadraoVoltar')}
+          </button>
+        )}
+      </div>
+      <Retorno erro={erro} ok={ok} />
+    </section>
+  )
+}
+
 export function TelaConfiguracoes(): React.JSX.Element {
   const { t } = useI18n()
   const { config, definirConfig, hw } = useDados()
@@ -219,12 +277,13 @@ export function TelaConfiguracoes(): React.JSX.Element {
 
   return (
     <div className="tela">
-      <h1>{t('config.titulo')}</h1>
+      <h1 className="titulo-tela">{t('config.titulo')}</h1>
       <div className="colunas">
         <div className="coluna">
           <PainelPastaJogo />
           {config && <PastaInstalacao config={config} definir={definirConfig} />}
           {config && <Preferencias config={config} definir={definirConfig} />}
+          {config && <Aparencia config={config} definir={definirConfig} />}
         </div>
         <div className="coluna">
           {config && <TokenGithub config={config} definir={definirConfig} />}
@@ -236,6 +295,7 @@ export function TelaConfiguracoes(): React.JSX.Element {
                 LauncherVI v{info.version} · Electron {info.electron} · {info.platform}/{info.arch}
               </p>
               <p className="observacao">{t('config.aviso')}</p>
+              <p className="observacao">{t('config.creditos')}</p>
             </section>
           )}
         </div>

@@ -55,10 +55,14 @@ const api: LauncherApi = {
     ipcRenderer.invoke(IpcChannels.openBackupFolder, projetoId, nome),
   getSettings: () => ipcRenderer.invoke(IpcChannels.getSettings),
   setLanguage: (idioma) => ipcRenderer.invoke(IpcChannels.setLanguage, idioma),
+  setProjectsView: (visual) => ipcRenderer.invoke(IpcChannels.setProjectsView, visual),
   setPreReleaseAll: (ativo) => ipcRenderer.invoke(IpcChannels.setPreReleaseAll, ativo),
   chooseInstallFolder: () => ipcRenderer.invoke(IpcChannels.chooseInstallFolder),
   resetInstallFolder: () => ipcRenderer.invoke(IpcChannels.resetInstallFolder),
-  setGithubToken: (token) => ipcRenderer.invoke(IpcChannels.setGithubToken, token)
+  setGithubToken: (token) => ipcRenderer.invoke(IpcChannels.setGithubToken, token),
+  getBackground: () => ipcRenderer.invoke(IpcChannels.getBackground),
+  chooseBackground: () => ipcRenderer.invoke(IpcChannels.chooseBackground),
+  clearBackground: () => ipcRenderer.invoke(IpcChannels.clearBackground)
 }
 
 contextBridge.exposeInMainWorld('launcher', api)

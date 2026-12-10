@@ -1,0 +1,15 @@
+# Créditos das fotos
+
+Todas do [Unsplash](https://unsplash.com), sob a [Licença Unsplash](https://unsplash.com/license) (uso livre, inclusive em apps; não é permitido vender a foto sem alteração nem montar um serviço concorrente). Foram recortadas e comprimidas para o launcher.
+
+| Arquivo        | Foto                                                                                  | Autor                                             |
+| :------------- | :------------------------------------------------------------------------------------ | :------------------------------------------------ |
+| `fundo.jpg`    | [Palmeiras e skyline de Miami no pôr do sol](https://unsplash.com/photos/FQjUaIMQF3Q) | Denys Kostyuchenko                                |
+| `larpcity.jpg` | [McAlpin Hotel, Ocean Drive, à noite](https://unsplash.com/photos/7zTPONhVVZ8)        | [Zoshua Colah](https://unsplash.com/@zoshuacolah) |
+| `delusion.jpg` | [Palmeiras contra o céu rosa, Miami](https://unsplash.com/photos/C1O37F3IAVc)         | Santiago Avila Caro                               |
+| `dilih.jpg`    | [Hotel Victor com neon, Ocean Drive](https://unsplash.com/photos/7CFfIlURNho)         | [Zoshua Colah](https://unsplash.com/@zoshuacolah) |
+| `vodka.jpg`    | [The Carlyle com neon, Ocean Drive](https://unsplash.com/photos/nkbd_H3g1LM)          | [Zoshua Colah](https://unsplash.com/@zoshuacolah) |
+| `clancy.jpg`   | [The Carlyle à noite, Ocean Drive](https://unsplash.com/photos/RvoETm5ZAJM)           | [Zoshua Colah](https://unsplash.com/@zoshuacolah) |
+| `bandaid.jpg`  | [Duas palmeiras contra o céu rosa](https://unsplash.com/photos/44wqk8BpPwg)           | [kilarov](https://unsplash.com/@kilarov345)       |
+
+Nenhuma imagem, logo ou fonte da Rockstar Games é usada.

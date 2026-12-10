@@ -1,7 +1,7 @@
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { dirname } from 'node:path'
 import { z } from 'zod'
-import { IDIOMAS, type Idioma } from '@shared/configuracoes'
+import { IDIOMAS, VISUAIS_PROJETOS, type Idioma, type VisualProjetos } from '@shared/configuracoes'
 import type { OpcoesJogar } from '@shared/jogo'
 
 const preferenciasSchema = z.object({
@@ -11,8 +11,11 @@ const preferenciasSchema = z.object({
   preReleasePadrao: z.boolean().default(false),
   /** Idioma da interface (ausente: o do sistema). */
   idioma: z.enum(IDIOMAS).optional(),
+  visualProjetos: z.enum(VISUAIS_PROJETOS).optional(),
   /** Pasta onde as próximas instalações são criadas (ausente: a padrão). */
   pastaInstalacao: z.string().optional(),
+  /** Imagem de fundo escolhida (cópia na pasta do app). */
+  fundo: z.string().optional(),
   /** Token do GitHub cifrado pelo Windows (safeStorage/DPAPI), em base64. */
   tokenGithub: z.string().optional(),
   /** Pasta do jogo (a que tem o game_scarlett_master.exe), comum a todos os projetos. */
@@ -72,6 +75,12 @@ export class ArmazemPreferencias {
     await this.salvar(dados)
   }
 
+  async definirVisualProjetos(visual: VisualProjetos): Promise<void> {
+    const dados = await this.obter()
+    dados.visualProjetos = visual
+    await this.salvar(dados)
+  }
+
   async pastaInstalacao(): Promise<string | undefined> {
     return (await this.obter()).pastaInstalacao
   }
@@ -80,6 +89,17 @@ export class ArmazemPreferencias {
     const dados = await this.obter()
     if (pasta) dados.pastaInstalacao = pasta
     else delete dados.pastaInstalacao
+    await this.salvar(dados)
+  }
+
+  async fundo(): Promise<string | undefined> {
+    return (await this.obter()).fundo
+  }
+
+  async definirFundo(arquivo: string | null): Promise<void> {
+    const dados = await this.obter()
+    if (arquivo) dados.fundo = arquivo
+    else delete dados.fundo
     await this.salvar(dados)
   }
 

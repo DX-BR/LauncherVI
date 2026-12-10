@@ -9,6 +9,10 @@ import { useI18n } from './i18n'
 import { PainelInstalacao } from './PainelInstalacao'
 import { SecaoBackups } from './SecaoBackups'
 import { SecaoVersoes } from './SecaoVersoes'
+import { Capa } from './visual/Capa'
+import { Estrelas } from './visual/Estrelas'
+import { IconeVoltar } from './visual/Icones'
+import { estiloTema, temaDe } from './visual/temas'
 
 /** Página do projeto: sobre, instalação e jogo, versões e backups. */
 export function TelaProjeto({
@@ -29,18 +33,28 @@ export function TelaProjeto({
   const rodando = sessao?.fase === 'rodando'
 
   return (
-    <div className="tela-projeto">
-      <button type="button" className="voltar discreto" onClick={voltar}>
-        ← {t('nav.projetos')}
-      </button>
+    <div className="tela-projeto" style={estiloTema(p.id)}>
+      <header className="heroi">
+        <Capa projetoId={p.id} nome={p.nome} grande semTexto />
+        <div className="heroi-conteudo">
+          <button type="button" className="voltar" onClick={voltar}>
+            <IconeVoltar />
+            {t('nav.projetos')}
+          </button>
+          <div className="heroi-titulo">
+            {temaDe(p.id).lema && <span className="capa-lema">{temaDe(p.id).lema}</span>}
+            <h1>{p.nome}</h1>
+            <div className="heroi-linha">
+              {compat && <Estrelas compat={compat} comRotulo />}
+              <a className="repo" href={p.links.repo} target="_blank" rel="noreferrer">
+                {p.repo}
+              </a>
+            </div>
+          </div>
+        </div>
+      </header>
 
       <section className="cartao secao sobre">
-        <header>
-          <h1>{p.nome}</h1>
-          <a className="repo" href={p.links.repo} target="_blank" rel="noreferrer">
-            {p.repo}
-          </a>
-        </header>
         <p>{p.descricao}</p>
         <ul className="etiquetas" aria-label={t('req.titulo')}>
           {etiquetasRequisitos(p, t).map((e) => (

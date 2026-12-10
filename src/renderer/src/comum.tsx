@@ -11,16 +11,6 @@ const ROTULO_COMPAT: Record<NivelCompat, Chave> = {
   desconhecido: 'compat.desconhecido'
 }
 
-/** Selo curto (cartões da tela inicial). */
-export function SeloCompat({ compat }: { compat: Compatibilidade }): React.JSX.Element {
-  const { t } = useI18n()
-  return (
-    <span className={`selo-compat selo-compat-${compat.nivel}`} title={compat.motivos.join('\n')}>
-      {t(ROTULO_COMPAT[compat.nivel])}
-    </span>
-  )
-}
-
 /** Bloco com os motivos (página do projeto). */
 export function BlocoCompat({ compat }: { compat: Compatibilidade }): React.JSX.Element {
   const { t } = useI18n()

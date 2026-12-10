@@ -1,0 +1,44 @@
+// Cores de cada projeto (capas, destaques). Projeto sem tema próprio ganha um pela id.
+
+export interface TemaProjeto {
+  /** Início e fim do gradiente da capa. */
+  de: string
+  para: string
+  /** Cor de destaque (brilho, bordas). */
+  brilho: string
+  /** Lema curto que aparece na capa. */
+  lema: string
+}
+
+const TEMAS: Record<string, TemaProjeto> = {
+  larpcity: { de: '#16c2d5', para: '#3b2fd1', brilho: '#4fe3ff', lema: 'NVIDIA · AMD · ARC' },
+  delusion: { de: '#b23bff', para: '#ff3d8b', brilho: '#e46bff', lema: 'GPU FIXER' },
+  dilih: { de: '#ff7a1a', para: '#e5133b', brilho: '#ff9a3d', lema: 'DROP IT LIKE IT’S HOT' },
+  vodka: { de: '#7fd6ff', para: '#3157ff', brilho: '#9fe2ff', lema: 'RTX ONLY' },
+  clancy: { de: '#19d18c', para: '#0b6e8a', brilho: '#3dffb0', lema: 'ANY DX12 GPU' },
+  bandaid: { de: '#ff6fa8', para: '#ffb35c', brilho: '#ff8fbd', lema: 'PERFORMANCE' }
+}
+
+const RESERVA: Omit<TemaProjeto, 'lema'>[] = [
+  { de: '#ff4f9a', para: '#ff8a3d', brilho: '#ff6fae' },
+  { de: '#35e0ff', para: '#7b2cff', brilho: '#5fe9ff' },
+  { de: '#ffcc4d', para: '#ff3d6e', brilho: '#ffd76e' }
+]
+
+export function temaDe(projetoId: string): TemaProjeto {
+  const t = TEMAS[projetoId]
+  if (t) return t
+  let h = 0
+  for (const c of projetoId) h = (h * 31 + c.charCodeAt(0)) >>> 0
+  return { ...RESERVA[h % RESERVA.length]!, lema: '' }
+}
+
+/** Variáveis CSS do tema, para usar em `style`. */
+export function estiloTema(projetoId: string): React.CSSProperties {
+  const t = temaDe(projetoId)
+  return {
+    '--tema-de': t.de,
+    '--tema-para': t.para,
+    '--tema-brilho': t.brilho
+  } as React.CSSProperties
+}

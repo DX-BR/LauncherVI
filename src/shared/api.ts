@@ -1,7 +1,7 @@
 // Contrato entre o processo main e o renderer.
 // O renderer só acessa o sistema por esta API, exposta pelo preload em `window.launcher`.
 import type { Projeto } from './catalog'
-import type { Configuracoes, Idioma, ResultadoToken } from './configuracoes'
+import type { Configuracoes, Idioma, ResultadoToken, VisualProjetos } from './configuracoes'
 import type { EstadoDownload } from './downloads'
 import type { EscolhaPastaJogo, InfoHardware, ResultadoPastaJogo } from './hardware'
 import type {
@@ -98,6 +98,8 @@ export interface LauncherApi {
   getSettings(): Promise<Configuracoes>
   /** null: segue o idioma do sistema. */
   setLanguage(idioma: Idioma | null): Promise<Configuracoes>
+  /** Visual da lista de projetos na tela inicial. */
+  setProjectsView(visual: VisualProjetos): Promise<Configuracoes>
   /** Versões de teste em todos os projetos (desfaz as escolhas por projeto). */
   setPreReleaseAll(ativo: boolean): Promise<Configuracoes>
   /** Abre o seletor da pasta de instalação; recusa pastas inválidas com a explicação. */
@@ -110,6 +112,12 @@ export interface LauncherApi {
   setGithubToken(
     token: string | null
   ): Promise<{ configuracoes: Configuracoes; verificacao?: ResultadoToken }>
+  /** Imagem de fundo escolhida pelo usuário, como data URL (null: fundo padrão). */
+  getBackground(): Promise<string | null>
+  /** Abre o seletor de imagem e a guarda como fundo (copiada para a pasta do app). */
+  chooseBackground(): Promise<{ cancelado: boolean; configuracoes: Configuracoes }>
+  /** Volta ao fundo padrão. */
+  clearBackground(): Promise<Configuracoes>
 }
 
 /** Nomes dos canais IPC, para main e preload usarem os mesmos valores. */
@@ -149,8 +157,12 @@ export const IpcChannels = {
   openBackupFolder: 'backups:open',
   getSettings: 'settings:get',
   setLanguage: 'settings:language',
+  setProjectsView: 'settings:projects-view',
   setPreReleaseAll: 'settings:pre-release-all',
   chooseInstallFolder: 'settings:choose-install-folder',
   resetInstallFolder: 'settings:reset-install-folder',
-  setGithubToken: 'settings:github-token'
+  setGithubToken: 'settings:github-token',
+  getBackground: 'settings:background-get',
+  chooseBackground: 'settings:background-choose',
+  clearBackground: 'settings:background-clear'
 } as const

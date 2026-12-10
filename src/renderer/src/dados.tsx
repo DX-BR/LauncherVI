@@ -17,6 +17,17 @@ export interface EstadoResumo {
   carregando: boolean
 }
 
+/** Aviso que aparece como notificação de celular no canto da tela. */
+export interface Notificacao {
+  id: number
+  projetoId: string
+  tipo: 'download-ok' | 'download-erro' | 'jogo-erro'
+  operacao?: EstadoDownload['operacao']
+  tag?: string
+  /** Detalhe do erro (vem do main, em português). */
+  detalhe?: string
+}
+
 interface Dados {
   projetos: Projeto[] | null
   hw: InfoHardware | null
@@ -34,6 +45,11 @@ interface Dados {
   definirPastaJogo(r: ResultadoPastaJogo): void
   config: Configuracoes | null
   definirConfig(c: Configuracoes): void
+  /** Imagem de fundo do usuário (data URL); null: a foto padrão. */
+  fundo: string | null
+  recarregarFundo(): void
+  notificacoes: Notificacao[]
+  dispensar(id: number): void
   erro: string | null
 }
 
@@ -50,6 +66,14 @@ export function DadosProvider({ children }: { children: React.ReactNode }): Reac
   const [pastaJogo, setPastaJogo] = useState<ResultadoPastaJogo | null | undefined>(undefined)
   const [config, setConfig] = useState<Configuracoes | null>(null)
   const [erro, setErro] = useState<string | null>(null)
+  const [fundo, setFundo] = useState<string | null>(null)
+  const [versaoFundo, setVersaoFundo] = useState(0)
+  const [notificacoes, setNotificacoes] = useState<Notificacao[]>([])
+  const dispensar = useCallback(
+    (id: number) => setNotificacoes((l) => l.filter((n) => n.id !== id)),
+    []
+  )
+  const recarregarFundo = useCallback(() => setVersaoFundo((v) => v + 1), [])
 
   const recarregarInstalacoes = useCallback(() => setVersaoInst((v) => v + 1), [])
 
@@ -107,13 +131,38 @@ export function DadosProvider({ children }: { children: React.ReactNode }): Reac
         return novo
       })
     )
+    let proxima = 1
+    const notificar = (n: Omit<Notificacao, 'id'>): void => {
+      const id = proxima++
+      setNotificacoes((l) => [...l.slice(-3), { ...n, id }])
+      setTimeout(() => setNotificacoes((l) => l.filter((x) => x.id !== id)), 7000)
+    }
+    const fases = new Map<string, EstadoDownload['fase']>()
     const pararDownloads = window.launcher.onDownloadUpdate((d) => {
+      const antes = fases.get(d.projetoId)
+      fases.set(d.projetoId, d.fase)
+      if (antes !== d.fase && (d.fase === 'concluido' || d.fase === 'erro')) {
+        notificar({
+          projetoId: d.projetoId,
+          tipo: d.fase === 'concluido' ? 'download-ok' : 'download-erro',
+          operacao: d.operacao,
+          tag: d.tag,
+          ...(d.erro && { detalhe: d.erro })
+        })
+        setVersaoInst((v) => v + 1)
+      }
       setDownloads((atual) => ({ ...atual, [d.projetoId]: d }))
-      if (d.fase === 'concluido' || d.fase === 'erro') setVersaoInst((v) => v + 1)
     })
-    const pararJogo = window.launcher.onPlayUpdate((s) =>
+    const pararJogo = window.launcher.onPlayUpdate((s) => {
+      const falhou = s.fase === 'falhou' || (s.fase === 'encerrado' && !!s.codigo)
+      if (falhou)
+        notificar({
+          projetoId: s.projetoId,
+          tipo: 'jogo-erro',
+          detalhe: s.diagnostico?.titulo ?? s.erro ?? `${s.codigo ?? ''} ${s.codigoHex ?? ''}`
+        })
       setSessoes((atual) => ({ ...atual, [s.projetoId]: s }))
-    )
+    })
     return () => {
       pararDownloads()
       pararJogo()
@@ -125,6 +174,17 @@ export function DadosProvider({ children }: { children: React.ReactNode }): Reac
   useEffect(() => {
     if (projetos) for (const p of projetos) aplicarResumo(p.id, window.launcher.getReleases(p.id))
   }, [projetos, aplicarResumo])
+
+  useEffect(() => {
+    let vivo = true
+    window.launcher
+      .getBackground()
+      .then((f) => vivo && setFundo(f))
+      .catch(() => vivo && setFundo(null))
+    return () => {
+      vivo = false
+    }
+  }, [versaoFundo])
 
   useEffect(() => {
     let vivo = true
@@ -152,6 +212,10 @@ export function DadosProvider({ children }: { children: React.ReactNode }): Reac
       definirPastaJogo: setPastaJogo,
       config,
       definirConfig: setConfig,
+      fundo,
+      recarregarFundo,
+      notificacoes,
+      dispensar,
       erro
     }),
     [
@@ -166,6 +230,10 @@ export function DadosProvider({ children }: { children: React.ReactNode }): Reac
       consultarTodos,
       pastaJogo,
       config,
+      fundo,
+      recarregarFundo,
+      notificacoes,
+      dispensar,
       erro
     ]
   )

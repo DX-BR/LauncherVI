@@ -1,8 +1,14 @@
-import { dirname, isAbsolute, join } from 'node:path'
+import { copyFile, readFile, rm, stat } from 'node:fs/promises'
+import { dirname, extname, isAbsolute, join } from 'node:path'
 import { app, BrowserWindow, dialog, ipcMain, net, safeStorage, shell } from 'electron'
 import { IpcChannels, type AppInfo } from '@shared/api'
 import type { Projeto } from '@shared/catalog'
-import { IDIOMAS, type Configuracoes } from '@shared/configuracoes'
+import {
+  IDIOMAS,
+  VISUAIS_PROJETOS,
+  type Configuracoes,
+  type VisualProjetos
+} from '@shared/configuracoes'
 import type { EscolhaPastaJogo, InfoHardware } from '@shared/hardware'
 import { carregarCatalogo } from './catalog'
 import type { OpcoesInstalar } from '@shared/instalacoes'
@@ -22,14 +28,14 @@ import { listarVersoes, resumirProjeto } from './releases'
 
 function createWindow(): void {
   const win = new BrowserWindow({
-    width: 1100,
-    height: 720,
-    minWidth: 900,
-    minHeight: 600,
+    width: 1280,
+    height: 800,
+    minWidth: 1000,
+    minHeight: 640,
     show: false,
     title: 'LauncherVI',
     autoHideMenuBar: true,
-    backgroundColor: '#14161a',
+    backgroundColor: '#0e0818',
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
       contextIsolation: true,
@@ -303,11 +309,13 @@ async function registerIpc(): Promise<void> {
     const dados = await prefs.obter()
     return {
       idioma: dados.idioma ?? null,
+      visualProjetos: dados.visualProjetos ?? 'grade',
       pastaInstalacao: dados.pastaInstalacao ?? pastaAppsPadrao,
       pastaInstalacaoPadrao: !dados.pastaInstalacao,
       preReleasePadrao: dados.preReleasePadrao,
       temToken: !!dados.tokenGithub,
-      tokenDaVariavel: !!tokenDaVariavel
+      tokenDaVariavel: !!tokenDaVariavel,
+      temFundo: !!dados.fundo
     }
   }
   ipcMain.handle(IpcChannels.getSettings, configuracoes)
@@ -315,6 +323,11 @@ async function registerIpc(): Promise<void> {
     if (idioma !== null && !IDIOMAS.includes(idioma as (typeof IDIOMAS)[number]))
       throw new Error('Idioma inválido.')
     await prefs.definirIdioma(idioma as (typeof IDIOMAS)[number] | null)
+    return configuracoes()
+  })
+  ipcMain.handle(IpcChannels.setProjectsView, async (_e, visual: unknown) => {
+    if (!VISUAIS_PROJETOS.includes(visual as VisualProjetos)) throw new Error('Visual inválido.')
+    await prefs.definirVisualProjetos(visual as VisualProjetos)
     return configuracoes()
   })
   ipcMain.handle(IpcChannels.setPreReleaseAll, async (_e, ativo: unknown) => {
@@ -342,6 +355,54 @@ async function registerIpc(): Promise<void> {
     await prefs.definirPastaInstalacao(null)
     return configuracoes()
   })
+  // ---- imagem de fundo ----
+  const TIPOS_IMAGEM: Record<string, string> = {
+    '.png': 'image/png',
+    '.jpg': 'image/jpeg',
+    '.jpeg': 'image/jpeg',
+    '.webp': 'image/webp'
+  }
+  const LIMITE_FUNDO = 15 * 1024 * 1024
+  ipcMain.handle(IpcChannels.getBackground, async () => {
+    const arquivo = await prefs.fundo()
+    const tipo = arquivo && TIPOS_IMAGEM[extname(arquivo).toLowerCase()]
+    if (!arquivo || !tipo) return null
+    try {
+      return `data:${tipo};base64,${(await readFile(arquivo)).toString('base64')}`
+    } catch {
+      return null // apagada por fora: volta ao fundo padrão
+    }
+  })
+  ipcMain.handle(IpcChannels.chooseBackground, async (e) => {
+    const janela = BrowserWindow.fromWebContents(e.sender)
+    const opcoes: Electron.OpenDialogOptions = {
+      title: 'Escolha uma imagem de fundo',
+      properties: ['openFile'],
+      filters: [{ name: 'Imagens', extensions: ['png', 'jpg', 'jpeg', 'webp'] }]
+    }
+    const r = janela
+      ? await dialog.showOpenDialog(janela, opcoes)
+      : await dialog.showOpenDialog(opcoes)
+    const origem = r.filePaths[0]
+    if (r.canceled || !origem) return { cancelado: true, configuracoes: await configuracoes() }
+    const ext = extname(origem).toLowerCase()
+    if (!TIPOS_IMAGEM[ext]) throw new Error('Use uma imagem PNG, JPG ou WebP.')
+    if ((await stat(origem)).size > LIMITE_FUNDO)
+      throw new Error('Imagem grande demais (máximo de 15 MB).')
+    const anterior = await prefs.fundo()
+    const destino = join(app.getPath('userData'), `fundo-${Date.now()}${ext}`)
+    await copyFile(origem, destino)
+    await prefs.definirFundo(destino)
+    if (anterior && anterior !== destino) await rm(anterior, { force: true })
+    return { cancelado: false, configuracoes: await configuracoes() }
+  })
+  ipcMain.handle(IpcChannels.clearBackground, async () => {
+    const anterior = await prefs.fundo()
+    await prefs.definirFundo(null)
+    if (anterior) await rm(anterior, { force: true })
+    return configuracoes()
+  })
+
   ipcMain.handle(IpcChannels.setGithubToken, async (_e, token: unknown) => {
     if (token === null) {
       await prefs.definirTokenCifrado(null)
