@@ -241,6 +241,8 @@ async function registerIpc(): Promise<void> {
     processosNaPasta,
     executar: criarExecutor(join(pastaLocal(), 'logs')),
     notificar: (sessao) => {
+      // A partida mexe no cache: a próxima medição não pode vir de antes dela.
+      medidorCache.invalidar(sessao.projetoId)
       for (const w of BrowserWindow.getAllWindows()) {
         w.webContents.send(IpcChannels.playUpdate, sessao)
       }
