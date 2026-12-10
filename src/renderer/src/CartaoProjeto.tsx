@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import type { Projeto } from '@shared/catalog'
 import { avaliarCompatibilidade } from '@shared/compat'
 import { downloadAtivo } from '@shared/downloads'
+import { COPIA_DE } from '@shared/instalacoes'
 import type { OpcoesJogar, RecursosJogo } from '@shared/jogo'
 import { atualizacaoDisponivel, varianteParaInstalar } from './comum'
 import { useDados, useProjeto } from './dados'
@@ -28,7 +29,7 @@ export function CartaoProjeto({
   lista?: boolean
 }): React.JSX.Element {
   const { t, compat: textosCompat } = useI18n()
-  const { hw, pastaJogo } = useDados()
+  const { hw, pastaJogo, instalacoes } = useDados()
   const { instalacao: inst, download, sessao, resumo: er } = useProjeto(p.id)
   const resumo = er?.resumo ?? null
   const compat = hw ? avaliarCompatibilidade(p, hw, textosCompat) : null
@@ -67,6 +68,10 @@ export function CartaoProjeto({
     ? resumo?.variantes.find((v) => v.varianteId === inst.varianteId)?.versao
     : (paraInstalar ?? variantesInstalaveis[0])?.versao
   const nomeVariante = (id: string): string => p.variantes.find((v) => v.id === id)?.nome ?? id
+  // Dá para copiar saves de outro projeto instalado: a página do projeto oferece a cópia.
+  const origemCopia = COPIA_DE[p.adaptador]
+  const podeCopiar =
+    !inst && !!origemCopia && !!instalacoes?.some((i) => i.projetoId === origemCopia)
 
   // Jogar direto daqui só quando não falta nada; senão, a página do projeto explica o que fazer.
   const semPastaJogo = !pastaJogo?.valida
@@ -104,7 +109,7 @@ export function CartaoProjeto({
         {rodando ? t('jogo.jogando') : ocupado ? t('jogo.iniciando') : t('jogo.jogar')}
       </button>
     )
-  } else if (paraInstalar && compat?.nivel !== 'incompativel') {
+  } else if (paraInstalar && compat?.nivel !== 'incompativel' && !podeCopiar) {
     principal = (
       <button
         type="button"
@@ -118,7 +123,7 @@ export function CartaoProjeto({
   } else {
     principal = (
       <button type="button" className="primario" onClick={abrir}>
-        {t('cartao.escolherVersao')}
+        {podeCopiar && paraInstalar ? t('acao.instalar') : t('cartao.escolherVersao')}
       </button>
     )
   }
@@ -135,6 +140,11 @@ export function CartaoProjeto({
         <header>
           {compat && <Estrelas compat={compat} comRotulo={destaque} />}
           {inst && <span className="selo-instalada">{t('cartao.instalada')}</span>}
+          {p.experimental && (
+            <span className="selo-experimental" title={t('cartao.experimentalDica')}>
+              {t('cartao.experimental')}
+            </span>
+          )}
         </header>
         <p className="descricao">{p.descricao}</p>
 

@@ -175,6 +175,50 @@
         "repo": "https://github.com/dasidk/bandaid",
         "releases": "https://github.com/dasidk/bandaid/releases"
       }
+    },
+    {
+      "id": "larpcity-neo",
+      "nome": "LarpCity Neo",
+      "descricao": "Reescrita experimental do LarpCity em C++ (a camada de GPU e shaders ainda é a do LarpCity em Rust), para testers. Cada versão de teste vai numa pasta nova e pode copiar saves e configurações do LarpCity instalado.",
+      "repo": "larpcity/larpcity-neo",
+      "licenca": "GPL-3.0-or-later",
+      "experimental": true,
+      "adaptador": "neo",
+      "requisitos": {
+        "gpu": ["nvidia", "amd"],
+        "observacao": "Experimental, com bem menos testes que o LarpCity. Sem versão para Intel Arc. Placas sem ray tracing em hardware (GTX 10/16, RX 5000 ou anteriores) desenham a imagem errada."
+      },
+      "variantes": [
+        {
+          "id": "nvidia",
+          "nome": "Windows NVIDIA",
+          "asset": "^larpcity-neo-.+-windows-nvidia-FULL\\.zip$",
+          "requisitos": {
+            "gpu": ["nvidia"]
+          }
+        },
+        {
+          "id": "amd",
+          "nome": "Windows AMD Radeon",
+          "descricao": "Desde o Test 2.",
+          "asset": "^larpcity-neo-.+-windows-amd-FULL\\.zip$",
+          "requisitos": {
+            "gpu": ["amd"]
+          }
+        }
+      ],
+      "checksum": {
+        "arquivo": "^sha256(?:-amd)?\\.txt$"
+      },
+      "espelho": {
+        "tipo": "gitea",
+        "url": "https://git.larpcity.xyz",
+        "repo": "larpcity/larpcity-neo"
+      },
+      "links": {
+        "repo": "https://github.com/larpcity/larpcity-neo",
+        "releases": "https://github.com/larpcity/larpcity-neo/releases"
+      }
     }
   ]
 }

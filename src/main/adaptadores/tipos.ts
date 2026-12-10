@@ -14,6 +14,11 @@ export interface ContextoAdaptador {
   avisar(texto: string): void
   /** Componentes extras escolhidos (VODKA). */
   componentes?: string[]
+  /**
+   * Pasta da instalação de outro projeto de onde copiar saves e configurações na primeira
+   * instalação (Neo: a do LarpCity, veja `COPIA_DE`).
+   */
+  copiarDe?: string
 }
 
 export type ModoAtualizacao = 'por-cima' | 'pasta-nova'

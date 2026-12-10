@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { Projeto } from '@shared/catalog'
 import { downloadAtivo, type EstadoDownload } from '@shared/downloads'
-import { COMPONENTES_VODKA, type InfoInstalacao } from '@shared/instalacoes'
+import { COMPONENTES_VODKA, COPIA_DE, type InfoInstalacao } from '@shared/instalacoes'
 import type { InfoAsset, ListaVersoes, ResumoProjeto } from '@shared/releases'
 import { useDados, type EstadoResumo } from './dados'
 import { mensagemErro } from './erros'
@@ -49,7 +49,7 @@ export function SecaoVersoes({
   resumo: EstadoResumo | null
 }): React.JSX.Element {
   const { t, fmt } = useI18n()
-  const { consultarResumo } = useDados()
+  const { consultarResumo, instalacoes, projetos } = useDados()
   const [lista, setLista] = useState<ListaVersoes | null>(null)
   const [erroLista, setErroLista] = useState<string | null>(null)
   const [carregandoLista, setCarregandoLista] = useState(true)
@@ -59,6 +59,12 @@ export function SecaoVersoes({
   const [tag, setTag] = useState<string | null>(null)
   const [detalhes, setDetalhes] = useState<Record<string, ResumoProjeto | { erro: string }>>({})
   const [extras, setExtras] = useState<string[]>([])
+  // Neo: copiar saves e configurações do LarpCity instalado (marcado por padrão).
+  const origemCopia = COPIA_DE[p.adaptador]
+  const instOrigem = origemCopia ? instalacoes?.find((i) => i.projetoId === origemCopia) : undefined
+  const podeCopiar = !inst && !!instOrigem && !instOrigem.pastaAusente
+  const nomeOrigem = projetos?.find((x) => x.id === origemCopia)?.nome ?? origemCopia ?? ''
+  const [copiar, setCopiar] = useState(true)
   const [confirmando, setConfirmando] = useState(false)
   const [ocupado, setOcupado] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
@@ -274,6 +280,17 @@ export function SecaoVersoes({
             </fieldset>
           )}
 
+          {podeCopiar && (
+            <label className="copiar-de">
+              <input
+                type="checkbox"
+                checked={copiar}
+                onChange={(e) => setCopiar(e.target.checked)}
+              />
+              {t('versoes.copiarDe', { projeto: nomeOrigem })}
+            </label>
+          )}
+
           {ehInstalada ? (
             <p className="ok">{t('versoes.estaInstalada')}</p>
           ) : !confirmando ? (
@@ -288,7 +305,8 @@ export function SecaoVersoes({
                     agir(() =>
                       window.launcher.installProject(p.id, variante, {
                         tag: escolhida.tag,
-                        ...(extras.length && { componentes: extras })
+                        ...(extras.length && { componentes: extras }),
+                        ...(podeCopiar && copiar && origemCopia && { copiarDe: origemCopia })
                       })
                     )
                   } else setConfirmando(true)

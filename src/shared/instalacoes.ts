@@ -1,4 +1,5 @@
 // Instalações dos projetos (state.json), trocadas entre main e renderer.
+import type { Adaptador } from './catalog'
 
 export interface PastaAnterior {
   tag: string
@@ -34,7 +35,15 @@ export interface OpcoesInstalar {
   tag?: string
   /** VODKA: runtimes do get-runtimes.ps1 além de D3D12 e SDL3. */
   componentes?: string[]
+  /** Projeto instalado de onde copiar saves e configurações (só o de `COPIA_DE`). */
+  copiarDe?: string
 }
+
+/**
+ * De qual projeto cada adaptador sabe copiar saves e configurações na instalação
+ * (Neo: do LarpCity, pelo copy-from-larp do próprio Neo).
+ */
+export const COPIA_DE: Partial<Record<Adaptador, string>> = { neo: 'larpcity' }
 
 export interface OpcoesDesinstalar {
   /** Apaga também os saves (inclusive os backups); sem isso eles ficam no backup. */

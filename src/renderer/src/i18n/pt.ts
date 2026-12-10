@@ -21,6 +21,9 @@ export const pt = {
   'cartao.naoInstalado': 'não instalado',
   'cartao.semConsulta': 'não deu para consultar',
   'cartao.espelho': 'espelho',
+  'cartao.experimental': 'experimental',
+  'cartao.experimentalDica':
+    'Projeto experimental, para testers: espere bugs que as versões normais não têm.',
   'cartao.detalhes': 'Detalhes',
   'cartao.emAndamento': 'Em andamento…',
   'cartao.escolherVersao': 'Escolher versão',
@@ -104,6 +107,8 @@ export const pt = {
   'versoes.runtimes': 'Runtimes (D3D12 e SDL3 sempre vão)',
   'versoes.estaInstalada': 'Esta é a versão instalada.',
   'versoes.instalarVersao': 'Instalar {tag}',
+  'versoes.copiarDe':
+    'Copiar saves, controles e a pasta do jogo do {projeto} instalado (a pasta dele só é lida)',
   'versoes.trocarPara': 'Trocar para {tag}',
   'versoes.operacaoEmAndamento': 'Já há uma operação deste projeto em andamento.',
   'versoes.confirmaAvancar': 'Trocar de {de} para {para}?',

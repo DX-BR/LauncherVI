@@ -46,6 +46,11 @@ export function TelaProjeto({
             <h1>{p.nome}</h1>
             <div className="heroi-linha">
               {compat && <Estrelas compat={compat} comRotulo />}
+              {p.experimental && (
+                <span className="selo-experimental" title={t('cartao.experimentalDica')}>
+                  {t('cartao.experimental')}
+                </span>
+              )}
               <a className="repo" href={p.links.repo} target="_blank" rel="noreferrer">
                 {p.repo}
               </a>

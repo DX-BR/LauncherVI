@@ -28,7 +28,15 @@ const ASSETS_REAIS: Record<string, string[]> = {
   vodka: ['vodka-win64.zip', 'SHA256SUMS.txt'],
   clancy: ['Clancy-1.6.2.zip', 'Clancy-1.6.2.zip.sha256'],
   // O nome do zip não muda entre versões (a 1.0.7 ainda sai como bandaid-20261208.zip).
-  bandaid: ['bandaid-20261208.zip']
+  bandaid: ['bandaid-20261208.zip'],
+  // Coletados em 10/12/2026 (neo-t1 a neo-t5; a t1 só tem NVIDIA).
+  'larpcity-neo': [
+    'larpcity-neo-t1-windows-nvidia-FULL.zip',
+    'larpcity-neo-t5-windows-amd-FULL.zip',
+    'larpcity-neo-t5-windows-nvidia-FULL.zip',
+    'sha256-amd.txt',
+    'sha256.txt'
+  ]
 }
 
 // Qual asset cada variante deve escolher (pacote completo e, se houver, atualização).
@@ -57,7 +65,16 @@ const ESPERADO: Record<string, Record<string, { completo: string[]; atualizacao?
   dilih: { padrao: { completo: ['Larp-dilih-1.2.4.3.zip'] } },
   vodka: { padrao: { completo: ['vodka-win64.zip'] } },
   clancy: { padrao: { completo: ['Clancy-1.6.2.zip'] } },
-  bandaid: { padrao: { completo: ['bandaid-20261208.zip'] } }
+  bandaid: { padrao: { completo: ['bandaid-20261208.zip'] } },
+  'larpcity-neo': {
+    nvidia: {
+      completo: [
+        'larpcity-neo-t1-windows-nvidia-FULL.zip',
+        'larpcity-neo-t5-windows-nvidia-FULL.zip'
+      ]
+    },
+    amd: { completo: ['larpcity-neo-t5-windows-amd-FULL.zip'] }
+  }
 }
 
 const casam = (regex: string, nomes: string[]): string[] =>
@@ -66,14 +83,18 @@ const casam = (regex: string, nomes: string[]): string[] =>
 describe('catálogo embutido', () => {
   const catalogo = carregarCatalogo()
 
-  it('é válido e tem os 6 projetos', () => {
+  it('é válido e tem os 7 projetos', () => {
     expect(catalogo.projetos.map((p) => p.id)).toEqual([
       'larpcity',
       'delusion',
       'dilih',
       'vodka',
       'clancy',
-      'bandaid'
+      'bandaid',
+      'larpcity-neo'
+    ])
+    expect(catalogo.projetos.filter((p) => p.experimental).map((p) => p.id)).toEqual([
+      'larpcity-neo'
     ])
   })
 

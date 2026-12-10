@@ -470,6 +470,8 @@ function lerOpcoesInstalar(opcoes: unknown): OpcoesInstalar {
   if ('componentes' in opcoes && Array.isArray(opcoes.componentes)) {
     r.componentes = opcoes.componentes.filter((c): c is string => typeof c === 'string')
   }
+  if ('copiarDe' in opcoes && typeof opcoes.copiarDe === 'string' && opcoes.copiarDe)
+    r.copiarDe = opcoes.copiarDe
   return r
 }
 

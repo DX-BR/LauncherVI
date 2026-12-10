@@ -21,6 +21,9 @@ export const en: Record<Chave, string> = {
   'cartao.naoInstalado': 'not installed',
   'cartao.semConsulta': 'could not check',
   'cartao.espelho': 'mirror',
+  'cartao.experimental': 'experimental',
+  'cartao.experimentalDica':
+    'Experimental project, for testers: expect bugs the regular builds do not have.',
   'cartao.detalhes': 'Details',
   'cartao.emAndamento': 'In progress…',
   'cartao.escolherVersao': 'Choose version',
@@ -105,6 +108,8 @@ export const en: Record<Chave, string> = {
   'versoes.runtimes': 'Runtimes (D3D12 and SDL3 always included)',
   'versoes.estaInstalada': 'This is the installed version.',
   'versoes.instalarVersao': 'Install {tag}',
+  'versoes.copiarDe':
+    'Copy saves, controls and the game folder from the installed {projeto} (its folder is only read)',
   'versoes.trocarPara': 'Switch to {tag}',
   'versoes.operacaoEmAndamento': 'This project already has an operation in progress.',
   'versoes.confirmaAvancar': 'Switch from {de} to {para}?',

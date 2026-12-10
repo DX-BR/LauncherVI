@@ -36,10 +36,10 @@ export async function resumirProjeto(
     const daApi = hashDaApi(asset)
     if (daApi) return { sha256: daApi, fonteHash: 'api' }
 
-    // Sem digest: tenta o arquivo de hashes da mesma release, sempre baixado do GitHub.
+    // Sem digest: tenta os arquivos de hashes da mesma release (o Neo tem um por GPU), sempre
+    // baixados do GitHub.
     const re = projeto.checksum ? new RegExp(projeto.checksum.arquivo) : null
-    const arquivo = re ? release.assets.find((a) => re.test(a.nome)) : undefined
-    if (arquivo) {
+    for (const arquivo of re ? release.assets.filter((a) => re.test(a.nome)) : []) {
       try {
         const sha = hashParaAsset(
           await cliente.hashesDoArquivo(projeto.repo, urlGitHub(release, arquivo)),
@@ -47,7 +47,7 @@ export async function resumirProjeto(
         )
         if (sha) return { sha256: sha, fonteHash: 'arquivo' }
       } catch {
-        // sem hash; a etapa de download decide o que fazer
+        // sem hash nesse arquivo; tenta o próximo (sem nenhum, a etapa de download decide)
       }
     }
     return { sha256: null, fonteHash: null }

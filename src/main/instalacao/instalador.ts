@@ -10,6 +10,7 @@ import type {
   OpcoesInstalar,
   ResultadoDesinstalar
 } from '@shared/instalacoes'
+import { COPIA_DE } from '@shared/instalacoes'
 import type { ResumoProjeto } from '@shared/releases'
 import type { Adapter, ContextoAdaptador, PlanoAtualizacao, VersaoNova } from '../adaptadores/tipos'
 import type { ContextoFinalizar, GerenciadorDownloads } from '../download/gerenciador'
@@ -91,6 +92,9 @@ export class Instalador {
         )
       }
       const componentes = opcoes.componentes?.length ? [...opcoes.componentes] : undefined
+      const copiarDe = opcoes.copiarDe
+        ? await this.origemDaCopia(projeto, opcoes.copiarDe)
+        : undefined
 
       return this.op.downloads.iniciar({
         projetoId: projeto.id,
@@ -104,7 +108,10 @@ export class Instalador {
         finalizar: async (extraida, f) => {
           await rename(extraida, destino)
           try {
-            const ctx = await this.contexto(projeto, f, componentes)
+            const ctx = {
+              ...(await this.contexto(projeto, f, componentes)),
+              ...(copiarDe && { copiarDe })
+            }
             const restaurado = await restaurarUltimo(this.pastaBackups(projeto.id), destino)
             if (restaurado) {
               f.avisar(
@@ -557,6 +564,20 @@ export class Instalador {
         )
       }
     }
+  }
+
+  /** Pasta da instalação de onde o projeto copia saves e configurações (Neo ← LarpCity). */
+  private async origemDaCopia(projeto: Projeto, origemId: string): Promise<string> {
+    if (COPIA_DE[projeto.adaptador] !== origemId) {
+      throw new ErroInstalacao(`${projeto.nome} não sabe copiar saves de ${origemId}.`)
+    }
+    const origem = await this.op.estado.obter(origemId)
+    if (!origem || !(await existe(origem.pasta))) {
+      throw new ErroInstalacao(
+        `Não há instalação de ${origemId} para copiar os saves. Desmarque a cópia ou instale-o antes.`
+      )
+    }
+    return origem.pasta
   }
 
   private async contexto(

@@ -369,6 +369,7 @@ input[type='text'] {
 .marcar,
 .confirmacao label,
 .componentes label,
+.copiar-de,
 .barra-versoes label {
   display: flex;
   align-items: center;
@@ -483,6 +484,7 @@ input[type='text'] {
 .selo-teste,
 .selo-ok,
 .selo-instalada,
+.selo-experimental,
 .selo-compat {
   padding: 1px 7px;
   font-size: 11px;
@@ -1429,6 +1431,17 @@ button.capa-botao:active:not(:disabled) {
 
 .selo-teste {
   font-weight: 700;
+}
+
+.selo-experimental {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  cursor: help;
+  color: var(--alerta);
+  background: rgba(255, 204, 77, 0.12);
+  border: 1px solid rgba(255, 204, 77, 0.4);
 }
 
 /* destaque: capa grande à esquerda, informações à direita */

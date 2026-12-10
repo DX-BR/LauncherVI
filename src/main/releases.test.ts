@@ -117,6 +117,27 @@ describe('resumirProjeto', () => {
     expect(r.variantes[0]?.asset?.urlReserva).toBeUndefined()
   })
 
+  it('Neo sem digest: procura o hash em cada arquivo de hashes da release', async () => {
+    const rel = release('neo-t5', '2026-12-09T21:10:18Z', false, [])
+    rel.assets = [
+      asset('larpcity-neo-t5-windows-amd-FULL.zip', null),
+      asset('larpcity-neo-t5-windows-nvidia-FULL.zip', null),
+      asset('sha256-amd.txt', null),
+      asset('sha256.txt', null)
+    ]
+    const cliente = clienteFalso([rel])
+    cliente.hashesDoArquivo.mockImplementation(async (_repo: string, url: string) =>
+      url.endsWith('sha256-amd.txt')
+        ? new Map([['larpcity-neo-t5-windows-amd-FULL.zip', 'a'.repeat(64)]])
+        : new Map([['larpcity-neo-t5-windows-nvidia-FULL.zip', 'b'.repeat(64)]])
+    )
+    const r = await resumirProjeto(cliente, projeto('larpcity-neo'), false)
+    expect(r.variantes.map((v) => [v.varianteId, v.asset?.sha256])).toEqual([
+      ['nvidia', 'b'.repeat(64)],
+      ['amd', 'a'.repeat(64)]
+    ])
+  })
+
   it('sem digest e sem arquivo de hashes, deixa o hash vazio', async () => {
     const semDigest = release('v1.2.4.3', '2026-12-09T05:46:49Z', false, [])
     semDigest.assets = [asset('Larp-dilih-1.2.4.3.zip', null)]

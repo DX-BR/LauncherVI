@@ -3,7 +3,15 @@
 import { z } from 'zod'
 
 export const FABRICANTES_GPU = ['nvidia', 'amd', 'intel'] as const
-export const ADAPTADORES = ['larpcity', 'delusion', 'dilih', 'vodka', 'clancy', 'bandaid'] as const
+export const ADAPTADORES = [
+  'larpcity',
+  'delusion',
+  'dilih',
+  'vodka',
+  'clancy',
+  'bandaid',
+  'neo'
+] as const
 
 const fabricante = z.enum(FABRICANTES_GPU)
 const slug = z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'use só minúsculas, números e hífen')
@@ -62,6 +70,8 @@ export const projetoSchema = z
     descricao: textoCurto,
     repo: z.string().regex(/^[\w.-]+\/[\w.-]+$/, 'formato esperado: dono/repositorio'),
     licenca: textoCurto,
+    /** Projeto experimental, para testers (a tela mostra um selo). */
+    experimental: z.boolean().optional(),
     adaptador: z.enum(ADAPTADORES),
     requisitos: requisitosSchema,
     variantes: z.array(varianteSchema).min(1),

@@ -1,5 +1,7 @@
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { Instalacao } from '@shared/instalacoes'
 import type { InfoAsset } from '@shared/releases'
 import { definirChaveIni, serieDaVersao } from './comum'
@@ -60,6 +62,7 @@ describe('outros adaptadores', () => {
     expect(modo('vodka')).toBe('por-cima')
     expect(modo('clancy')).toBe('por-cima')
     expect(modo('dilih')).toBe('pasta-nova')
+    expect(modo('neo')).toBe('pasta-nova')
   })
   it('VODKA usa as pastas de saves do vodka-launcher (%APPDATA%\\app.skuza.vodka)', () => {
     const c = adaptadorDe('vodka').launch(join('apps', 'vodka'), {
@@ -119,8 +122,8 @@ describe('jogar', () => {
     pastaJogo: join('D:', 'Jogo')
   })
 
-  it('LarpCity e Delusion rodam o bin\\launch.ps1 (com -SeriesS no Series S)', () => {
-    for (const id of ['larpcity', 'delusion'] as const) {
+  it('LarpCity, Delusion e Neo rodam o bin\\launch.ps1 (com -SeriesS no Series S)', () => {
+    for (const id of ['larpcity', 'delusion', 'neo'] as const) {
       const s = adaptadorDe(id).launch(pasta, op('series-s'))
       expect(s).toMatchObject({
         arquivo: join(pasta, 'bin', 'launch.ps1'),
@@ -164,21 +167,64 @@ describe('jogar', () => {
     expect(cfg?.arquivo).toBe('configure.cmd')
     expect(cfg?.args('D:\\Jogo')).toEqual(['-GameDir', 'D:\\Jogo'])
     expect(cfg?.args(null)).toEqual([])
-    for (const id of ['larpcity', 'dilih', 'vodka', 'clancy', 'bandaid'] as const)
+    for (const id of ['larpcity', 'dilih', 'vodka', 'clancy', 'bandaid', 'neo'] as const)
       expect(adaptadorDe(id).configuracao).toBeUndefined()
   })
 
   it('nv-profile --mb só onde o programa aceita; zip-logs fora do VODKA', () => {
     const nv = (id: Parameters<typeof adaptadorDe>[0]) => adaptadorDe(id).ferramenta?.nvProfile
-    expect(['larpcity', 'delusion', 'clancy'].map((i) => nv(i as 'larpcity'))).toEqual([
+    expect(['larpcity', 'delusion', 'clancy', 'neo'].map((i) => nv(i as 'larpcity'))).toEqual([
+      true,
       true,
       true,
       true
     ])
+    expect(adaptadorDe('neo').ferramenta).toEqual({
+      exe: join('bin', 'larp.exe'),
+      nvProfile: true,
+      zipLogs: true
+    })
+    expect(adaptadorDe('neo').subpastaZip).toBe('LarpNeo')
     expect(nv('dilih')).toBe(false)
     expect(nv('vodka')).toBeUndefined()
     expect(adaptadorDe('dilih').ferramenta?.zipLogs).toBe(true)
     expect(adaptadorDe('vodka').ferramenta).toBeUndefined()
+  })
+})
+
+describe('Neo: copy-from-larp', () => {
+  const rodar = async (codigo: number, final: string) => {
+    const avisos: string[] = []
+    const pasta = await mkdtemp(join(tmpdir(), 'lvi-neo-'))
+    await mkdir(join(pasta, 'bin'))
+    await writeFile(join(pasta, 'bin', 'copy-from-larp.ps1'), '#')
+    const executar = vi.fn(async () => ({ codigo, log: 'log', final }))
+    await adaptadorDe('neo').install(
+      {
+        projeto: {} as never,
+        pastaJogo: null,
+        executar,
+        etapa: () => undefined,
+        avisar: (t) => avisos.push(t),
+        copiarDe: 'C:\\Larp'
+      },
+      pasta
+    )
+    await rm(pasta, { recursive: true, force: true })
+    expect(executar).toHaveBeenCalledWith(
+      join(pasta, 'bin', 'copy-from-larp.ps1'),
+      ['-From', 'C:\\Larp', '-Yes'],
+      expect.objectContaining({ cwd: pasta })
+    )
+    return avisos
+  }
+
+  it('saída 1 do robocopy com o fim do script é sucesso', async () => {
+    expect(await rodar(1, 'Done.\nYour regular Larp folder is as it was.')).toEqual([])
+    expect(await rodar(0, '')).toEqual([])
+  })
+  it('erro do script vira aviso', async () => {
+    expect(await rodar(1, 'no bin\\larp.exe in it')).toHaveLength(1)
   })
 })
 

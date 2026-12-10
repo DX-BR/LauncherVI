@@ -110,10 +110,11 @@ async function montar(
     executados.push({ arquivo, args })
     return { codigo: 0, log: 'log', final: '' }
   }
+  const estado = new ArmazemEstado(join(raiz, 'state.json'))
   const instalador = new Instalador({
     pastaLocal: raiz,
     ...(pastaInstalacao && { pastaInstalacao: async () => pastaInstalacao }),
-    estado: new ArmazemEstado(join(raiz, 'state.json')),
+    estado,
     downloads,
     adaptador: (x) => adaptadorDe(x.adaptador),
     resumir,
@@ -132,6 +133,7 @@ async function montar(
   }
   return {
     instalador,
+    estado,
     executados,
     esperar,
     publicarNova: (tag: string) => (atual = tag)
@@ -349,6 +351,72 @@ describe('Instalador', () => {
     await expect(m.instalador.instalar(p, 'padrao')).rejects.toThrow(
       /Endereço de download inesperado/
     )
+  })
+
+  it('Neo: copia do LarpCity instalado pelo copy-from-larp e atualiza sempre em pasta nova', async () => {
+    const p = projeto('larpcity-neo')
+    const zipNeo = (tag: string, opcoes: string): EntradaZip[] => [
+      { nome: 'README-NEO.txt', dados: 'fora da pasta' },
+      { nome: 'LarpNeo/bin/larp.exe', dados: tag },
+      { nome: 'LarpNeo/bin/copy-from-larp.ps1', dados: '#' },
+      { nome: 'LarpNeo/bin/package.txt', dados: tag },
+      { nome: 'LarpNeo/options.ini', dados: opcoes }
+    ]
+    const m = await montar(p, [
+      { tag: 'neo-t4', zip: zipNeo('neo-t4', 'frame_rate = 60\nvelha = 1\n') },
+      { tag: 'neo-t5', zip: zipNeo('neo-t5', 'frame_rate = 60\ngraphics_mode = default\n') }
+    ])
+
+    // Sem o LarpCity instalado, a cópia é recusada antes de baixar.
+    await expect(m.instalador.instalar(p, 'nvidia', { copiarDe: 'larpcity' })).rejects.toThrow(
+      /Não há instalação de larpcity/
+    )
+    await expect(m.instalador.instalar(p, 'nvidia', { copiarDe: 'clancy' })).rejects.toThrow(
+      /não sabe copiar/
+    )
+
+    const larp = join(raiz, 'apps', 'larpcity', 'v1.3.0-nvidia')
+    await mkdir(join(larp, 'bin'), { recursive: true })
+    await writeFile(join(larp, 'bin', 'larp.exe'), '')
+    await m.estado.salvar({
+      projetoId: 'larpcity',
+      varianteId: 'nvidia',
+      tag: 'v1.3.0',
+      pasta: larp,
+      instaladoEm: '2026-12-09T00:00:00.000Z'
+    })
+
+    await m.instalador.instalar(p, 'nvidia', { copiarDe: 'larpcity' })
+    const t4 = (await m.esperar()).pasta!
+    expect(t4).toBe(join(raiz, 'apps', 'larpcity-neo', 'neo-t4-nvidia'))
+    expect(await ler(t4, 'bin', 'larp.exe')).toBe('neo-t4')
+    expect(await existe(join(t4, 'README-NEO.txt'))).toBe(false)
+    expect(m.executados).toEqual([
+      {
+        arquivo: join(t4, 'bin', 'copy-from-larp.ps1'),
+        args: ['-From', larp, '-Yes']
+      }
+    ])
+    expect((await ler(t4, 'game-dir.txt')).trim()).toBe('D:\\Jogo')
+
+    // Saves, cache e options.ini do usuário vão para a pasta da versão nova.
+    await mkdir(join(t4, 'data', '7952987A'), { recursive: true })
+    await writeFile(join(t4, 'data', '7952987A', 'save'), 'save')
+    await mkdir(join(t4, 'cache', 'shaders'), { recursive: true })
+    await writeFile(join(t4, 'cache', 'shaders', 'x'), 'shader')
+    await writeFile(join(t4, 'options.ini'), 'frame_rate = 40\nvelha = 2\n')
+
+    m.publicarNova('neo-t5')
+    await m.instalador.atualizar(p)
+    const t5 = (await m.esperar()).pasta!
+    expect(t5).toBe(join(raiz, 'apps', 'larpcity-neo', 'neo-t5-nvidia'))
+    expect(await ler(t5, 'bin', 'larp.exe')).toBe('neo-t5')
+    expect(await ler(t5, 'data', '7952987A', 'save')).toBe('save')
+    expect(await ler(t5, 'cache', 'shaders', 'x')).toBe('shader')
+    expect(await existe(join(t4, 'cache'))).toBe(false) // movido
+    expect(await ler(t5, 'options.ini')).toBe('frame_rate = 40\ngraphics_mode = default\n')
+    expect(await ler(t4, 'bin', 'larp.exe')).toBe('neo-t4') // a anterior fica como volta
+    expect(m.executados).toHaveLength(1) // o copy-from-larp só roda na primeira instalação
   })
 
   it('Delusion roda o LarpGpuFixer e grava a pasta do jogo no options.ini', async () => {
