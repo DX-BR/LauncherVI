@@ -59,7 +59,7 @@ e o auto-update funcionando sem token.
 
 **Falta:** nada. Notas: `SECURITY.md` (PT com resumo em EN) manda para o formulário privado `security/advisories/new`, que só funciona depois de ligar o private vulnerability reporting na etapa 5. `CONTRIBUTING.md` cobre ambiente, o que o CI confere (com a dica do CRLF), regras de PR (teste junto, textos em `pt.ts` e `en.ts`, renderer só pela API) e o critério para entrar no catálogo. Modelos: `bug.yml` (versão do launcher, projeto, versão/variante, o que aconteceu, PC de Configurações → Seu PC e log de `%LOCALAPPDATA%\LauncherVI\logs\`, com aviso de que o caminho mostra o nome de usuário do Windows), `sugestao.yml` (rótulo `enhancement`, que já existe por padrão) e `config.yml` sem issue em branco e com links para segurança e para as issues dos 7 projetos (todos com issues abertas, conferido pela API).
 
-### Etapa 5 — Abrir o repositório e configurar o GitHub
+### Etapa 5 — Abrir o repositório e configurar o GitHub — ✅ feita em 10/12/2026
 
 - Usuário: Settings → General → Change visibility → Public.
 - Descrição e tópicos (`gh repo edit`): ex. "Launcher para Windows que instala, atualiza e inicia os projetos baseados no larp" e tópicos `launcher`, `electron`, `windows`, `larp`.
@@ -68,7 +68,7 @@ e o auto-update funcionando sem token.
 - Actions: exigir aprovação para workflows de PRs de forks.
 - Conferir que o GitHub reconhece a licença GPL-3.0.
 
-**Falta:** tudo.
+**Falta:** nada. Notas: o usuário autorizou e a visibilidade foi trocada pelo `gh repo edit --visibility public` (depois do push dos commits das etapas 3 e 4 e do logo). Descrição em PT/EN, tópicos `launcher`, `electron`, `windows`, `larp`, `game-launcher`, `typescript`, `react` e apagar branch depois do merge. Pela API: secret scanning e push protection, alertas do Dependabot, private vulnerability reporting (o link do `SECURITY.md` funciona), aprovação de workflows para todos os colaboradores de fora e proteção da `main` (checks `testes` e `maquina-limpa` obrigatórios, sem force push nem apagar, `enforce_admins` desligado para o dono continuar enviando direto). O GitHub reconhece a licença como GPL-3.0; o logo e o `latest.yml` da última release abrem sem login. Perfil da comunidade em 71%: faltam código de conduta e modelo de PR (opcionais, fora do plano); o perfil não conta os formulários `.yml` como modelo de issue. Logo horizontal (`docs/logo-horizontal.png`) gerado com o Codex CLI e posto no topo do README, fora do plano original.
 
 ### Etapa 6 — Versão 0.1.0 e teste do auto-update sem token
 
