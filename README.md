@@ -10,6 +10,19 @@ Launcher para Windows que instala, atualiza e inicia os projetos baseados no `la
 > already have. It does not ship any game files. Download the installer from
 > [Releases](https://github.com/DX-BR/LauncherVI/releases/latest); the app is available in Portuguese and English.
 
+## Telas / Screenshots
+
+<p align="center">
+  <img src="docs/prints/inicio.png" alt="Tela inicial com o projeto em destaque e os cards dos projetos" width="900">
+</p>
+
+<p align="center">
+  <img src="docs/prints/projeto.png" alt="Página do LarpCity com a variante recomendada para a placa e as versões" width="445">
+  <img src="docs/prints/lista.png" alt="Projetos no visual em lista, com a versão mais nova de cada um" width="445">
+</p>
+
+<p align="center"><sub>Tela inicial · Página do projeto com a variante certa para a sua placa · Visual em lista</sub></p>
+
 ## Aviso / Disclaimer
 
 O LauncherVI é um projeto de fãs, sem fins lucrativos e **sem nenhum vínculo com a Rockstar Games nem com a
