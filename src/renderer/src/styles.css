@@ -1968,3 +1968,13 @@ button.opcao-visual.marcado {
   font-weight: 700;
   letter-spacing: 0.3px;
 }
+
+/* auto-update do launcher (etapa 9) */
+.faixa-atualizacao {
+  margin-bottom: 16px;
+  border-left-color: var(--ok, #3ddc97);
+}
+.faixa-atualizacao .erro {
+  flex-basis: 100%;
+  margin: 0;
+}

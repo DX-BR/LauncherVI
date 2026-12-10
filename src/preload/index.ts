@@ -1,5 +1,6 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import { IpcChannels, type LauncherApi } from '@shared/api'
+import type { EstadoAtualizacao } from '@shared/atualizacao'
 import type { EstadoDownload } from '@shared/downloads'
 import type { SessaoJogo } from '@shared/jogo'
 
@@ -62,7 +63,16 @@ const api: LauncherApi = {
   setGithubToken: (token) => ipcRenderer.invoke(IpcChannels.setGithubToken, token),
   getBackground: () => ipcRenderer.invoke(IpcChannels.getBackground),
   chooseBackground: () => ipcRenderer.invoke(IpcChannels.chooseBackground),
-  clearBackground: () => ipcRenderer.invoke(IpcChannels.clearBackground)
+  clearBackground: () => ipcRenderer.invoke(IpcChannels.clearBackground),
+  getLauncherUpdate: () => ipcRenderer.invoke(IpcChannels.getLauncherUpdate),
+  checkLauncherUpdate: () => ipcRenderer.invoke(IpcChannels.checkLauncherUpdate),
+  installLauncherUpdate: () => ipcRenderer.invoke(IpcChannels.installLauncherUpdate),
+  onLauncherUpdate: (callback) => {
+    const ouvinte = (_e: Electron.IpcRendererEvent, estado: EstadoAtualizacao): void =>
+      callback(estado)
+    ipcRenderer.on(IpcChannels.launcherUpdate, ouvinte)
+    return () => ipcRenderer.removeListener(IpcChannels.launcherUpdate, ouvinte)
+  }
 }
 
 contextBridge.exposeInMainWorld('launcher', api)

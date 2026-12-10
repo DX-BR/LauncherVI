@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { downloadAtivo } from '@shared/downloads'
+import { FaixaAtualizacao } from './AtualizacaoLauncher'
 import { CartaoProjeto } from './CartaoProjeto'
 import { DadosProvider, useDados } from './dados'
 import { I18nProvider, idiomaDoSistema, useI18n } from './i18n'
@@ -126,6 +127,7 @@ function Conteudo(): React.JSX.Element {
         {aba('config', <IconeConfig />, t('nav.configuracoes'))}
       </nav>
       <main className="conteudo" ref={conteudo}>
+        <FaixaAtualizacao />
         {erro && <p className="erro">{erro}</p>}
         {tela.tipo === 'inicio' && <TelaInicio abrir={abrir} irConfiguracoes={irConfiguracoes} />}
         {tela.tipo === 'projeto' && projeto && (

@@ -5,6 +5,7 @@ import { useDados } from './dados'
 import { mensagemErro } from './erros'
 import { SeletorVisual } from './visual/SeletorVisual'
 import { useI18n } from './i18n'
+import { SecaoAtualizacao } from './AtualizacaoLauncher'
 import { PainelPastaJogo } from './PainelPastaJogo'
 import { PainelPc } from './PainelPc'
 
@@ -287,6 +288,7 @@ export function TelaConfiguracoes(): React.JSX.Element {
         </div>
         <div className="coluna">
           {config && <TokenGithub config={config} definir={definirConfig} />}
+          <SecaoAtualizacao />
           <PainelPc hw={hw} />
           {info && (
             <section className="cartao secao">

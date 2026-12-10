@@ -241,7 +241,22 @@ export const en: Record<Chave, string> = {
   'visual.listaNota': 'One below the other, cover on the side.',
   'config.sobre': 'About',
   'config.aviso':
-    'LauncherVI does not distribute game files: it downloads the projects from each author’s GitHub releases (all GPL-3.0).'
+    'LauncherVI does not distribute game files: it downloads the projects from each author’s GitHub releases (all GPL-3.0).',
+  'atual.titulo': 'LauncherVI updates',
+  'atual.versao': 'Installed version: {versao}',
+  'atual.desativado': 'Only a LauncherVI installed by the setup updates itself.',
+  'atual.ocioso': 'Has not checked for updates in this session yet.',
+  'atual.verificando': 'Checking for a new version…',
+  'atual.atualizado': 'You are on the latest version.',
+  'atual.baixando': 'Downloading version {versao}… {progresso}%',
+  'atual.pronta':
+    'Version {versao} has been downloaded. It is installed on restart or when you close the launcher.',
+  'atual.verificadoEm': 'Last check: {quando}',
+  'atual.verificar': 'Check now',
+  'atual.reiniciar': 'Restart and update',
+  'atual.faixa': 'LauncherVI {versao} is ready to install.',
+  'atual.explicacao':
+    'The launcher checks for new versions on startup and every 6 hours, downloads them in the background and installs on restart. Installed projects, saves and settings stay where they are.'
 }
 
 export const TEXTOS_COMPAT_EN: TextosCompat = {

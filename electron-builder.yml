@@ -28,3 +28,11 @@ nsis:
   # Os dados do launcher (configurações) ficam em %APPDATA%\LauncherVI.
   # Jogos instalados e saves (etapa 6) não serão apagados pelo desinstalador.
   deleteAppDataOnUninstall: false
+
+# Auto-update (etapa 9): o workflow .github/workflows/release.yml publica aqui a cada tag v*,
+# e o electron-updater do app lê o latest.yml desta release.
+publish:
+  provider: github
+  owner: DX-BR
+  repo: LauncherVI
+  releaseType: release

@@ -1,5 +1,6 @@
 // Contrato entre o processo main e o renderer.
 // O renderer só acessa o sistema por esta API, exposta pelo preload em `window.launcher`.
+import type { EstadoAtualizacao } from './atualizacao'
 import type { Projeto } from './catalog'
 import type { Configuracoes, Idioma, ResultadoToken, VisualProjetos } from './configuracoes'
 import type { EstadoDownload } from './downloads'
@@ -118,6 +119,13 @@ export interface LauncherApi {
   chooseBackground(): Promise<{ cancelado: boolean; configuracoes: Configuracoes }>
   /** Volta ao fundo padrão. */
   clearBackground(): Promise<Configuracoes>
+  /** Estado do auto-update do próprio launcher. */
+  getLauncherUpdate(): Promise<EstadoAtualizacao>
+  /** Procura uma versão nova do launcher agora (baixa sozinha se houver). */
+  checkLauncherUpdate(): Promise<EstadoAtualizacao>
+  /** Fecha, instala a versão baixada e abre o launcher de novo. */
+  installLauncherUpdate(): Promise<void>
+  onLauncherUpdate(callback: (estado: EstadoAtualizacao) => void): () => void
 }
 
 /** Nomes dos canais IPC, para main e preload usarem os mesmos valores. */
@@ -164,5 +172,9 @@ export const IpcChannels = {
   setGithubToken: 'settings:github-token',
   getBackground: 'settings:background-get',
   chooseBackground: 'settings:background-choose',
-  clearBackground: 'settings:background-clear'
+  clearBackground: 'settings:background-clear',
+  getLauncherUpdate: 'launcher-update:get',
+  checkLauncherUpdate: 'launcher-update:check',
+  installLauncherUpdate: 'launcher-update:install',
+  launcherUpdate: 'launcher-update:status'
 } as const

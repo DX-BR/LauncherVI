@@ -38,7 +38,27 @@ npm run dist:dir   # só a pasta dist/win-unpacked, sem instalador (mais rápido
 ```
 
 O instalador é NSIS, instala por usuário (sem pedir administrador) e deixa escolher a pasta.
-Ainda não é assinado, então o Windows SmartScreen mostra um aviso ao executar.
+
+## Publicar uma versão
+
+1. Suba a versão em `package.json` (ex.: `npm version 0.1.2 --no-git-tag-version`) e faça o commit.
+2. Crie e envie a tag com o mesmo número: `git tag v0.1.2 && git push origin main v0.1.2`.
+3. O workflow `.github/workflows/release.yml` roda no `windows-latest`: confere que a tag bate com o `package.json`,
+   roda typecheck, testes e build, gera o instalador e o publica na release da tag, com o `latest.yml` e o `.blockmap`.
+
+O LauncherVI instalado procura versões novas ao abrir e a cada 6 horas (Configurações → Atualizações do LauncherVI),
+baixa em segundo plano e instala ao reiniciar ou ao fechar o launcher. Só versões estáveis (releases sem "pre-release").
+Enquanto o repositório for privado, o auto-update só funciona com um token do GitHub que tenha acesso a ele
+(salvo nas Configurações ou na variável `LAUNCHERVI_GITHUB_TOKEN`); sem token, a tela mostra o motivo.
+O log fica em `%LOCALAPPDATA%\LauncherVI\logs\atualizacao.log`.
+
+### Instalador sem assinatura
+
+O instalador ainda não é assinado (decisão de 10/12/2026: sem certificado por enquanto). Por isso o Windows SmartScreen
+mostra "O Windows protegeu o computador" na primeira vez que alguém abre o `LauncherVI-Setup-<versão>.exe`.
+Para instalar: **Mais informações → Executar assim mesmo**. As atualizações automáticas não passam pelo SmartScreen.
+Para assinar no futuro, as opções são o Azure Trusted Signing (cerca de US$ 10/mês) ou um certificado OV/EV;
+o ponto de entrada é o passo "Gerar e publicar o instalador" do workflow.
 
 ## Estrutura
 

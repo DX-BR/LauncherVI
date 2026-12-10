@@ -240,7 +240,22 @@ export const pt = {
   'visual.listaNota': 'Um embaixo do outro, com a capa ao lado.',
   'config.sobre': 'Sobre',
   'config.aviso':
-    'O LauncherVI não distribui arquivos do jogo: ele baixa os projetos das releases do GitHub de cada autor (todos GPL-3.0).'
+    'O LauncherVI não distribui arquivos do jogo: ele baixa os projetos das releases do GitHub de cada autor (todos GPL-3.0).',
+  'atual.titulo': 'Atualizações do LauncherVI',
+  'atual.versao': 'Versão instalada: {versao}',
+  'atual.desativado': 'Só o LauncherVI instalado pelo instalador se atualiza sozinho.',
+  'atual.ocioso': 'Ainda não procurou atualizações nesta sessão.',
+  'atual.verificando': 'Procurando versão nova…',
+  'atual.atualizado': 'Você está na versão mais nova.',
+  'atual.baixando': 'Baixando a versão {versao}… {progresso}%',
+  'atual.pronta':
+    'A versão {versao} foi baixada. Ela é instalada ao reiniciar ou quando você fechar o launcher.',
+  'atual.verificadoEm': 'Última verificação: {quando}',
+  'atual.verificar': 'Procurar agora',
+  'atual.reiniciar': 'Reiniciar e atualizar',
+  'atual.faixa': 'O LauncherVI {versao} está pronto para instalar.',
+  'atual.explicacao':
+    'O launcher procura versões novas ao abrir e a cada 6 horas, baixa em segundo plano e instala ao reiniciar. Os projetos instalados, os saves e as configurações continuam onde estão.'
 } as const
 
 export type Chave = keyof typeof pt

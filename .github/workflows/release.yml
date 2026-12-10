@@ -1,0 +1,47 @@
+# Etapa 9: a cada tag v* (ex.: v0.1.2), gera o instalador no Windows e o publica na release da tag,
+# junto com o latest.yml e o .blockmap que o auto-update do launcher lê.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  instalador:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Conferir a versão da tag
+        shell: bash
+        run: |
+          versao=$(node -p "require('./package.json').version")
+          if [ "${GITHUB_REF_NAME}" != "v${versao}" ]; then
+            echo "::error::A tag ${GITHUB_REF_NAME} não bate com a versão ${versao} do package.json."
+            exit 1
+          fi
+
+      - run: npm ci
+
+      # typecheck + testes + build (o "build" do package.json já roda os três)
+      - run: npm run build
+
+      # Sem certificado de assinatura por enquanto: o SmartScreen avisa na primeira execução
+      # (ver "Instalador sem assinatura" no README). Para assinar depois, configurar aqui
+      # (ex.: Azure Trusted Signing pelo azureSignOptions do electron-builder).
+      - name: Gerar e publicar o instalador
+        run: npx electron-builder --win --x64 --publish always
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

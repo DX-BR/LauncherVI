@@ -1,6 +1,8 @@
+import { appendFileSync, existsSync, mkdirSync, rmSync, statSync } from 'node:fs'
 import { copyFile, readFile, rm, stat } from 'node:fs/promises'
 import { dirname, extname, isAbsolute, join } from 'node:path'
 import { app, BrowserWindow, dialog, ipcMain, net, safeStorage, shell } from 'electron'
+import { autoUpdater, type Logger } from 'electron-updater'
 import { IpcChannels, type AppInfo } from '@shared/api'
 import type { Projeto } from '@shared/catalog'
 import {
@@ -13,6 +15,8 @@ import type { EscolhaPastaJogo, InfoHardware } from '@shared/hardware'
 import { carregarCatalogo } from './catalog'
 import type { OpcoesInstalar } from '@shared/instalacoes'
 import { adaptadorDe } from './adaptadores'
+import { Atualizador } from './atualizador'
+import { downloadAtivo } from '@shared/downloads'
 import { GerenciadorDownloads } from './download/gerenciador'
 import { ClienteGitHub } from './github/cliente'
 import { detectarHardware } from './hardware/detectar'
@@ -162,6 +166,32 @@ async function registerIpc(): Promise<void> {
       }
     }
   })
+  // ---- auto-update do próprio launcher ----
+  const atualizador = new Atualizador({
+    updater: autoUpdater,
+    versaoAtual: app.getVersion(),
+    // Só no app instalado pelo NSIS (com o desinstalador ao lado); no dev e na pasta win-unpacked, não.
+    ativo:
+      app.isPackaged &&
+      existsSync(join(process.resourcesPath, 'app-update.yml')) &&
+      existsSync(join(dirname(process.execPath), 'Uninstall LauncherVI.exe')),
+    ...(tokenInicial && { token: tokenInicial }),
+    notificar: (estado) => {
+      for (const w of BrowserWindow.getAllWindows()) {
+        w.webContents.send(IpcChannels.launcherUpdate, estado)
+      }
+    },
+    impedimento: () =>
+      downloads.listar().some((d) => downloadAtivo(d.fase))
+        ? 'Há downloads ou instalações em andamento. Espere terminarem para reiniciar o launcher.'
+        : null
+  })
+  autoUpdater.logger = criarLogAtualizacao(join(pastaLocal(), 'logs', 'atualizacao.log'))
+  atualizador.iniciar()
+  ipcMain.handle(IpcChannels.getLauncherUpdate, () => atualizador.obter())
+  ipcMain.handle(IpcChannels.checkLauncherUpdate, () => atualizador.verificar())
+  ipcMain.handle(IpcChannels.installLauncherUpdate, () => atualizador.reiniciar())
+
   const idDownload = (id: unknown): string => {
     if (typeof id !== 'string') throw new Error('Download inválido.')
     return id
@@ -406,7 +436,10 @@ async function registerIpc(): Promise<void> {
   ipcMain.handle(IpcChannels.setGithubToken, async (_e, token: unknown) => {
     if (token === null) {
       await prefs.definirTokenCifrado(null)
-      if (!tokenDaVariavel) cliente.definirToken(undefined)
+      if (!tokenDaVariavel) {
+        cliente.definirToken(undefined)
+        atualizador.definirToken(undefined)
+      }
       return { configuracoes: await configuracoes() }
     }
     if (typeof token !== 'string' || !/^[\w-]{20,255}$/.test(token.trim()))
@@ -416,7 +449,10 @@ async function registerIpc(): Promise<void> {
     const limpo = token.trim()
     const verificacao = await cliente.verificarToken(limpo)
     await prefs.definirTokenCifrado(safeStorage.encryptString(limpo).toString('base64'))
-    if (!tokenDaVariavel) cliente.definirToken(limpo)
+    if (!tokenDaVariavel) {
+      cliente.definirToken(limpo)
+      atualizador.definirToken(limpo)
+    }
     return { configuracoes: await configuracoes(), verificacao }
   })
 }
@@ -441,6 +477,22 @@ function lerOpcoesJogar(opcoes: unknown): OpcoesJogar {
   if ('modo' in opcoes && (opcoes.modo === 'launcher' || opcoes.modo === 'direto'))
     r.modo = opcoes.modo
   return r
+}
+
+/** Log do electron-updater em %LOCALAPPDATA%\\LauncherVI\\logs\\atualizacao.log (sem crescer demais). */
+function criarLogAtualizacao(arquivo: string): Logger {
+  const escrever =
+    (nivel: string) =>
+    (msg?: unknown): void => {
+      try {
+        mkdirSync(dirname(arquivo), { recursive: true })
+        if (existsSync(arquivo) && statSync(arquivo).size > 1024 * 1024) rmSync(arquivo)
+        appendFileSync(arquivo, `${new Date().toISOString()} [${nivel}] ${String(msg)}\n`)
+      } catch {
+        // log é só ajuda: nunca derruba a atualização
+      }
+    }
+  return { info: escrever('info'), warn: escrever('aviso'), error: escrever('erro') }
 }
 
 /** Pasta local (não sincronizada) do launcher: %LOCALAPPDATA%\LauncherVI. */

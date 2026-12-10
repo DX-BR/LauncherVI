@@ -1,7 +1,7 @@
 {
   "name": "launchervi",
   "productName": "LauncherVI",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Launcher que instala, atualiza e inicia os projetos baseados no larp.",
   "main": "./out/main/index.js",
   "author": "DX",
@@ -23,6 +23,7 @@
   "dependencies": {
     "@fontsource-variable/inter": "^5.3.1",
     "@fontsource/bebas-neue": "^5.3.1",
+    "electron-updater": "^6.8.11",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-markdown": "^10.1.0",
