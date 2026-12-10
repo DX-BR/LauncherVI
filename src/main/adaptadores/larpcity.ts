@@ -53,6 +53,7 @@ async function trazerDaPastaAntiga(
  */
 export const larpcity: Adapter = {
   subpastaZip: 'Larp',
+  migraPastaNova: true,
   // O UPDATE.zip não traz estes, mas o FULL traz options.ini: o do usuário fica.
   preservar: ['options.ini', 'controls.ini', 'game-dir.txt'],
 

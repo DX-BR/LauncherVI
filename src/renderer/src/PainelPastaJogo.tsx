@@ -1,27 +1,30 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import type { ResultadoPastaJogo } from '@shared/hardware'
+import { useDados } from './dados'
 import { mensagemErro } from './erros'
+import { useI18n } from './i18n'
 
 export function PainelPastaJogo(): React.JSX.Element {
-  const [resultado, setResultado] = useState<ResultadoPastaJogo | null>(null)
-  const [carregando, setCarregando] = useState(true)
+  const { t } = useI18n()
+  const { pastaJogo: resultado, definirPastaJogo } = useDados()
+  const [ocupado, setOcupado] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
-
-  useEffect(() => {
-    window.launcher
-      .getGameFolder()
-      .then(setResultado)
-      .catch((e: unknown) => setErro(mensagemErro(e)))
-      .finally(() => setCarregando(false))
-  }, [])
+  // Pasta recusada no seletor: aparece com os erros, mas não fica salva.
+  const [recusada, setRecusada] = useState<ResultadoPastaJogo | null>(null)
 
   const executar = (acao: () => Promise<ResultadoPastaJogo | null>): void => {
-    setCarregando(true)
+    setOcupado(true)
     setErro(null)
     acao()
-      .then((r) => r && setResultado(r))
+      .then((r) => {
+        if (!r) return
+        if (r.valida) {
+          definirPastaJogo(r)
+          setRecusada(null)
+        } else setRecusada(r)
+      })
       .catch((e: unknown) => setErro(mensagemErro(e)))
-      .finally(() => setCarregando(false))
+      .finally(() => setOcupado(false))
   }
 
   const escolher = (): void =>
@@ -30,46 +33,45 @@ export function PainelPastaJogo(): React.JSX.Element {
       return r.cancelado ? null : r.resultado
     })
 
-  const ok = resultado?.valida
+  const mostrado = recusada ?? resultado
+  const ok = mostrado?.valida
   return (
-    <section className="cartao painel" aria-busy={carregando}>
-      <h2>Pasta do jogo</h2>
-      <p>
-        A pasta da sua cópia do jogo, com o <code>game_scarlett_master.exe</code> e os arquivos{' '}
-        <code>.rpf</code>. Vale para todos os projetos.
-      </p>
+    <section className="cartao secao" aria-busy={ocupado || resultado === undefined}>
+      <h2>{t('pastaJogo.titulo')}</h2>
+      <p className="observacao">{t('pastaJogo.explicacao')}</p>
 
-      {resultado && (
+      {mostrado && (
         <div className={`pasta ${ok ? 'pasta-ok' : 'pasta-erro'}`}>
-          <span className="caminho" title={resultado.pasta}>
-            {ok ? '✓' : '✗'} {resultado.pasta}
+          <span className="caminho" title={mostrado.pasta}>
+            {ok ? '✓' : '✗'} {mostrado.pasta}
           </span>
-          {resultado.erros.map((m) => (
+          {mostrado.erros.map((m) => (
             <p key={m} className="erro">
               {m}
             </p>
           ))}
-          {resultado.avisos.map((m) => (
+          {mostrado.avisos.map((m) => (
             <p key={m} className="alerta">
               {m}
             </p>
           ))}
-          {!ok && <p className="nota">Esta pasta não foi salva.</p>}
+          {!ok && <p className="nota">{t('pastaJogo.naoSalva')}</p>}
         </div>
       )}
+      {resultado === null && !recusada && <p className="alerta">{t('pastaJogo.naoEscolhida')}</p>}
       {erro && <p className="erro">{erro}</p>}
 
-      <div className="acoes">
-        <button type="button" onClick={escolher} disabled={carregando}>
-          {resultado ? 'Trocar pasta…' : 'Escolher pasta…'}
+      <div className="botoes">
+        <button type="button" onClick={escolher} disabled={ocupado}>
+          {resultado ? t('pastaJogo.trocar') : t('pastaJogo.escolher')}
         </button>
-        {resultado?.sugestao && (
+        {mostrado?.sugestao && (
           <button
             type="button"
-            disabled={carregando}
-            onClick={() => executar(() => window.launcher.useGameFolder(resultado.sugestao!))}
+            disabled={ocupado}
+            onClick={() => executar(() => window.launcher.useGameFolder(mostrado.sugestao!))}
           >
-            Usar a subpasta sugerida
+            {t('pastaJogo.usarSugerida')}
           </button>
         )}
       </div>

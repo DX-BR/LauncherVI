@@ -1,0 +1,111 @@
+import { useState } from 'react'
+import type { Projeto } from '@shared/catalog'
+import { avaliarCompatibilidade } from '@shared/compat'
+import { downloadAtivo } from '@shared/downloads'
+import { BlocoCompat, etiquetasRequisitos, LinksProjeto } from './comum'
+import { useDados, useProjeto } from './dados'
+import { ProgressoDownload } from './Download'
+import { useI18n } from './i18n'
+import { PainelInstalacao } from './PainelInstalacao'
+import { SecaoBackups } from './SecaoBackups'
+import { SecaoVersoes } from './SecaoVersoes'
+
+/** Página do projeto: sobre, instalação e jogo, versões e backups. */
+export function TelaProjeto({
+  projeto: p,
+  voltar,
+  irConfiguracoes
+}: {
+  projeto: Projeto
+  voltar: () => void
+  irConfiguracoes: () => void
+}): React.JSX.Element {
+  const { t, compat: textosCompat } = useI18n()
+  const { hw, pastaJogo, recarregarInstalacoes } = useDados()
+  const { instalacao: inst, download, sessao, resumo } = useProjeto(p.id)
+  const [mensagens, setMensagens] = useState<string[]>([])
+  const compat = hw ? avaliarCompatibilidade(p, hw, textosCompat) : null
+  const ativo = !!download && downloadAtivo(download.fase)
+  const rodando = sessao?.fase === 'rodando'
+
+  return (
+    <div className="tela-projeto">
+      <button type="button" className="voltar discreto" onClick={voltar}>
+        ← {t('nav.projetos')}
+      </button>
+
+      <section className="cartao secao sobre">
+        <header>
+          <h1>{p.nome}</h1>
+          <a className="repo" href={p.links.repo} target="_blank" rel="noreferrer">
+            {p.repo}
+          </a>
+        </header>
+        <p>{p.descricao}</p>
+        <ul className="etiquetas" aria-label={t('req.titulo')}>
+          {etiquetasRequisitos(p, t).map((e) => (
+            <li key={e}>{e}</li>
+          ))}
+        </ul>
+        {p.requisitos.observacao && <p className="observacao">{p.requisitos.observacao}</p>}
+        {compat && <BlocoCompat compat={compat} />}
+        <LinksProjeto projeto={p} />
+      </section>
+
+      {pastaJogo !== undefined && !pastaJogo?.valida && (
+        <p className="alerta faixa">
+          {t('projeto.semPastaJogo')}{' '}
+          <button type="button" className="discreto" onClick={irConfiguracoes}>
+            {t('projeto.escolherPasta')}
+          </button>
+        </p>
+      )}
+
+      {download && (
+        <section className="cartao secao">
+          <ProgressoDownload key={download.tag + download.operacao} download={download} />
+        </section>
+      )}
+      {mensagens.map((m) => (
+        <p key={m} className="ok">
+          {m}
+        </p>
+      ))}
+
+      {inst && (
+        <PainelInstalacao
+          instalacao={inst}
+          nomeVariante={
+            p.variantes.length > 1
+              ? (p.variantes.find((v) => v.id === inst.varianteId)?.nome ?? inst.varianteId)
+              : null
+          }
+          resumo={resumo?.resumo ?? null}
+          download={download}
+          sessao={sessao}
+          aoMudar={(m) => {
+            setMensagens(m ?? [])
+            recarregarInstalacoes()
+          }}
+        />
+      )}
+
+      <SecaoVersoes
+        key={inst ? `${inst.varianteId}:${inst.tag}` : 'nao-instalado'}
+        projeto={p}
+        recomendada={compat?.varianteRecomendada ?? null}
+        instalacao={inst}
+        download={download}
+        rodando={rodando}
+        resumo={resumo}
+      />
+
+      <SecaoBackups
+        projeto={p}
+        instalacao={inst}
+        bloqueado={ativo || rodando}
+        versao={`${inst?.tag}:${download?.fase}:${mensagens.length}`}
+      />
+    </div>
+  )
+}

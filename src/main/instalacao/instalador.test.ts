@@ -38,9 +38,11 @@ interface Publicacao {
   zip: EntradaZip[]
   /** Zip de atualização (UPDATE.zip). */
   update?: EntradaZip[]
+  /** Índice da variante no catálogo (padrão: a primeira). */
+  variante?: number
 }
 
-async function montar(p: Projeto, publicacoes: Publicacao[]) {
+async function montar(p: Projeto, publicacoes: Publicacao[], pastaInstalacao?: string) {
   const rotas = new Map<string, string>()
   const assets = new Map<string, { nome: string; tamanho: number; url: string; sha256: string }>()
   const publicar = async (tag: string, nome: string, entradas: EntradaZip[]) => {
@@ -58,18 +60,23 @@ async function montar(p: Projeto, publicacoes: Publicacao[]) {
     assets.set(`${tag}/${nome}`, a)
     return a
   }
-  const porTag = new Map<string, ResumoProjeto['variantes'][number]>()
-  for (const pub of publicacoes) {
-    const asset = await publicar(pub.tag, `${p.id}-${pub.tag}-FULL.zip`, pub.zip)
-    const upd = pub.update && (await publicar(pub.tag, `${p.id}-${pub.tag}-UPDATE.zip`, pub.update))
-    porTag.set(pub.tag, {
-      varianteId: p.variantes[0]!.id,
-      nome: p.variantes[0]!.nome,
+  const porTag = new Map<string, ResumoProjeto['variantes']>()
+  for (const [i, pub] of publicacoes.entries()) {
+    const v = p.variantes[pub.variante ?? 0]!
+    const asset = await publicar(pub.tag, `${p.id}-${v.id}-${pub.tag}-FULL.zip`, pub.zip)
+    const upd =
+      pub.update && (await publicar(pub.tag, `${p.id}-${v.id}-${pub.tag}-UPDATE.zip`, pub.update))
+    const lista = porTag.get(pub.tag) ?? []
+    porTag.set(pub.tag, lista)
+    lista.push({
+      varianteId: v.id,
+      nome: v.nome,
       versao: {
         tag: pub.tag,
         nome: pub.tag,
         preRelease: false,
-        publicadoEm: '',
+        // Na ordem da lista: a primeira é a mais antiga.
+        publicadoEm: new Date(Date.UTC(2026, 0, 1 + i)).toISOString(),
         notas: '',
         url: ''
       },
@@ -83,7 +90,7 @@ async function montar(p: Projeto, publicacoes: Publicacao[]) {
     origem: 'rede',
     buscadoEm: '',
     incluirPreRelease: false,
-    variantes: [porTag.get(tag ?? atual)!]
+    variantes: porTag.get(tag ?? atual) ?? []
   }))
 
   const downloads = new GerenciadorDownloads({
@@ -98,6 +105,7 @@ async function montar(p: Projeto, publicacoes: Publicacao[]) {
   }
   const instalador = new Instalador({
     pastaLocal: raiz,
+    ...(pastaInstalacao && { pastaInstalacao: async () => pastaInstalacao }),
     estado: new ArmazemEstado(join(raiz, 'state.json')),
     downloads,
     adaptador: (x) => adaptadorDe(x.adaptador),
@@ -321,5 +329,168 @@ describe('Instalador', () => {
     await expect(m.esperar()).rejects.toThrow(/falhou de propósito/)
     expect(await existe(join(raiz, 'apps', 'delusion', 'v1-padrao'))).toBe(false)
     expect(await m.instalador.listar([p])).toEqual([])
+  })
+
+  it('Clancy: volta de versão numa pasta nova, copiando os saves e mantendo a atual como volta', async () => {
+    const p = projeto('clancy')
+    const zip = (v: string): EntradaZip[] => [
+      { nome: 'Clancy Launcher.exe', dados: v },
+      { nome: 'VERSION', dados: v }
+    ]
+    const m = await montar(p, [
+      { tag: 'v1.0.0', zip: zip('1.0.0') },
+      { tag: 'v1.1.0', zip: zip('1.1.0') }
+    ])
+    await m.instalador.instalar(p, 'padrao')
+    await m.esperar()
+    m.publicarNova('v1.1.0')
+    await m.instalador.atualizar(p)
+    await m.esperar()
+    // Atualizou por cima: a pasta continua com o nome da primeira versão.
+    const pasta = join(raiz, 'apps', 'clancy', 'v1.0.0')
+    await mkdir(join(pasta, 'data'), { recursive: true })
+    await writeFile(join(pasta, 'data', 'save.dat'), 'save da 1.1')
+
+    await expect(m.instalador.trocarVersao(p, 'padrao', 'v1.1.0')).rejects.toThrow(/Reparar/)
+    await m.instalador.trocarVersao(p, 'padrao', 'v1.0.0')
+    const fim = await m.esperar()
+    expect(fim.operacao).toBe('trocar')
+    const nova = join(raiz, 'apps', 'clancy', 'v1.0.0-2')
+    expect(fim.pasta).toBe(nova)
+    expect(await ler(nova, 'VERSION')).toBe('1.0.0')
+    expect(await ler(nova, 'data', 'save.dat')).toBe('save da 1.1')
+    expect(await ler(pasta, 'VERSION')).toBe('1.1.0')
+    expect((await m.instalador.listar([p]))[0]).toMatchObject({
+      tag: 'v1.0.0',
+      pasta: nova,
+      anterior: { tag: 'v1.1.0', pasta }
+    })
+    expect((await m.instalador.backups('clancy'))[0]?.motivo).toMatch(/v1\.1\.0 para v1\.0\.0/)
+
+    // Avançar de novo para a 1.1.0 vai por cima (como o adaptador manda).
+    await m.instalador.trocarVersao(p, 'padrao', 'v1.1.0')
+    expect((await m.esperar()).pasta).toBe(nova)
+    expect(await ler(nova, 'VERSION')).toBe('1.1.0')
+  })
+
+  it('DropItLikeItsHot: voltar para a versão anterior substitui a pasta dela', async () => {
+    const p = projeto('dilih')
+    const zip = (v: string): EntradaZip[] => [
+      { nome: `larp-dilih-${v}/` },
+      { nome: `larp-dilih-${v}/larp-launcher.exe`, dados: v }
+    ]
+    const m = await montar(p, [
+      { tag: 'v1', zip: zip('1') },
+      { tag: 'v2', zip: zip('2') }
+    ])
+    const apps = join(raiz, 'apps', 'dilih')
+    await m.instalador.instalar(p, 'padrao')
+    await m.esperar()
+    m.publicarNova('v2')
+    await m.instalador.atualizar(p)
+    await m.esperar()
+    await mkdir(join(apps, 'v2', 'data'), { recursive: true })
+    await writeFile(join(apps, 'v2', 'data', 'save.dat'), 'save da v2')
+    await writeFile(join(apps, 'v1', 'lixo.txt'), 'x')
+    await mkdir(join(apps, 'v1', 'cache'), { recursive: true })
+    await writeFile(join(apps, 'v1', 'cache', 'shaders.bin'), 'cache da v1')
+
+    await m.instalador.trocarVersao(p, 'padrao', 'v1')
+    expect((await m.esperar()).pasta).toBe(join(apps, 'v1'))
+    expect(await existe(join(apps, 'v1', 'lixo.txt'))).toBe(false)
+    // O cache de shaders da pasta substituída é da mesma versão: fica.
+    expect(await ler(apps, 'v1', 'cache', 'shaders.bin')).toBe('cache da v1')
+    expect(await existe(join(apps, 'v1.cache-guardado'))).toBe(false)
+    expect(await ler(apps, 'v1', 'data', 'save.dat')).toBe('save da v2')
+    expect((await m.instalador.listar([p]))[0]).toMatchObject({
+      tag: 'v1',
+      anterior: { tag: 'v2', pasta: join(apps, 'v2') }
+    })
+  })
+
+  it('Delusion: troca de variante numa pasta nova, levando saves e bibliotecas', async () => {
+    const p = projeto('delusion')
+    const [v0, v1] = p.variantes
+    const m = await montar(p, [
+      { tag: 'v1', zip: [{ nome: 'LarpGpuFixer.exe', dados: 'MZ' }] },
+      { tag: 'v1', zip: [{ nome: 'LarpGpuFixer.exe', dados: 'MZ' }], variante: 1 }
+    ])
+    await m.instalador.instalar(p, v0!.id)
+    await m.esperar()
+    const antiga = join(raiz, 'apps', 'delusion', `v1-${v0!.id}`)
+    await mkdir(join(antiga, 'bin', 'D3D12'), { recursive: true })
+    await writeFile(join(antiga, 'bin', 'D3D12', 'D3D12Core.dll'), 'agility')
+    await writeFile(join(antiga, 'bin', 'SDL3.dll'), 'sdl')
+    await mkdir(join(antiga, 'bin', 'dlss'), { recursive: true })
+    await writeFile(join(antiga, 'bin', 'dlss', 'nvngx_dlss.dll'), 'dlss')
+    await writeFile(join(antiga, 'controls.ini'), 'meus controles')
+
+    await m.instalador.trocarVersao(p, v1!.id, 'v1')
+    const nova = join(raiz, 'apps', 'delusion', `v1-${v1!.id}`)
+    expect((await m.esperar()).pasta).toBe(nova)
+    expect(await ler(nova, 'controls.ini')).toBe('meus controles')
+    expect(await ler(nova, 'bin', 'D3D12', 'D3D12Core.dll')).toBe('agility')
+    expect(await ler(nova, 'bin', 'SDL3.dll')).toBe('sdl')
+    expect(await ler(nova, 'bin', 'dlss', 'nvngx_dlss.dll')).toBe('dlss')
+    expect((await m.instalador.listar([p]))[0]).toMatchObject({ varianteId: v1!.id, pasta: nova })
+  })
+
+  it('reparar baixa a mesma versão por cima, mantém os saves e recria a pasta apagada', async () => {
+    const p = projeto('clancy')
+    const m = await montar(p, [
+      {
+        tag: 'v1',
+        zip: [
+          { nome: 'Clancy Launcher.exe', dados: 'original' },
+          { nome: 'VERSION', dados: '1' }
+        ]
+      }
+    ])
+    await m.instalador.instalar(p, 'padrao')
+    await m.esperar()
+    const pasta = join(raiz, 'apps', 'clancy', 'v1')
+    await mkdir(join(pasta, 'data'), { recursive: true })
+    await writeFile(join(pasta, 'data', 'save.dat'), 'meu save')
+    await writeFile(join(pasta, 'Clancy Launcher.exe'), 'corrompido')
+
+    await m.instalador.reparar(p)
+    const fim = await m.esperar()
+    expect(fim.operacao).toBe('reparar')
+    expect(await ler(pasta, 'Clancy Launcher.exe')).toBe('original')
+    expect(await ler(pasta, 'data', 'save.dat')).toBe('meu save')
+    expect(fim.avisos?.some((a) => /Backup dos saves/.test(a))).toBe(true)
+
+    await rm(pasta, { recursive: true, force: true })
+    await m.instalador.reparar(p)
+    await m.esperar()
+    expect(await ler(pasta, 'Clancy Launcher.exe')).toBe('original')
+  })
+
+  it('backup manual: guarda os saves e recusa quando não há nada', async () => {
+    const p = projeto('clancy')
+    const m = await montar(p, [{ tag: 'v1', zip: [{ nome: 'VERSION', dados: '1' }] }])
+    await m.instalador.instalar(p, 'padrao')
+    await m.esperar()
+    const pasta = join(raiz, 'apps', 'clancy', 'v1')
+    await rm(join(pasta, 'launcher.ini')) // gravado pelo configure (pasta do jogo)
+    await expect(m.instalador.backupAgora(p)).rejects.toThrow(/nada|não há/i)
+    await mkdir(join(pasta, 'data'), { recursive: true })
+    await writeFile(join(pasta, 'data', 'save.dat'), 'meu save')
+    const backup = await m.instalador.backupAgora(p)
+    expect(await ler(backup, 'v1', 'data', 'save.dat')).toBe('meu save')
+    expect(await m.instalador.backups('clancy')).toEqual([
+      expect.objectContaining({ pasta: backup, motivo: 'manual', versoes: ['v1'] })
+    ])
+  })
+
+  it('instala na pasta de instalação escolhida e a remove (vazia) ao desinstalar', async () => {
+    const p = projeto('clancy')
+    const outra = join(raiz, 'Jogos')
+    const m = await montar(p, [{ tag: 'v1', zip: [{ nome: 'VERSION', dados: '1' }] }], outra)
+    await m.instalador.instalar(p, 'padrao')
+    expect((await m.esperar()).pasta).toBe(join(outra, 'clancy', 'v1'))
+    await m.instalador.desinstalar(p, { apagarSaves: true })
+    expect(await existe(join(outra, 'clancy'))).toBe(false)
+    expect(await existe(outra)).toBe(true)
   })
 })

@@ -7,6 +7,7 @@ const instalacaoSchema = z.object({
   projetoId: z.string(),
   varianteId: z.string(),
   tag: z.string(),
+  publicadoEm: z.string().optional(),
   pasta: z.string(),
   instaladoEm: z.string(),
   atualizadoEm: z.string().optional(),

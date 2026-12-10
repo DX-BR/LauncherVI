@@ -20,10 +20,32 @@ const NOME_FABRICANTE: Record<FabricanteGpu, string> = {
 /** Folga para VRAM/RAM informadas um pouco abaixo do nominal (ex.: 7,98 GB numa placa de 8 GB). */
 const FOLGA_GB = 0.5
 
-const lista = (itens: string[]): string =>
-  itens.length <= 1 ? (itens[0] ?? '') : `${itens.slice(0, -1).join(', ')} ou ${itens.at(-1)}`
-
 const gb = (n: number): string => `${Math.round(n)} GB`
+
+/** Textos dos motivos, para a interface trocar de idioma. */
+export interface TextosCompat {
+  /** "ou" / "or" ao juntar os fabricantes. */
+  ou: string
+  semGpu: string
+  fabricante(placas: string, suaGpu: string): string
+  modelo(descricao: string, suaGpu: string): string
+  avx2: string
+  vram(pede: string, tem: string): string
+  ram(recomenda: string, tem: string): string
+}
+
+export const TEXTOS_COMPAT_PT: TextosCompat = {
+  ou: 'ou',
+  semGpu: 'Não deu para identificar a placa de vídeo.',
+  fabricante: (placas, sua) => `Feito para placas ${placas}; a sua é ${sua}.`,
+  modelo: (descricao, sua) => `Precisa de ${descricao}; a sua é ${sua}.`,
+  avx2: 'Precisa de um processador com AVX2.',
+  vram: (pede, tem) => `Pede ${pede} de VRAM; a sua placa tem ${tem}.`,
+  ram: (rec, tem) => `Recomenda ${rec} de RAM; o PC tem ${tem} (aumente o arquivo de paginação).`
+}
+
+const lista = (itens: string[], ou: string): string =>
+  itens.length <= 1 ? (itens[0] ?? '') : `${itens.slice(0, -1).join(', ')} ${ou} ${itens.at(-1)}`
 
 export function recomendarVariante(projeto: Projeto, hw: InfoHardware): Variante | null {
   const gpu = hw.gpuPrincipal
@@ -42,7 +64,11 @@ export function recomendarVariante(projeto: Projeto, hw: InfoHardware): Variante
   return doFabricante.reduce<Variante | null>((a, b) => (!a || minimo(b) < minimo(a) ? b : a), null)
 }
 
-export function avaliarCompatibilidade(projeto: Projeto, hw: InfoHardware): Compatibilidade {
+export function avaliarCompatibilidade(
+  projeto: Projeto,
+  hw: InfoHardware,
+  textos: TextosCompat = TEXTOS_COMPAT_PT
+): Compatibilidade {
   const req = projeto.requisitos
   const gpu = hw.gpuPrincipal
   const incompat: string[] = []
@@ -51,28 +77,32 @@ export function avaliarCompatibilidade(projeto: Projeto, hw: InfoHardware): Comp
   if (!gpu) {
     return {
       nivel: 'desconhecido',
-      motivos: ['Não deu para identificar a placa de vídeo.'],
+      motivos: [textos.semGpu],
       varianteRecomendada: projeto.variantes[0]?.id ?? null
     }
   }
 
   if (gpu.fabricante === 'outro' || !req.gpu.includes(gpu.fabricante)) {
     incompat.push(
-      `Feito para placas ${lista(req.gpu.map((f) => NOME_FABRICANTE[f]))}; a sua é ${gpu.nome}.`
+      textos.fabricante(
+        lista(
+          req.gpu.map((f) => NOME_FABRICANTE[f]),
+          textos.ou
+        ),
+        gpu.nome
+      )
     )
   } else if (req.gpuModelo && !new RegExp(req.gpuModelo.regex, 'i').test(gpu.nome)) {
-    incompat.push(`Precisa de ${req.gpuModelo.descricao}; a sua é ${gpu.nome}.`)
+    incompat.push(textos.modelo(req.gpuModelo.descricao, gpu.nome))
   }
 
-  if (req.avx2 && hw.avx2 === false) incompat.push('Precisa de um processador com AVX2.')
+  if (req.avx2 && hw.avx2 === false) incompat.push(textos.avx2)
 
   if (req.vramMinGb && gpu.vramGb !== null && gpu.vramGb + FOLGA_GB < req.vramMinGb) {
-    avisos.push(`Pede ${gb(req.vramMinGb)} de VRAM; a sua placa tem ${gb(gpu.vramGb)}.`)
+    avisos.push(textos.vram(gb(req.vramMinGb), gb(gpu.vramGb)))
   }
   if (req.ramRecomendadaGb && hw.ramGb + FOLGA_GB < req.ramRecomendadaGb) {
-    avisos.push(
-      `Recomenda ${gb(req.ramRecomendadaGb)} de RAM; o PC tem ${gb(hw.ramGb)} (aumente o arquivo de paginação).`
-    )
+    avisos.push(textos.ram(gb(req.ramRecomendadaGb), gb(hw.ramGb)))
   }
 
   const nivel: NivelCompat = incompat.length ? 'incompativel' : avisos.length ? 'aviso' : 'ok'

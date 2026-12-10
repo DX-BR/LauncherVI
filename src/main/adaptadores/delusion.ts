@@ -1,5 +1,5 @@
 import { join } from 'node:path'
-import { existe } from '../instalacao/pastas'
+import { copiarSeExistir, existe } from '../instalacao/pastas'
 import {
   definirChaveIni,
   gravarTextoWindows,
@@ -43,6 +43,9 @@ async function rodarFixer(ctx: ContextoAdaptador, pasta: string): Promise<void> 
 /** Bibliotecas que o configure.cmd baixa e o launch.ps1 não (lista do bin\libraries.ps1). */
 const BIBLIOTECAS = [join('D3D12', 'D3D12Core.dll'), 'SDL3.dll']
 
+/** Tudo o que o configure.cmd baixa para bin\ (os conjuntos do libraries.ps1; DLSS e FSR são opcionais). */
+const BAIXADOS_PELO_CONFIGURE = ['D3D12', 'SDL3.dll', 'dlss', 'streamline', 'fsr']
+
 export async function delusionPendente(pasta: string): Promise<string | null> {
   const faltam: string[] = []
   for (const b of BIBLIOTECAS) if (!(await existe(join(pasta, 'bin', b)))) faltam.push(b)
@@ -60,7 +63,17 @@ export const delusion: Adapter = {
   preservar: ['options.ini'],
   planejarAtualizacao: porCimaComCompleto('pacote completo por cima (mantém options.ini e bin\\)'),
   install: rodarFixer,
-  update: (ctx, { pasta }) => rodarFixer(ctx, pasta),
+  async update(ctx, { pasta, modo, anterior }) {
+    // Numa pasta nova (voltar de versão, trocar de variante), o que o configure.cmd baixou para
+    // bin\ vem da pasta anterior, para não ter que configurar de novo.
+    if (modo === 'pasta-nova' && anterior) {
+      for (const item of BAIXADOS_PELO_CONFIGURE) {
+        if (!(await existe(join(pasta, 'bin', item))))
+          await copiarSeExistir(join(anterior, 'bin', item), join(pasta, 'bin', item))
+      }
+    }
+    await rodarFixer(ctx, pasta)
+  },
 
   async configure(ctx, pasta) {
     if (!ctx.pastaJogo) return

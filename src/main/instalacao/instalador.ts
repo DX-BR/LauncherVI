@@ -1,8 +1,9 @@
 import { rename, rmdir } from 'node:fs/promises'
-import { join } from 'node:path'
+import { basename, dirname, join } from 'node:path'
 import type { Projeto } from '@shared/catalog'
 import { downloadAtivo, type EstadoDownload } from '@shared/downloads'
 import type {
+  InfoBackup,
   InfoInstalacao,
   Instalacao,
   OpcoesDesinstalar,
@@ -10,16 +11,18 @@ import type {
   ResultadoDesinstalar
 } from '@shared/instalacoes'
 import type { ResumoProjeto } from '@shared/releases'
-import type { Adapter, ContextoAdaptador, VersaoNova } from '../adaptadores/tipos'
+import type { Adapter, ContextoAdaptador, PlanoAtualizacao, VersaoNova } from '../adaptadores/tipos'
 import type { ContextoFinalizar, GerenciadorDownloads } from '../download/gerenciador'
-import { fazerBackup, restaurarUltimo, type ItemBackup } from './backup'
+import { fazerBackup, listarBackups, restaurarUltimo, type ItemBackup } from './backup'
 import type { ArmazemEstado } from './estado'
-import { apagarPasta, existe, mesclarPasta, nomeDePasta } from './pastas'
+import { apagarPasta, copiarSeExistir, existe, mesclarPasta, nomeDePasta, vazia } from './pastas'
 import type { Executor } from './processos'
 
 export interface OpcoesInstalador {
-  /** %LOCALAPPDATA%\LauncherVI: tem apps\, downloads\ e backups\. */
+  /** %LOCALAPPDATA%\LauncherVI: tem downloads\ e backups\ (e apps\, a pasta de instalação padrão). */
   pastaLocal: string
+  /** Pasta onde as instalações novas são criadas (uma subpasta por projeto). Padrão: apps\. */
+  pastaInstalacao?: () => Promise<string>
   estado: ArmazemEstado
   downloads: GerenciadorDownloads
   adaptador: (projeto: Projeto) => Adapter
@@ -42,8 +45,10 @@ export class Instalador {
     this.agora = op.agora ?? (() => new Date())
   }
 
-  pastaApps(projetoId: string): string {
-    return join(this.op.pastaLocal, 'apps', projetoId)
+  /** Pasta das instalações novas do projeto (segue a pasta de instalação escolhida). */
+  async pastaApps(projetoId: string): Promise<string> {
+    const raiz = (await this.op.pastaInstalacao?.()) ?? join(this.op.pastaLocal, 'apps')
+    return join(raiz, projetoId)
   }
 
   pastaBackups(projetoId: string): string {
@@ -78,7 +83,7 @@ export class Instalador {
       }
       const nova = await this.versao(projeto, varianteId, opcoes.tag)
       const ad = this.op.adaptador(projeto)
-      const destino = this.pastaVersao(projeto, nova)
+      const destino = await this.pastaVersao(projeto, nova)
       if (await existe(destino)) {
         throw new ErroInstalacao(
           `A pasta ${destino} já existe e não pertence a uma instalação registrada. Apague-a ou mova-a antes de instalar.`
@@ -112,6 +117,7 @@ export class Instalador {
               projetoId: projeto.id,
               varianteId: nova.varianteId,
               tag: nova.versao.tag,
+              publicadoEm: nova.versao.publicadoEm,
               pasta: destino,
               instaladoEm: agora,
               ...(componentes && { componentes })
@@ -134,71 +140,235 @@ export class Instalador {
       if (nova.versao.tag === inst.tag) {
         throw new ErroInstalacao(`${projeto.nome} já está na versão mais nova (${inst.tag}).`)
       }
-      await this.conferirParado(projeto, [inst.pasta])
+      // Ex.: versão de teste instalada e o canal estável ligado: a "mais nova" do canal é mais antiga.
+      const dataAtual = await this.dataDaVersao(projeto, inst)
+      if (dataAtual && nova.versao.publicadoEm < dataAtual) {
+        throw new ErroInstalacao(
+          `A versão instalada (${inst.tag}) é mais nova que a ${nova.versao.tag}. Para voltar a ela, escolha-a na lista de versões.`
+        )
+      }
       const ad = this.op.adaptador(projeto)
-      const plano = ad.planejarAtualizacao(inst, nova)
+      return this.aplicarVersao(
+        projeto,
+        inst,
+        nova,
+        ad.planejarAtualizacao(inst, nova),
+        'atualizar'
+      )
+    })
+  }
 
+  /**
+   * Troca a instalação para outra versão (mais nova ou mais antiga) ou outra variante, com backup
+   * dos saves antes. Voltar de versão e trocar de variante vão sempre para uma pasta nova (a atual
+   * fica como volta), para não misturar arquivos de versões diferentes.
+   */
+  async trocarVersao(projeto: Projeto, varianteId: string, tag: string): Promise<EstadoDownload> {
+    return this.exclusivo(projeto.id, async () => {
+      const inst = await this.instalacao(projeto)
+      if (varianteId === inst.varianteId && tag === inst.tag) {
+        throw new ErroInstalacao(
+          `A versão ${tag} já é a instalada. Para refazer os arquivos dela, use Reparar.`
+        )
+      }
+      const nova = await this.versao(projeto, varianteId, tag)
+      const ad = this.op.adaptador(projeto)
+      const natural = ad.planejarAtualizacao(inst, nova)
+
+      let motivoPastaNova: string | null = null
+      if (varianteId !== inst.varianteId) motivoPastaNova = `troca de variante (${nova.nome})`
+      else {
+        const dataAtual = await this.dataDaVersao(projeto, inst)
+        if (!dataAtual) motivoPastaNova = `a data da versão instalada (${inst.tag}) não foi achada`
+        else if (nova.versao.publicadoEm < dataAtual)
+          motivoPastaNova = `volta de ${inst.tag} para ${tag}`
+      }
+      const plano: PlanoAtualizacao = motivoPastaNova
+        ? { modo: 'pasta-nova', asset: nova.asset, motivo: `pasta nova (${motivoPastaNova})` }
+        : natural
+      // O adaptador só migra saves sozinho quando ele mesmo trabalha com pasta nova.
+      const copiarSaves = plano.modo === 'pasta-nova' && !ad.migraPastaNova
+      return this.aplicarVersao(projeto, inst, nova, plano, 'trocar', copiarSaves)
+    })
+  }
+
+  /**
+   * Baixa de novo a versão instalada e extrai por cima (com backup dos saves antes), mantendo os
+   * arquivos que o adaptador preserva, e refaz os passos de instalação. Também recria a pasta se
+   * ela sumiu. Se o projeto se atualizou sozinho (Clancy), repara a versão que está no disco.
+   */
+  async reparar(projeto: Projeto): Promise<EstadoDownload> {
+    return this.exclusivo(projeto.id, async () => {
+      const inst = await this.instalacao(projeto)
+      const ad = this.op.adaptador(projeto)
+      const noDisco = (await existe(inst.pasta)) ? await ad.lerVersao?.(inst.pasta) : null
+      let nova: VersaoNova
+      try {
+        nova = await this.versao(projeto, inst.varianteId, noDisco ?? inst.tag)
+      } catch (e) {
+        if (!noDisco || noDisco === inst.tag) throw e
+        nova = await this.versao(projeto, inst.varianteId, inst.tag)
+      }
+      await this.conferirParado(projeto, [inst.pasta])
       const backup = await fazerBackup(
         this.pastaBackups(projeto.id),
         [this.itemBackup(ad, 'atual', inst.tag, inst.pasta)],
-        `antes de atualizar de ${inst.tag} para ${nova.versao.tag}`,
+        `antes de reparar ${inst.tag}`,
         this.agora()
       )
-
-      const porCima = plano.modo === 'por-cima'
-      const destino = porCima ? inst.pasta : this.pastaVersao(projeto, nova)
-      if (!porCima && (await existe(destino))) {
-        throw new ErroInstalacao(
-          `A pasta ${destino} já existe e não pertence à instalação. Apague-a ou mova-a antes de atualizar.`
-        )
-      }
+      const destino = inst.pasta
 
       return this.op.downloads.iniciar({
         projetoId: projeto.id,
         varianteId: inst.varianteId,
         tag: nova.versao.tag,
-        operacao: 'atualizar',
-        asset: plano.asset,
+        operacao: 'reparar',
+        asset: nova.asset,
         pastaDownload: this.pastaDownload(projeto, nova.versao.tag),
         destino,
         ...(ad.subpastaZip && { subpasta: ad.subpastaZip }),
         finalizar: async (extraida, f) => {
-          f.etapa(plano.motivo)
+          f.etapa('Restaurando os arquivos do pacote')
           if (backup) f.avisar(`Backup dos saves em ${backup}.`)
           const ctx = await this.contexto(projeto, f, inst.componentes)
-          const agora = this.agora().toISOString()
-          if (porCima) {
-            await mesclarPasta(extraida, destino, ad.preservar)
-            await ad.update(ctx, { pasta: destino, modo: 'por-cima' })
-            await ad.configure(ctx, destino)
-            await this.op.estado.salvar({ ...inst, tag: nova.versao.tag, atualizadoEm: agora })
-            return destino
-          }
-          await rename(extraida, destino)
-          try {
-            await ad.update(ctx, { pasta: destino, modo: 'pasta-nova', anterior: inst.pasta })
-            await ad.configure(ctx, destino)
-          } catch (e) {
-            await apagarPasta(destino)
-            throw e
-          }
+          await mesclarPasta(extraida, destino, ad.preservar)
+          await ad.install(ctx, destino)
+          await ad.configure(ctx, destino)
           await this.op.estado.salvar({
             ...inst,
             tag: nova.versao.tag,
-            pasta: destino,
-            atualizadoEm: agora,
-            anterior: { tag: inst.tag, pasta: inst.pasta }
+            publicadoEm: nova.versao.publicadoEm,
+            ...(nova.versao.tag !== inst.tag && { atualizadoEm: this.agora().toISOString() })
           })
-          // Fica só a versão imediatamente anterior; a de antes dela sai (o backup já foi feito antes).
-          if (inst.anterior && inst.anterior.pasta !== destino) {
-            f.etapa(`Apagando a versão ${inst.anterior.tag}`)
-            await apagarPasta(inst.anterior.pasta).catch(() =>
-              f.avisar(`Não deu para apagar a pasta antiga ${inst.anterior!.pasta}.`)
-            )
-          }
           return destino
         }
       })
+    })
+  }
+
+  /** Backups dos saves do projeto, do mais novo para o mais velho. */
+  async backups(projetoId: string): Promise<InfoBackup[]> {
+    return (await listarBackups(this.pastaBackups(projetoId))).map((b) => ({
+      nome: basename(b.pasta),
+      pasta: b.pasta,
+      criadoEm: b.manifesto.criadoEm,
+      motivo: b.manifesto.motivo,
+      versoes: b.manifesto.pastas.map((p) => p.tag)
+    }))
+  }
+
+  /** Backup dos saves feito pelo usuário (com o jogo fechado). Devolve a pasta do backup. */
+  async backupAgora(projeto: Projeto): Promise<string> {
+    return this.exclusivo(projeto.id, async () => {
+      const inst = await this.instalacao(projeto)
+      const pastas = [inst.pasta, ...(inst.anterior ? [inst.anterior.pasta] : [])]
+      await this.conferirParado(projeto, pastas)
+      const ad = this.op.adaptador(projeto)
+      const itens = [this.itemBackup(ad, 'atual', inst.tag, inst.pasta)]
+      if (inst.anterior)
+        itens.push(this.itemBackup(ad, 'anterior', inst.anterior.tag, inst.anterior.pasta))
+      const backup = await fazerBackup(this.pastaBackups(projeto.id), itens, 'manual', this.agora())
+      if (!backup) throw new ErroInstalacao('Ainda não há saves nem configurações para guardar.')
+      return backup
+    })
+  }
+
+  /**
+   * Faz backup, baixa e aplica a versão escolhida (por cima ou numa pasta nova). `copiarSaves`:
+   * numa pasta nova, copia os saves da atual (para adaptadores que não fazem isso sozinhos).
+   */
+  private async aplicarVersao(
+    projeto: Projeto,
+    inst: Instalacao,
+    nova: VersaoNova,
+    plano: PlanoAtualizacao,
+    operacao: 'atualizar' | 'trocar',
+    copiarSaves = false
+  ): Promise<EstadoDownload> {
+    await this.conferirParado(projeto, [inst.pasta])
+    const ad = this.op.adaptador(projeto)
+
+    const backup = await fazerBackup(
+      this.pastaBackups(projeto.id),
+      [this.itemBackup(ad, 'atual', inst.tag, inst.pasta)],
+      `antes de ${operacao === 'atualizar' ? 'atualizar' : 'trocar'} de ${inst.tag} para ${nova.versao.tag}`,
+      this.agora()
+    )
+
+    const porCima = plano.modo === 'por-cima'
+    let destino = porCima ? inst.pasta : await this.pastaVersao(projeto, nova)
+    // A pasta atual pode ter o nome da versão de destino (atualizações por cima mantêm o nome).
+    if (!porCima && destino === inst.pasta) destino = await this.pastaLivre(destino)
+    // Voltar para a versão anterior: a pasta dela é substituída (os saves dela já foram para o
+    // backup quando ela era a atual).
+    const substituiAnterior = !porCima && destino === inst.anterior?.pasta
+    if (!porCima && !substituiAnterior && (await existe(destino))) {
+      throw new ErroInstalacao(
+        `A pasta ${destino} já existe e não pertence à instalação. Apague-a ou mova-a antes de continuar.`
+      )
+    }
+
+    return this.op.downloads.iniciar({
+      projetoId: projeto.id,
+      varianteId: nova.varianteId,
+      tag: nova.versao.tag,
+      operacao,
+      asset: plano.asset,
+      pastaDownload: this.pastaDownload(projeto, nova.versao.tag),
+      destino,
+      ...(ad.subpastaZip && { subpasta: ad.subpastaZip }),
+      finalizar: async (extraida, f) => {
+        f.etapa(plano.motivo)
+        if (backup) f.avisar(`Backup dos saves em ${backup}.`)
+        const ctx = await this.contexto(projeto, f, inst.componentes)
+        const agora = this.agora().toISOString()
+        if (porCima) {
+          await mesclarPasta(extraida, destino, ad.preservar)
+          await ad.update(ctx, { pasta: destino, modo: 'por-cima' })
+          await ad.configure(ctx, destino)
+          await this.op.estado.salvar({
+            ...inst,
+            varianteId: nova.varianteId,
+            tag: nova.versao.tag,
+            publicadoEm: nova.versao.publicadoEm,
+            atualizadoEm: agora
+          })
+          return destino
+        }
+        if (substituiAnterior) {
+          f.etapa(`Substituindo a pasta antiga da ${inst.anterior!.tag}`)
+          await this.substituirGuardandoCache(extraida, destino)
+        } else await rename(extraida, destino)
+        try {
+          if (copiarSaves) {
+            f.etapa('Copiando saves e configurações da versão atual')
+            for (const rel of ad.dataPaths(inst.pasta))
+              await copiarSeExistir(join(inst.pasta, rel), join(destino, rel))
+          }
+          await ad.update(ctx, { pasta: destino, modo: 'pasta-nova', anterior: inst.pasta })
+          await ad.configure(ctx, destino)
+        } catch (e) {
+          await apagarPasta(destino)
+          throw e
+        }
+        await this.op.estado.salvar({
+          ...inst,
+          varianteId: nova.varianteId,
+          tag: nova.versao.tag,
+          publicadoEm: nova.versao.publicadoEm,
+          pasta: destino,
+          atualizadoEm: agora,
+          anterior: { tag: inst.tag, pasta: inst.pasta }
+        })
+        // Fica só a versão imediatamente anterior; a de antes dela sai (o backup já foi feito antes).
+        if (inst.anterior && !substituiAnterior && inst.anterior.pasta !== inst.pasta) {
+          f.etapa(`Apagando a versão ${inst.anterior.tag}`)
+          await apagarPasta(inst.anterior.pasta).catch(() =>
+            f.avisar(`Não deu para apagar a pasta antiga ${inst.anterior!.pasta}.`)
+          )
+        }
+        return destino
+      }
     })
   }
 
@@ -241,7 +411,10 @@ export class Instalador {
         }
       }
       await apagarPasta(join(this.op.pastaLocal, 'downloads', projeto.id)).catch(() => undefined)
-      await rmdir(this.pastaApps(projeto.id)).catch(() => undefined) // só se ficou vazia
+      // A pasta do projeto só sai se ficou vazia (as pastas podem estar em lugares diferentes, se a
+      // pasta de instalação mudou depois).
+      for (const pai of new Set(pastas.map((p) => dirname(p))))
+        await rmdir(pai).catch(() => undefined)
       await this.op.estado.remover(projeto.id)
       return resultado
     })
@@ -303,10 +476,50 @@ export class Instalador {
     return v as VersaoNova
   }
 
-  private pastaVersao(projeto: Projeto, nova: VersaoNova): string {
+  private async pastaVersao(projeto: Projeto, nova: VersaoNova): Promise<string> {
     const tag = nomeDePasta(nova.versao.tag)
     const nome = projeto.variantes.length > 1 ? `${tag}-${nova.varianteId}` : tag
-    return join(this.pastaApps(projeto.id), nome)
+    return join(await this.pastaApps(projeto.id), nome)
+  }
+
+  /**
+   * Põe a versão extraída no lugar de uma pasta antiga da mesma versão, mantendo o `cache\` de
+   * shaders dela (que é da mesma versão, não vai para o backup e leva muito tempo para refazer).
+   */
+  private async substituirGuardandoCache(extraida: string, destino: string): Promise<void> {
+    const cache = join(destino, 'cache')
+    const guardado = `${destino}.cache-guardado`
+    const temCache = await existe(cache)
+    if (temCache) {
+      await apagarPasta(guardado)
+      await rename(cache, guardado)
+    }
+    await apagarPasta(destino)
+    await rename(extraida, destino)
+    if (!temCache) return
+    if (await vazia(cache)) {
+      await apagarPasta(cache)
+      await rename(guardado, cache)
+    } else await apagarPasta(guardado)
+  }
+
+  /** `pasta-2`, `pasta-3`… o primeiro nome que ainda não existe. */
+  private async pastaLivre(pasta: string): Promise<string> {
+    for (let i = 2; ; i++) {
+      const p = `${pasta}-${i}`
+      if (!(await existe(p))) return p
+    }
+  }
+
+  /** Data de publicação da versão instalada (null se a release não existe mais). */
+  private async dataDaVersao(projeto: Projeto, inst: Instalacao): Promise<string | null> {
+    if (inst.publicadoEm) return inst.publicadoEm
+    try {
+      const r = await this.op.resumir(projeto, inst.tag)
+      return r.variantes.find((v) => v.varianteId === inst.varianteId)?.versao?.publicadoEm ?? null
+    } catch {
+      return null
+    }
   }
 
   private pastaDownload(projeto: Projeto, tag: string): string {

@@ -1,5 +1,5 @@
 import type { Projeto } from '@shared/catalog'
-import type { AssetGh, InfoAsset, ReleaseGh, ResumoProjeto } from '@shared/releases'
+import type { AssetGh, InfoAsset, ListaVersoes, ReleaseGh, ResumoProjeto } from '@shared/releases'
 import type { ClienteGitHub } from './github/cliente'
 import { hashDaApi, hashParaAsset } from './github/hashes'
 import { escolherRelease } from './github/selecao'
@@ -74,5 +74,33 @@ export async function resumirProjeto(
     ...(r.aviso && { aviso: r.aviso }),
     incluirPreRelease,
     variantes
+  }
+}
+
+/** Todas as releases do projeto que têm pacote completo de alguma variante (mais novas primeiro). */
+export async function listarVersoes(
+  cliente: ClienteGitHub,
+  projeto: Projeto,
+  { forcar = false }: { forcar?: boolean } = {}
+): Promise<ListaVersoes> {
+  const r = await cliente.listarReleases(projeto.repo, { forcar })
+  const variantes = projeto.variantes.map((v) => ({ id: v.id, re: new RegExp(v.asset) }))
+  const versoes = [...r.releases]
+    .sort((a, b) => b.publicadoEm.localeCompare(a.publicadoEm))
+    .map((rel) => ({
+      tag: rel.tag,
+      nome: rel.nome,
+      preRelease: rel.preRelease,
+      publicadoEm: rel.publicadoEm,
+      url: rel.url,
+      variantes: variantes.filter((v) => rel.assets.some((a) => v.re.test(a.nome))).map((v) => v.id)
+    }))
+    .filter((v) => v.variantes.length > 0)
+  return {
+    projetoId: projeto.id,
+    origem: r.origem,
+    buscadoEm: r.buscadoEm,
+    ...(r.aviso && { aviso: r.aviso }),
+    versoes
   }
 }

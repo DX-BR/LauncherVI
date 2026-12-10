@@ -57,3 +57,23 @@ export interface ResumoProjeto {
   incluirPreRelease: boolean
   variantes: ResumoVariante[]
 }
+
+/** Uma release do projeto na lista de versões (todas, estáveis e de teste). */
+export interface VersaoPublicada {
+  tag: string
+  nome: string
+  preRelease: boolean
+  publicadoEm: string
+  url: string
+  /** Variantes que têm pacote completo nesta release. */
+  variantes: string[]
+}
+
+export interface ListaVersoes {
+  projetoId: string
+  origem: OrigemDados
+  buscadoEm: string
+  aviso?: string
+  /** Mais novas primeiro; só as que têm pacote de alguma variante. */
+  versoes: VersaoPublicada[]
+}

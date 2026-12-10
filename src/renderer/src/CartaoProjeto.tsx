@@ -1,96 +1,190 @@
-import type { FabricanteGpu, Projeto } from '@shared/catalog'
-import { avaliarCompatibilidade, type Compatibilidade, type NivelCompat } from '@shared/compat'
-import type { InfoHardware } from '@shared/hardware'
-import { VersoesProjeto } from './VersoesProjeto'
+import { useEffect, useState } from 'react'
+import type { Projeto } from '@shared/catalog'
+import { avaliarCompatibilidade } from '@shared/compat'
+import { downloadAtivo } from '@shared/downloads'
+import type { OpcoesJogar, RecursosJogo } from '@shared/jogo'
+import { atualizacaoDisponivel, SeloCompat, varianteParaInstalar } from './comum'
+import { useDados, useProjeto } from './dados'
+import { MiniProgresso } from './Download'
+import { mensagemErro } from './erros'
+import { useI18n } from './i18n'
 
-const ROTULO_COMPAT: Record<NivelCompat, string> = {
-  ok: 'Compatível com o seu PC',
-  aviso: 'Atenção',
-  incompativel: 'Não feito para o seu PC',
-  desconhecido: 'Compatibilidade desconhecida'
-}
-
-function SeloCompat({ compat }: { compat: Compatibilidade }): React.JSX.Element {
-  return (
-    <div className={`compat compat-${compat.nivel}`}>
-      <strong>{ROTULO_COMPAT[compat.nivel]}</strong>
-      {compat.motivos.length > 0 && (
-        <ul>
-          {compat.motivos.map((m) => (
-            <li key={m}>{m}</li>
-          ))}
-        </ul>
-      )}
-    </div>
-  )
-}
-
-const NOME_GPU: Record<FabricanteGpu, string> = {
-  nvidia: 'NVIDIA',
-  amd: 'AMD',
-  intel: 'Intel'
-}
-
-function etiquetasRequisitos(p: Projeto): string[] {
-  const r = p.requisitos
-  const etiquetas = [r.gpu.map((g) => NOME_GPU[g]).join(' · ')]
-  if (r.vramMinGb) etiquetas.push(`${r.vramMinGb} GB+ VRAM`)
-  if (r.ramRecomendadaGb) etiquetas.push(`${r.ramRecomendadaGb} GB RAM recomendados`)
-  if (r.gpuModelo) etiquetas[0] = r.gpuModelo.descricao.replace(/^uma? /, '')
-  if (r.avx2) etiquetas.push('CPU com AVX2')
-  return etiquetas
-}
-
+/** Cartão da tela inicial: versões, compatibilidade e a ação principal (Instalar/Atualizar/Jogar). */
 export function CartaoProjeto({
   projeto: p,
-  hw
+  abrir
 }: {
   projeto: Projeto
-  hw: InfoHardware | null
+  abrir: () => void
 }): React.JSX.Element {
-  const compat = hw ? avaliarCompatibilidade(p, hw) : null
+  const { t, compat: textosCompat } = useI18n()
+  const { hw, pastaJogo } = useDados()
+  const { instalacao: inst, download, sessao, resumo: er } = useProjeto(p.id)
+  const resumo = er?.resumo ?? null
+  const compat = hw ? avaliarCompatibilidade(p, hw, textosCompat) : null
+  const [jogo, setJogo] = useState<{ recursos: RecursosJogo; padrao: OpcoesJogar } | null>(null)
+  const [ocupado, setOcupado] = useState(false)
+  const [erro, setErro] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!inst || inst.pastaAusente) return
+    let vivo = true
+    window.launcher
+      .getPlayInfo(p.id)
+      .then((r) => vivo && setJogo(r))
+      .catch(() => vivo && setJogo(null))
+    return () => {
+      vivo = false
+    }
+  }, [p.id, inst])
+
+  const agir = (acao: () => Promise<unknown>): void => {
+    setErro(null)
+    setOcupado(true)
+    acao()
+      .catch((e: unknown) => setErro(mensagemErro(e)))
+      .finally(() => setOcupado(false))
+  }
+
+  const ativo = !!download && downloadAtivo(download.fase)
+  const rodando = sessao?.fase === 'rodando'
+  const nova = inst ? atualizacaoDisponivel(inst, resumo) : null
+  const paraInstalar = inst
+    ? null
+    : varianteParaInstalar(p, resumo, compat?.varianteRecomendada ?? null)
+  const variantesInstalaveis = resumo?.variantes.filter((v) => v.versao) ?? []
+  const maisNova = inst
+    ? resumo?.variantes.find((v) => v.varianteId === inst.varianteId)?.versao
+    : (paraInstalar ?? variantesInstalaveis[0])?.versao
+  const nomeVariante = (id: string): string => p.variantes.find((v) => v.id === id)?.nome ?? id
+
+  // Jogar direto daqui só quando não falta nada; senão, a página do projeto explica o que fazer.
+  const semPastaJogo = !pastaJogo?.valida
+  const pendencia =
+    !inst || !jogo
+      ? null
+      : inst.pastaAusente
+        ? t('cartao.pastaSumiu')
+        : jogo.recursos.configurar?.pendente
+          ? t('cartao.precisaConfigurar')
+          : jogo.recursos.precisaPastaJogo && semPastaJogo
+            ? t('cartao.precisaPastaJogo')
+            : null
+
+  let principal: React.JSX.Element
+  if (ativo) {
+    principal = (
+      <button type="button" className="primario" disabled>
+        {t('cartao.emAndamento')}
+      </button>
+    )
+  } else if (inst) {
+    principal = pendencia ? (
+      <button type="button" className="primario" onClick={abrir}>
+        {t('cartao.resolver')}
+      </button>
+    ) : (
+      <button
+        type="button"
+        className="primario jogar"
+        disabled={ocupado || rodando || !jogo}
+        onClick={() => agir(() => window.launcher.play(p.id, jogo!.padrao))}
+      >
+        {rodando ? t('jogo.jogando') : ocupado ? t('jogo.iniciando') : t('jogo.jogar')}
+      </button>
+    )
+  } else if (paraInstalar && compat?.nivel !== 'incompativel') {
+    principal = (
+      <button
+        type="button"
+        className="primario"
+        disabled={ocupado}
+        onClick={() => agir(() => window.launcher.installProject(p.id, paraInstalar.varianteId))}
+      >
+        {t('acao.instalar')}
+      </button>
+    )
+  } else {
+    principal = (
+      <button type="button" className="primario" onClick={abrir}>
+        {t('cartao.escolherVersao')}
+      </button>
+    )
+  }
+
   return (
-    <article className="cartao projeto">
+    <article className="cartao cartao-projeto">
       <header>
-        <h2>{p.nome}</h2>
-        <a className="repo" href={p.links.repo} target="_blank" rel="noreferrer">
-          {p.repo}
-        </a>
+        <button type="button" className="nome-projeto" onClick={abrir}>
+          {p.nome}
+        </button>
+        {compat && <SeloCompat compat={compat} />}
       </header>
+      <p className="descricao">{p.descricao}</p>
 
-      <p>{p.descricao}</p>
+      <dl className="ficha ficha-cartao">
+        <dt>{t('cartao.instalada')}</dt>
+        <dd>
+          {inst ? (
+            <>
+              <strong>{inst.versaoNoDisco ?? inst.tag}</strong>
+              {p.variantes.length > 1 && (
+                <span className="suave"> · {nomeVariante(inst.varianteId)}</span>
+              )}
+            </>
+          ) : (
+            <span className="suave">{t('cartao.naoInstalado')}</span>
+          )}
+        </dd>
+        <dt>{t('cartao.maisNova')}</dt>
+        <dd>
+          {maisNova ? (
+            <>
+              {maisNova.tag}
+              {maisNova.preRelease && <span className="selo-teste">{t('versao.teste')}</span>}
+            </>
+          ) : !er || er.carregando ? (
+            <span className="suave">{t('versoes.consultando')}</span>
+          ) : er?.erro ? (
+            <span className="erro" title={er.erro}>
+              {t('cartao.semConsulta')}
+            </span>
+          ) : (
+            <span className="suave">—</span>
+          )}
+        </dd>
+      </dl>
 
-      <ul className="etiquetas" aria-label="Requisitos">
-        {etiquetasRequisitos(p).map((e) => (
-          <li key={e}>{e}</li>
-        ))}
-      </ul>
-      {p.requisitos.observacao && <p className="observacao">{p.requisitos.observacao}</p>}
+      {download && downloadAtivo(download.fase) && <MiniProgresso download={download} />}
+      {download?.fase === 'erro' && (
+        <p className="erro" title={download.erro}>
+          {t('download.falhouCurto')}
+        </p>
+      )}
+      {rodando && (
+        <p className="sessao rodando">
+          <span className="ponto" aria-hidden="true" />
+          {t('jogo.rodando')}
+        </p>
+      )}
+      {pendencia && !ativo && <p className="alerta">{pendencia}</p>}
 
-      {compat && <SeloCompat compat={compat} />}
-
-      <VersoesProjeto
-        projetoId={p.id}
-        adaptador={p.adaptador}
-        recomendada={compat?.varianteRecomendada ?? null}
-      />
-
-      <footer className="links">
-        <a href={p.links.releases} target="_blank" rel="noreferrer">
-          Releases
-        </a>
-        {p.links.discussoes && (
-          <a href={p.links.discussoes} target="_blank" rel="noreferrer">
-            Discussões
-          </a>
+      <div className="acoes-cartao">
+        {principal}
+        {inst && nova && !ativo && (
+          <button
+            type="button"
+            disabled={ocupado || rodando}
+            onClick={() => agir(() => window.launcher.updateProject(p.id))}
+          >
+            {t('acao.atualizarPara', { tag: nova.tag })}
+          </button>
         )}
-        {p.links.comunidade && (
-          <a href={p.links.comunidade} target="_blank" rel="noreferrer">
-            Comunidade
-          </a>
-        )}
-        <span className="licenca">{p.licenca}</span>
-      </footer>
+        <button type="button" className="discreto" onClick={abrir}>
+          {t('cartao.detalhes')}
+        </button>
+      </div>
+      {erro && <p className="erro">{erro}</p>}
     </article>
   )
 }

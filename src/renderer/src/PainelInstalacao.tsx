@@ -1,32 +1,39 @@
 import { useState } from 'react'
 import { downloadAtivo, type EstadoDownload } from '@shared/downloads'
 import type { InfoInstalacao } from '@shared/instalacoes'
+import type { SessaoJogo } from '@shared/jogo'
 import type { ResumoProjeto } from '@shared/releases'
+import { atualizacaoDisponivel } from './comum'
 import { mensagemErro } from './erros'
+import { useI18n } from './i18n'
 import { PainelJogo } from './PainelJogo'
 
-const fmtData = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' })
-
-/** Projeto instalado: versão, atualizar, abrir pasta e desinstalar. */
+/** Projeto instalado: versão, jogar, atualizar, reparar, abrir pasta e desinstalar. */
 export function PainelInstalacao({
   instalacao: inst,
+  nomeVariante,
   resumo,
   download,
+  sessao,
   aoMudar
 }: {
   instalacao: InfoInstalacao
+  /** Nome da variante instalada (só quando o projeto tem mais de uma). */
+  nomeVariante: string | null
   resumo: ResumoProjeto | null
   download: EstadoDownload | null
+  sessao: SessaoJogo | null
   aoMudar: (mensagens?: string[]) => void
 }): React.JSX.Element {
+  const { t, fmt } = useI18n()
   const [erro, setErro] = useState<string | null>(null)
   const [ocupado, setOcupado] = useState(false)
-  const [confirmando, setConfirmando] = useState(false)
+  const [confirmando, setConfirmando] = useState<'desinstalar' | 'reparar' | null>(null)
   const [apagarSaves, setApagarSaves] = useState(false)
 
-  const variante = resumo?.variantes.find((v) => v.varianteId === inst.varianteId)
-  const nova = variante?.versao && variante.versao.tag !== inst.tag ? variante.versao : null
+  const nova = atualizacaoDisponivel(inst, resumo)
   const ativo = !!download && downloadAtivo(download.fase)
+  const rodando = sessao?.fase === 'rodando'
 
   const agir = (acao: () => Promise<unknown>): void => {
     setErro(null)
@@ -37,81 +44,107 @@ export function PainelInstalacao({
   }
 
   return (
-    <div className="instalacao">
+    <section className="cartao secao instalacao">
+      <h2>{t('instalacao.titulo')}</h2>
       <div className="linha-instalacao">
-        <strong>Instalado: {inst.tag}</strong>
-        {resumo && resumo.variantes.length > 1 && <span>{variante?.nome ?? inst.varianteId}</span>}
+        <strong>{inst.tag}</strong>
+        {nomeVariante && <span>{nomeVariante}</span>}
         <span className="data">
           {inst.atualizadoEm
-            ? `atualizado em ${fmtData.format(new Date(inst.atualizadoEm))}`
-            : `instalado em ${fmtData.format(new Date(inst.instaladoEm))}`}
+            ? t('instalacao.atualizadoEm', { data: fmt.dataHora(inst.atualizadoEm) })
+            : t('instalacao.instaladoEm', { data: fmt.dataHora(inst.instaladoEm) })}
         </span>
       </div>
       <p className="observacao">
         <code>{inst.pasta}</code>
       </p>
       {inst.versaoNoDisco && (
-        <p className="observacao">
-          O launcher do projeto se atualizou sozinho: a pasta está na {inst.versaoNoDisco}.
-        </p>
+        <p className="observacao">{t('instalacao.versaoNoDisco', { tag: inst.versaoNoDisco })}</p>
       )}
       {inst.anterior && (
         <p className="observacao">
-          Versão anterior ({inst.anterior.tag}) mantida em <code>{inst.anterior.pasta}</code>.
+          {t('instalacao.anterior', { tag: inst.anterior.tag })} <code>{inst.anterior.pasta}</code>
         </p>
       )}
-      {inst.pastaAusente && (
-        <p className="erro">A pasta da instalação não existe mais. Desinstale e instale de novo.</p>
-      )}
+      {inst.pastaAusente && <p className="erro">{t('instalacao.pastaAusente')}</p>}
 
-      <PainelJogo instalacao={inst} bloqueado={ativo} />
+      {!inst.pastaAusente && <PainelJogo instalacao={inst} bloqueado={ativo} />}
 
-      {!confirmando ? (
+      {confirmando === null && (
         <div className="botoes">
           {nova && (
             <button
               type="button"
-              disabled={ocupado || ativo}
+              disabled={ocupado || ativo || rodando}
               onClick={() => agir(() => window.launcher.updateProject(inst.projetoId))}
             >
-              Atualizar para {nova.tag}
-              {nova.preRelease ? ' (teste)' : ''}
+              {t('acao.atualizarPara', { tag: nova.tag })}
+              {nova.preRelease ? ` (${t('versao.teste')})` : ''}
             </button>
           )}
+          <button
+            type="button"
+            disabled={ocupado || ativo || rodando}
+            title={t('instalacao.repararDica')}
+            onClick={() => setConfirmando('reparar')}
+          >
+            {t('instalacao.reparar')}
+          </button>
           <button
             type="button"
             disabled={ocupado || inst.pastaAusente}
             onClick={() => agir(() => window.launcher.openInstallFolder(inst.projetoId))}
           >
-            Abrir pasta
+            {t('instalacao.abrirPasta')}
           </button>
           <button
             type="button"
-            disabled={ocupado || ativo}
+            disabled={ocupado || ativo || rodando}
             onClick={() => {
               setApagarSaves(false)
-              setConfirmando(true)
+              setConfirmando('desinstalar')
             }}
           >
-            Desinstalar
+            {t('instalacao.desinstalar')}
           </button>
         </div>
-      ) : (
+      )}
+
+      {confirmando === 'reparar' && (
         <div className="confirmacao">
-          <p>Desinstalar {inst.tag}? A pasta do projeto será apagada.</p>
+          <p>{t('instalacao.repararConfirma', { tag: inst.versaoNoDisco ?? inst.tag })}</p>
+          <div className="botoes">
+            <button
+              type="button"
+              disabled={ocupado}
+              onClick={() =>
+                agir(async () => {
+                  await window.launcher.repairProject(inst.projetoId)
+                  setConfirmando(null)
+                })
+              }
+            >
+              {t('instalacao.reparar')}
+            </button>
+            <button type="button" disabled={ocupado} onClick={() => setConfirmando(null)}>
+              {t('acao.voltar')}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {confirmando === 'desinstalar' && (
+        <div className="confirmacao">
+          <p>{t('instalacao.desinstalarConfirma', { tag: inst.tag })}</p>
           <label>
             <input
               type="checkbox"
               checked={apagarSaves}
               onChange={(e) => setApagarSaves(e.target.checked)}
             />
-            Apagar também os saves (inclusive os backups)
+            {t('instalacao.apagarSaves')}
           </label>
-          {!apagarSaves && (
-            <p className="observacao">
-              Os saves vão para o backup e voltam sozinhos se você instalar o projeto de novo.
-            </p>
-          )}
+          {!apagarSaves && <p className="observacao">{t('instalacao.savesVoltam')}</p>}
           <div className="botoes">
             <button
               type="button"
@@ -120,23 +153,25 @@ export function PainelInstalacao({
               onClick={() =>
                 agir(async () => {
                   const r = await window.launcher.uninstallProject(inst.projetoId, { apagarSaves })
-                  setConfirmando(false)
+                  setConfirmando(null)
                   aoMudar([
-                    r.backup ? `Desinstalado. Saves guardados em ${r.backup}.` : 'Desinstalado.',
+                    r.backup
+                      ? t('instalacao.desinstaladoBackup', { pasta: r.backup })
+                      : t('instalacao.desinstalado'),
                     ...r.avisos
                   ])
                 })
               }
             >
-              Desinstalar
+              {t('instalacao.desinstalar')}
             </button>
-            <button type="button" disabled={ocupado} onClick={() => setConfirmando(false)}>
-              Voltar
+            <button type="button" disabled={ocupado} onClick={() => setConfirmando(null)}>
+              {t('acao.voltar')}
             </button>
           </div>
         </div>
       )}
       {erro && <p className="erro">{erro}</p>}
-    </div>
+    </section>
   )
 }

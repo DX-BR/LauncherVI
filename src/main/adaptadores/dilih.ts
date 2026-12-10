@@ -46,6 +46,7 @@ async function gravarGameExe(pastaJogo: string | null): Promise<void> {
  */
 export const dilih: Adapter = {
   subpastaZip: 'auto',
+  migraPastaNova: true,
   preservar: [],
   planejarAtualizacao: pastaNovaComCompleto('cada versão do DropItLikeItsHot vai numa pasta nova'),
   install: nada,

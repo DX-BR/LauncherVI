@@ -10,8 +10,11 @@ export type FaseDownload =
   | 'erro'
   | 'cancelado'
 
-/** Para que serve o download: instalar o projeto ou atualizar a instalação. */
-export type OperacaoDownload = 'instalar' | 'atualizar'
+/**
+ * Para que serve o download: instalar o projeto, atualizar para a mais nova, trocar para uma
+ * versão ou variante escolhida, ou reparar (a mesma versão de novo, por cima).
+ */
+export type OperacaoDownload = 'instalar' | 'atualizar' | 'trocar' | 'reparar'
 
 export interface EstadoDownload {
   /** Um download por projeto: o id é o do projeto. */

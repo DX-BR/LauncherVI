@@ -92,6 +92,7 @@ async function gravarGameExe(ctx: ContextoAdaptador, pasta: string): Promise<voi
  */
 export const bandaid: Adapter = {
   subpastaZip: 'auto',
+  migraPastaNova: true,
   preservar: [],
   planejarAtualizacao: pastaNovaComCompleto(
     'pasta nova (saves e cache ficam fora; a versão anterior fica como volta)'

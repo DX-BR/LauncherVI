@@ -1,16 +1,18 @@
 // Contrato entre o processo main e o renderer.
 // O renderer só acessa o sistema por esta API, exposta pelo preload em `window.launcher`.
 import type { Projeto } from './catalog'
+import type { Configuracoes, Idioma, ResultadoToken } from './configuracoes'
 import type { EstadoDownload } from './downloads'
 import type { EscolhaPastaJogo, InfoHardware, ResultadoPastaJogo } from './hardware'
 import type {
+  InfoBackup,
   InfoInstalacao,
   OpcoesDesinstalar,
   OpcoesInstalar,
   ResultadoDesinstalar
 } from './instalacoes'
 import type { OpcoesJogar, RecursosJogo, ResultadoAcao, SessaoJogo } from './jogo'
-import type { ResumoProjeto } from './releases'
+import type { ListaVersoes, ResumoProjeto } from './releases'
 
 export interface AppInfo {
   name: string
@@ -30,6 +32,10 @@ export interface LauncherApi {
   getReleases(projetoId: string, opcoes?: { forcar?: boolean }): Promise<ResumoProjeto>
   /** Liga/desliga versões de teste no projeto e devolve o resumo atualizado. */
   setPreRelease(projetoId: string, ativo: boolean): Promise<ResumoProjeto>
+  /** Todas as versões publicadas do projeto (estáveis e de teste) e as variantes de cada uma. */
+  listVersions(projetoId: string, opcoes?: { forcar?: boolean }): Promise<ListaVersoes>
+  /** Pacotes, hashes e notas de uma versão específica. */
+  getRelease(projetoId: string, tag: string): Promise<ResumoProjeto>
   /** GPU, CPU e RAM do PC (detectados uma vez por sessão). */
   getHardware(): Promise<InfoHardware>
   /** Pasta do jogo salva, revalidada agora; null se ainda não foi escolhida. */
@@ -51,6 +57,19 @@ export interface LauncherApi {
   ): Promise<EstadoDownload>
   /** Atualiza para a versão mais nova (faz backup dos saves antes). */
   updateProject(projetoId: string): Promise<EstadoDownload>
+  /**
+   * Troca a instalação para outra versão ou variante (backup dos saves antes). Voltar de versão e
+   * trocar de variante usam uma pasta nova; a atual fica como volta.
+   */
+  changeVersion(projetoId: string, varianteId: string, tag: string): Promise<EstadoDownload>
+  /** Baixa de novo a versão instalada e extrai por cima, mantendo saves e configurações. */
+  repairProject(projetoId: string): Promise<EstadoDownload>
+  /** Backups dos saves do projeto, do mais novo para o mais velho. */
+  listBackups(projetoId: string): Promise<InfoBackup[]>
+  /** Faz um backup dos saves agora; devolve a pasta dele. */
+  backupNow(projetoId: string): Promise<string>
+  /** Abre no Explorer a pasta de um backup (sem `nome`: a pasta com todos os do projeto). */
+  openBackupFolder(projetoId: string, nome?: string): Promise<void>
   /** Remove a instalação; os saves vão para o backup, a não ser que `apagarSaves`. */
   uninstallProject(projetoId: string, opcoes: OpcoesDesinstalar): Promise<ResultadoDesinstalar>
   /** Abre no Explorer a pasta da instalação. */
@@ -76,6 +95,21 @@ export interface LauncherApi {
   openLogsFolder(projetoId: string): Promise<void>
   /** Gera o zip de logs e o mostra no Explorer. */
   zipLogs(projetoId: string): Promise<ResultadoAcao>
+  getSettings(): Promise<Configuracoes>
+  /** null: segue o idioma do sistema. */
+  setLanguage(idioma: Idioma | null): Promise<Configuracoes>
+  /** Versões de teste em todos os projetos (desfaz as escolhas por projeto). */
+  setPreReleaseAll(ativo: boolean): Promise<Configuracoes>
+  /** Abre o seletor da pasta de instalação; recusa pastas inválidas com a explicação. */
+  chooseInstallFolder(): Promise<{ cancelado: boolean; configuracoes: Configuracoes }>
+  /** Volta a pasta de instalação para a padrão. */
+  resetInstallFolder(): Promise<Configuracoes>
+  /**
+   * Confere o token na API e o salva cifrado (null: apaga). Devolve o limite de consultas com ele.
+   */
+  setGithubToken(
+    token: string | null
+  ): Promise<{ configuracoes: Configuracoes; verificacao?: ResultadoToken }>
 }
 
 /** Nomes dos canais IPC, para main e preload usarem os mesmos valores. */
@@ -105,5 +139,18 @@ export const IpcChannels = {
   configureProject: 'play:configure',
   nvidiaShaderHeap: 'play:nvidia-shader-heap',
   openLogsFolder: 'play:open-logs',
-  zipLogs: 'play:zip-logs'
+  zipLogs: 'play:zip-logs',
+  listVersions: 'releases:list-versions',
+  getRelease: 'releases:get-one',
+  changeVersion: 'installs:change-version',
+  repairProject: 'installs:repair',
+  listBackups: 'backups:list',
+  backupNow: 'backups:now',
+  openBackupFolder: 'backups:open',
+  getSettings: 'settings:get',
+  setLanguage: 'settings:language',
+  setPreReleaseAll: 'settings:pre-release-all',
+  chooseInstallFolder: 'settings:choose-install-folder',
+  resetInstallFolder: 'settings:reset-install-folder',
+  setGithubToken: 'settings:github-token'
 } as const

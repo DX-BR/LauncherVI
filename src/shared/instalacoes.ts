@@ -10,6 +10,8 @@ export interface Instalacao {
   varianteId: string
   /** Versão instalada (tag da release). */
   tag: string
+  /** Data de publicação da versão instalada (ausente em instalações antigas). */
+  publicadoEm?: string
   /** Pasta da instalação atual. */
   pasta: string
   instaladoEm: string
@@ -43,6 +45,17 @@ export interface ResultadoDesinstalar {
   /** Pasta do backup dos saves, quando eles foram mantidos. */
   backup?: string
   avisos: string[]
+}
+
+/** Backup dos saves de um projeto (pasta em backups\<projeto>\<data>\). */
+export interface InfoBackup {
+  /** Nome da pasta do backup (o carimbo de data). */
+  nome: string
+  pasta: string
+  criadoEm: string
+  motivo: string
+  /** Versões cujas pastas entraram no backup. */
+  versoes: string[]
 }
 
 /** Runtimes que o get-runtimes.ps1 do VODKA aceita. D3D12 e SDL3 sempre vão. */

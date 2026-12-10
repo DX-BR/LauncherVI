@@ -86,6 +86,11 @@ export interface Adapter {
   subpastaZip?: string
   /** Arquivos do pacote que, numa atualização por cima, não substituem os do usuário. */
   preservar: readonly string[]
+  /**
+   * O `update` em pasta nova já traz os saves da pasta anterior. Sem isso, quando o instalador
+   * força uma pasta nova (voltar de versão, trocar de variante), ele copia os `dataPaths`.
+   */
+  migraPastaNova?: boolean
   /** Escolhe entre atualizar por cima e instalar numa pasta nova. */
   planejarAtualizacao(inst: Instalacao, nova: VersaoNova): PlanoAtualizacao
   /** Depois de extrair numa pasta nova (primeira instalação). */

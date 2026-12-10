@@ -1,35 +1,67 @@
 import { useState } from 'react'
-import { downloadAtivo, type EstadoDownload, type FaseDownload } from '@shared/downloads'
+import {
+  downloadAtivo,
+  type EstadoDownload,
+  type FaseDownload,
+  type OperacaoDownload
+} from '@shared/downloads'
 import { mensagemErro } from './erros'
-import { tamanho } from './formato'
+import { useI18n, type Chave, type Formatos, type Traduzir } from './i18n'
 
-const ROTULO_FASE: Record<FaseDownload, string> = {
-  baixando: 'Baixando',
-  pausado: 'Pausado',
-  verificando: 'Conferindo SHA-256',
-  extraindo: 'Extraindo',
-  instalando: 'Instalando',
-  concluido: 'Pronto',
-  erro: 'Falhou',
-  cancelado: 'Cancelado'
+const ROTULO_FASE: Record<FaseDownload, Chave> = {
+  baixando: 'fase.baixando',
+  pausado: 'fase.pausado',
+  verificando: 'fase.verificando',
+  extraindo: 'fase.extraindo',
+  instalando: 'fase.instalando',
+  concluido: 'fase.concluido',
+  erro: 'fase.erro',
+  cancelado: 'fase.cancelado'
 }
 
-const ROTULO_OPERACAO = { instalar: 'Instalação', atualizar: 'Atualização' } as const
+const ROTULO_OPERACAO: Record<OperacaoDownload, Chave> = {
+  instalar: 'operacao.instalar',
+  atualizar: 'operacao.atualizar',
+  trocar: 'operacao.trocar',
+  reparar: 'operacao.reparar'
+}
 
-function detalhe(d: EstadoDownload): string {
+const pct = (d: EstadoDownload): number => (d.total > 0 ? Math.floor((d.feito / d.total) * 100) : 0)
+
+function detalhe(d: EstadoDownload, t: Traduzir, fmt: Formatos): string {
   if (d.fase === 'instalando') return d.etapa ?? ''
-  const pct = d.total > 0 ? Math.floor((d.feito / d.total) * 100) : 0
-  const partes = [`${pct}%`, `${tamanho(d.feito)} de ${tamanho(d.total)}`]
-  if (d.fase === 'baixando' && d.velocidade) partes.push(`${tamanho(d.velocidade)}/s`)
-  if (d.tentativa) partes.push(`tentativa ${d.tentativa} de 3`)
+  const partes = [
+    `${pct(d)}%`,
+    t('download.deTotal', { feito: fmt.tamanho(d.feito), total: fmt.tamanho(d.total) })
+  ]
+  if (d.fase === 'baixando' && d.velocidade) partes.push(`${fmt.tamanho(d.velocidade)}/s`)
+  if (d.tentativa) partes.push(t('download.tentativa', { n: d.tentativa }))
   return partes.join(' · ')
 }
 
-/** Andamento da instalação/atualização do projeto, com pausar, retomar e cancelar. */
+/** Linha curta de andamento (cartões da tela inicial). */
+export function MiniProgresso({ download: d }: { download: EstadoDownload }): React.JSX.Element {
+  const { t } = useI18n()
+  return (
+    <div className="download mini">
+      <div className="linha-download">
+        <span className="fase">
+          {t(ROTULO_FASE[d.fase])} {d.tag}
+        </span>
+        {d.fase !== 'instalando' && <span className="detalhe">{pct(d)}%</span>}
+      </div>
+      {d.fase === 'instalando' ? <progress /> : <progress max={d.total || 1} value={d.feito} />}
+    </div>
+  )
+}
+
+/** Andamento da operação do projeto, com pausar, retomar e cancelar. */
 export function ProgressoDownload({ download }: { download: EstadoDownload }): React.JSX.Element {
+  const { t, fmt } = useI18n()
   const [erro, setErro] = useState<string | null>(null)
   const [ocupado, setOcupado] = useState(false)
   const d = download
+  const operacao = t(ROTULO_OPERACAO[d.operacao])
 
   const agir = (acao: () => Promise<unknown>): void => {
     setErro(null)
@@ -45,9 +77,9 @@ export function ProgressoDownload({ download }: { download: EstadoDownload }): R
         <>
           <div className="linha-download">
             <span className="fase">
-              {ROTULO_OPERACAO[d.operacao]} {d.tag}: {ROTULO_FASE[d.fase]}
+              {operacao} {d.tag}: {t(ROTULO_FASE[d.fase])}
             </span>
-            <span className="detalhe">{detalhe(d)}</span>
+            <span className="detalhe">{detalhe(d, t, fmt)}</span>
           </div>
           {d.fase === 'instalando' ? <progress /> : <progress max={d.total || 1} value={d.feito} />}
           <div className="botoes">
@@ -57,7 +89,7 @@ export function ProgressoDownload({ download }: { download: EstadoDownload }): R
                 disabled={ocupado}
                 onClick={() => agir(() => window.launcher.pauseDownload(d.id))}
               >
-                Pausar
+                {t('download.pausar')}
               </button>
             )}
             {d.fase === 'pausado' && (
@@ -66,7 +98,7 @@ export function ProgressoDownload({ download }: { download: EstadoDownload }): R
                 disabled={ocupado}
                 onClick={() => agir(() => window.launcher.resumeDownload(d.id))}
               >
-                Retomar
+                {t('download.retomar')}
               </button>
             )}
             {d.fase !== 'instalando' && (
@@ -75,19 +107,17 @@ export function ProgressoDownload({ download }: { download: EstadoDownload }): R
                 disabled={ocupado}
                 onClick={() => agir(() => window.launcher.cancelDownload(d.id))}
               >
-                Cancelar
+                {t('acao.cancelar')}
               </button>
             )}
           </div>
         </>
       )}
       {d.fase === 'concluido' && (
-        <p className="ok">
-          {ROTULO_OPERACAO[d.operacao]} de {d.tag} concluída.
-        </p>
+        <p className="ok">{t('download.concluido', { operacao, tag: d.tag })}</p>
       )}
       {d.fase === 'cancelado' && (
-        <p className="observacao">{ROTULO_OPERACAO[d.operacao]} cancelada.</p>
+        <p className="observacao">{t('download.cancelado', { operacao, tag: d.tag })}</p>
       )}
       {d.avisos?.map((a) => (
         <p key={a} className="alerta">
@@ -95,9 +125,7 @@ export function ProgressoDownload({ download }: { download: EstadoDownload }): R
         </p>
       ))}
       {d.fase === 'erro' && (
-        <p className="erro">
-          {ROTULO_OPERACAO[d.operacao]} falhou: {d.erro}
-        </p>
+        <p className="erro">{t('download.falhou', { operacao, tag: d.tag, erro: d.erro ?? '' })}</p>
       )}
       {erro && <p className="erro">{erro}</p>}
     </div>

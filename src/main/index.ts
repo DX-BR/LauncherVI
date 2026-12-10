@@ -1,7 +1,8 @@
-import { isAbsolute, join } from 'node:path'
-import { app, BrowserWindow, dialog, ipcMain, net, shell } from 'electron'
+import { dirname, isAbsolute, join } from 'node:path'
+import { app, BrowserWindow, dialog, ipcMain, net, safeStorage, shell } from 'electron'
 import { IpcChannels, type AppInfo } from '@shared/api'
 import type { Projeto } from '@shared/catalog'
+import { IDIOMAS, type Configuracoes } from '@shared/configuracoes'
 import type { EscolhaPastaJogo, InfoHardware } from '@shared/hardware'
 import { carregarCatalogo } from './catalog'
 import type { OpcoesInstalar } from '@shared/instalacoes'
@@ -16,7 +17,8 @@ import { Jogador } from './jogo/jogador'
 import type { OpcoesJogar } from '@shared/jogo'
 import { validarPastaJogo } from './pastaJogo'
 import { ArmazemPreferencias } from './preferencias'
-import { resumirProjeto } from './releases'
+import { validarPastaInstalacao } from './pastaInstalacao'
+import { listarVersoes, resumirProjeto } from './releases'
 
 function createWindow(): void {
   const win = new BrowserWindow({
@@ -55,7 +57,7 @@ function createWindow(): void {
   }
 }
 
-function registerIpc(): void {
+async function registerIpc(): Promise<void> {
   ipcMain.handle(IpcChannels.getAppInfo, (): AppInfo => ({
     name: app.getName(),
     version: app.getVersion(),
@@ -67,15 +69,25 @@ function registerIpc(): void {
   }))
   ipcMain.handle(IpcChannels.listProjects, () => carregarCatalogo().projetos)
 
+  const prefs = new ArmazemPreferencias(join(app.getPath('userData'), 'preferencias.json'))
+  // Token opcional: a variável LAUNCHERVI_GITHUB_TOKEN vale mais que o salvo nas configurações.
+  const tokenDaVariavel = process.env['LAUNCHERVI_GITHUB_TOKEN'] || undefined
+  const tokenSalvo = async (): Promise<string | undefined> => {
+    const cifrado = await prefs.tokenCifrado()
+    if (!cifrado || !safeStorage.isEncryptionAvailable()) return undefined
+    try {
+      return safeStorage.decryptString(Buffer.from(cifrado, 'base64'))
+    } catch {
+      return undefined // cifrado por outro usuário do Windows
+    }
+  }
+  const tokenInicial = tokenDaVariavel ?? (await tokenSalvo())
   const cliente = new ClienteGitHub({
     pastaCache: join(pastaLocal(), 'cache', 'github'),
     fetch: (url, init) => net.fetch(String(url), init),
-    // Token opcional (a tela de configurações chega na etapa 8).
-    ...(process.env['LAUNCHERVI_GITHUB_TOKEN'] && {
-      token: process.env['LAUNCHERVI_GITHUB_TOKEN']
-    })
+    ...(tokenInicial && { token: tokenInicial })
   })
-  const prefs = new ArmazemPreferencias(join(app.getPath('userData'), 'preferencias.json'))
+  const pastaAppsPadrao = join(pastaLocal(), 'apps')
 
   const projetoPorId = (id: unknown): Projeto => {
     const p = carregarCatalogo().projetos.find((x) => x.id === id)
@@ -151,6 +163,7 @@ function registerIpc(): void {
 
   const instalador = new Instalador({
     pastaLocal: pastaLocal(),
+    pastaInstalacao: async () => (await prefs.pastaInstalacao()) ?? pastaAppsPadrao,
     estado: new ArmazemEstado(join(pastaLocal(), 'state.json')),
     downloads,
     adaptador: (p) => adaptadorDe(p.adaptador),
@@ -244,6 +257,107 @@ function registerIpc(): void {
     downloads.cancelar(idDownload(id))
   )
   ipcMain.handle(IpcChannels.listDownloads, () => downloads.listar())
+
+  // ---- versões, reparo e backups ----
+  ipcMain.handle(IpcChannels.listVersions, (_e, id: unknown, opcoes: unknown) => {
+    const forcar =
+      typeof opcoes === 'object' && opcoes !== null && 'forcar' in opcoes && opcoes.forcar === true
+    return listarVersoes(cliente, projetoPorId(id), { forcar })
+  })
+  ipcMain.handle(IpcChannels.getRelease, (_e, id: unknown, tag: unknown) => {
+    if (typeof tag !== 'string' || !tag) throw new Error('Versão inválida.')
+    return resumirProjeto(cliente, projetoPorId(id), true, { tag })
+  })
+  ipcMain.handle(
+    IpcChannels.changeVersion,
+    (_e, id: unknown, varianteId: unknown, tag: unknown) => {
+      if (typeof varianteId !== 'string') throw new Error('Variante inválida.')
+      if (typeof tag !== 'string' || !tag) throw new Error('Versão inválida.')
+      return instalador.trocarVersao(projetoPorId(id), varianteId, tag)
+    }
+  )
+  ipcMain.handle(IpcChannels.repairProject, (_e, id: unknown) =>
+    instalador.reparar(projetoPorId(id))
+  )
+  ipcMain.handle(IpcChannels.listBackups, (_e, id: unknown) =>
+    instalador.backups(projetoPorId(id).id)
+  )
+  ipcMain.handle(IpcChannels.backupNow, (_e, id: unknown) =>
+    instalador.backupAgora(projetoPorId(id))
+  )
+  ipcMain.handle(IpcChannels.openBackupFolder, async (_e, id: unknown, nome: unknown) => {
+    const lista = await instalador.backups(projetoPorId(id).id)
+    if (lista.length === 0) throw new Error('Este projeto ainda não tem backups.')
+    // Só pastas da lista: o renderer não escolhe caminhos.
+    const alvo =
+      typeof nome === 'string'
+        ? lista.find((b) => b.nome === nome)?.pasta
+        : dirname(lista[0]!.pasta)
+    if (!alvo) throw new Error('Backup não encontrado.')
+    const erro = await shell.openPath(alvo)
+    if (erro) throw new Error(erro)
+  })
+
+  // ---- configurações ----
+  const configuracoes = async (): Promise<Configuracoes> => {
+    const dados = await prefs.obter()
+    return {
+      idioma: dados.idioma ?? null,
+      pastaInstalacao: dados.pastaInstalacao ?? pastaAppsPadrao,
+      pastaInstalacaoPadrao: !dados.pastaInstalacao,
+      preReleasePadrao: dados.preReleasePadrao,
+      temToken: !!dados.tokenGithub,
+      tokenDaVariavel: !!tokenDaVariavel
+    }
+  }
+  ipcMain.handle(IpcChannels.getSettings, configuracoes)
+  ipcMain.handle(IpcChannels.setLanguage, async (_e, idioma: unknown) => {
+    if (idioma !== null && !IDIOMAS.includes(idioma as (typeof IDIOMAS)[number]))
+      throw new Error('Idioma inválido.')
+    await prefs.definirIdioma(idioma as (typeof IDIOMAS)[number] | null)
+    return configuracoes()
+  })
+  ipcMain.handle(IpcChannels.setPreReleaseAll, async (_e, ativo: unknown) => {
+    if (typeof ativo !== 'boolean') throw new Error('Valor inválido para versões de teste.')
+    await prefs.definirPreReleasePadrao(ativo)
+    return configuracoes()
+  })
+  ipcMain.handle(IpcChannels.chooseInstallFolder, async (e) => {
+    const janela = BrowserWindow.fromWebContents(e.sender)
+    const opcoes: Electron.OpenDialogOptions = {
+      title: 'Escolha a pasta onde os projetos serão instalados',
+      properties: ['openDirectory', 'createDirectory'],
+      defaultPath: (await prefs.pastaInstalacao()) ?? pastaAppsPadrao
+    }
+    const r = janela
+      ? await dialog.showOpenDialog(janela, opcoes)
+      : await dialog.showOpenDialog(opcoes)
+    const pasta = r.filePaths[0]
+    if (r.canceled || !pasta) return { cancelado: true, configuracoes: await configuracoes() }
+    const normal = await validarPastaInstalacao(pasta)
+    await prefs.definirPastaInstalacao(normal === pastaAppsPadrao ? null : normal)
+    return { cancelado: false, configuracoes: await configuracoes() }
+  })
+  ipcMain.handle(IpcChannels.resetInstallFolder, async () => {
+    await prefs.definirPastaInstalacao(null)
+    return configuracoes()
+  })
+  ipcMain.handle(IpcChannels.setGithubToken, async (_e, token: unknown) => {
+    if (token === null) {
+      await prefs.definirTokenCifrado(null)
+      if (!tokenDaVariavel) cliente.definirToken(undefined)
+      return { configuracoes: await configuracoes() }
+    }
+    if (typeof token !== 'string' || !/^[\w-]{20,255}$/.test(token.trim()))
+      throw new Error('Token em formato inesperado (ex.: github_pat_… ou ghp_…).')
+    if (!safeStorage.isEncryptionAvailable())
+      throw new Error('O Windows não ofereceu como guardar o token com segurança.')
+    const limpo = token.trim()
+    const verificacao = await cliente.verificarToken(limpo)
+    await prefs.definirTokenCifrado(safeStorage.encryptString(limpo).toString('base64'))
+    if (!tokenDaVariavel) cliente.definirToken(limpo)
+    return { configuracoes: await configuracoes(), verificacao }
+  })
 }
 
 /** Valida as opções de instalação vindas do renderer. */
@@ -285,9 +399,9 @@ if (!app.requestSingleInstanceLock()) {
     }
   })
 
-  void app.whenReady().then(() => {
+  void app.whenReady().then(async () => {
     app.setAppUserModelId('com.dx.launchervi')
-    registerIpc()
+    await registerIpc()
     createWindow()
 
     app.on('activate', () => {

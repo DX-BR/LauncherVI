@@ -8,37 +8,13 @@ import type {
   ResultadoAcao,
   SessaoJogo
 } from '@shared/jogo'
+import { useProjeto } from './dados'
 import { mensagemErro } from './erros'
-
-const fmtHora = new Intl.DateTimeFormat('pt-BR', { timeStyle: 'short' })
+import { useI18n } from './i18n'
 
 const NOME_CONSOLE: Record<ConsoleJogo, string> = {
   'series-s': 'Series S',
   'series-x': 'Series X'
-}
-const NOME_MODO: Record<ModoJogo, string> = {
-  launcher: 'Launcher do projeto',
-  direto: 'Direto (sem o launcher)'
-}
-
-/** Última sessão de jogo do projeto, atualizada pelos avisos do main. */
-function useSessao(projetoId: string): SessaoJogo | null {
-  const [sessao, setSessao] = useState<SessaoJogo | null>(null)
-  useEffect(() => {
-    let vivo = true
-    void window.launcher.listPlaySessions().then((lista) => {
-      const s = lista.find((x) => x.projetoId === projetoId)
-      if (vivo && s) setSessao((atual) => atual ?? s)
-    })
-    const parar = window.launcher.onPlayUpdate((s) => {
-      if (s.projetoId === projetoId) setSessao(s)
-    })
-    return () => {
-      vivo = false
-      parar()
-    }
-  }, [projetoId])
-  return sessao
 }
 
 function Escolha<T extends string>({
@@ -75,24 +51,30 @@ function Escolha<T extends string>({
 }
 
 function Sessao({ sessao: s }: { sessao: SessaoJogo }): React.JSX.Element {
+  const { t, fmt } = useI18n()
   if (s.fase === 'rodando')
     return (
       <p className="sessao rodando">
         <span className="ponto" aria-hidden="true" />
-        Rodando desde {fmtHora.format(new Date(s.iniciadoEm))} ({s.descricao})
+        {t('jogo.rodandoDesde', { hora: fmt.hora(s.iniciadoEm), oque: s.descricao })}
       </p>
     )
   if (s.fase === 'falhou') return <p className="erro">{s.erro}</p>
   const ok = s.codigo === 0
+  const vars = {
+    oque: s.descricao,
+    hora: fmt.hora(s.encerradoEm ?? s.iniciadoEm),
+    codigo: s.codigo ?? '',
+    hex: s.codigoHex ?? ''
+  }
   return (
     <div className={`sessao ${ok ? 'fim-ok' : 'fim-erro'}`}>
       <p>
-        {s.descricao} encerrado às {fmtHora.format(new Date(s.encerradoEm ?? s.iniciadoEm))}
         {s.codigo === null || s.codigo === undefined
-          ? ' (sem código de saída)'
+          ? t('jogo.encerradoSemCodigo', vars)
           : ok
-            ? ' normalmente.'
-            : ` com o código ${s.codigo} (${s.codigoHex}).`}
+            ? t('jogo.encerradoOk', vars)
+            : t('jogo.encerradoCodigo', vars)}
       </p>
       {s.diagnostico && (
         <div className="diagnostico">
@@ -108,7 +90,7 @@ function Sessao({ sessao: s }: { sessao: SessaoJogo }): React.JSX.Element {
       {!ok && !s.diagnostico && s.final && <pre className="saida">{s.final}</pre>}
       {!ok && (
         <p className="observacao">
-          Saída completa: <code>{s.log}</code>
+          {t('jogo.saidaCompleta')} <code>{s.log}</code>
         </p>
       )}
     </div>
@@ -124,8 +106,13 @@ export function PainelJogo({
   /** Download ou instalação do projeto em andamento. */
   bloqueado: boolean
 }): React.JSX.Element {
+  const { t } = useI18n()
   const id = inst.projetoId
-  const sessao = useSessao(id)
+  const { sessao } = useProjeto(id)
+  const nomeModo: Record<ModoJogo, string> = {
+    launcher: t('jogo.modoLauncher'),
+    direto: t('jogo.modoDireto')
+  }
   const [recursos, setRecursos] = useState<RecursosJogo | null>(null)
   const [opcoes, setOpcoes] = useState<OpcoesJogar>({})
   const [ocupado, setOcupado] = useState<string | null>(null)
@@ -179,13 +166,17 @@ export function PainelJogo({
             })
           }
         >
-          {rodando ? 'Jogando…' : ocupado === 'jogar' ? 'Iniciando…' : 'Jogar'}
+          {rodando
+            ? t('jogo.jogando')
+            : ocupado === 'jogar'
+              ? t('jogo.iniciando')
+              : t('jogo.jogar')}
         </button>
         {recursos.modos.length > 0 && (
           <Escolha
             nome={`modo-${id}`}
             opcoes={recursos.modos}
-            rotulos={NOME_MODO}
+            rotulos={nomeModo}
             valor={modo}
             desativado={travado || rodando}
             aoMudar={(m) => setOpcoes((o) => ({ ...o, modo: m }))}
@@ -203,7 +194,11 @@ export function PainelJogo({
         )}
       </div>
 
-      {pendente && <p className="alerta">{pendente} Use “Configurar” antes de jogar.</p>}
+      {pendente && (
+        <p className="alerta">
+          {pendente} {t('jogo.useConfigurar')}
+        </p>
+      )}
       {sessao && <Sessao sessao={sessao} />}
 
       <div className="botoes ferramentas">
@@ -211,21 +206,21 @@ export function PainelJogo({
           <button
             type="button"
             disabled={travado || rodando}
-            title="Abre o configure.cmd do projeto num terminal, já com a pasta do jogo"
+            title={t('jogo.configurarDica')}
             onClick={() =>
               agir('configurar', async () => {
                 setRecursos(await window.launcher.configureProject(id))
               })
             }
           >
-            {ocupado === 'configurar' ? 'Terminal aberto…' : 'Configurar'}
+            {ocupado === 'configurar' ? t('jogo.terminalAberto') : t('jogo.configurar')}
           </button>
         )}
         {recursos.ajusteNvidia && (
           <button
             type="button"
             disabled={travado || rodando}
-            title="Roda nv-profile como administrador (o Windows pede permissão)"
+            title={t('jogo.nvidiaDica')}
             onClick={() =>
               agir('nvidia', async () => {
                 setResultado(await window.launcher.nvidiaShaderHeap(id))
@@ -233,8 +228,8 @@ export function PainelJogo({
             }
           >
             {ocupado === 'nvidia'
-              ? 'Aguardando o administrador…'
-              : `Ajuste NVIDIA (shader heap ${recursos.ajusteNvidia.mb} MB)`}
+              ? t('jogo.aguardandoAdmin')
+              : t('jogo.ajusteNvidia', { mb: recursos.ajusteNvidia.mb })}
           </button>
         )}
         <button
@@ -242,7 +237,7 @@ export function PainelJogo({
           disabled={!!ocupado || !!inst.pastaAusente}
           onClick={() => agir('logs', () => window.launcher.openLogsFolder(id))}
         >
-          Abrir pasta de logs
+          {t('jogo.abrirLogs')}
         </button>
         {recursos.zipLogs && (
           <button
@@ -254,7 +249,7 @@ export function PainelJogo({
               })
             }
           >
-            {ocupado === 'zip' ? 'Gerando zip…' : 'Gerar zip de logs'}
+            {ocupado === 'zip' ? t('jogo.gerandoZip') : t('jogo.zipLogs')}
           </button>
         )}
       </div>

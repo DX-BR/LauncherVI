@@ -1,11 +1,20 @@
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { dirname } from 'node:path'
 import { z } from 'zod'
+import { IDIOMAS, type Idioma } from '@shared/configuracoes'
 import type { OpcoesJogar } from '@shared/jogo'
 
 const preferenciasSchema = z.object({
   /** Por projeto: mostrar versões de teste (pre-release). */
   preRelease: z.record(z.string(), z.boolean()).default({}),
+  /** Versões de teste nos projetos sem escolha própria. */
+  preReleasePadrao: z.boolean().default(false),
+  /** Idioma da interface (ausente: o do sistema). */
+  idioma: z.enum(IDIOMAS).optional(),
+  /** Pasta onde as próximas instalações são criadas (ausente: a padrão). */
+  pastaInstalacao: z.string().optional(),
+  /** Token do GitHub cifrado pelo Windows (safeStorage/DPAPI), em base64. */
+  tokenGithub: z.string().optional(),
   /** Pasta do jogo (a que tem o game_scarlett_master.exe), comum a todos os projetos. */
   pastaJogo: z.string().optional(),
   /** Por projeto: console e modo escolhidos da última vez em Jogar. */
@@ -40,7 +49,49 @@ export class ArmazemPreferencias {
   }
 
   async incluirPreRelease(projetoId: string): Promise<boolean> {
-    return (await this.obter()).preRelease[projetoId] ?? false
+    const dados = await this.obter()
+    return dados.preRelease[projetoId] ?? dados.preReleasePadrao
+  }
+
+  /** Liga/desliga versões de teste em todos os projetos (desfaz as escolhas por projeto). */
+  async definirPreReleasePadrao(ativo: boolean): Promise<void> {
+    const dados = await this.obter()
+    dados.preReleasePadrao = ativo
+    dados.preRelease = {}
+    await this.salvar(dados)
+  }
+
+  async idioma(): Promise<Idioma | undefined> {
+    return (await this.obter()).idioma
+  }
+
+  async definirIdioma(idioma: Idioma | null): Promise<void> {
+    const dados = await this.obter()
+    if (idioma) dados.idioma = idioma
+    else delete dados.idioma
+    await this.salvar(dados)
+  }
+
+  async pastaInstalacao(): Promise<string | undefined> {
+    return (await this.obter()).pastaInstalacao
+  }
+
+  async definirPastaInstalacao(pasta: string | null): Promise<void> {
+    const dados = await this.obter()
+    if (pasta) dados.pastaInstalacao = pasta
+    else delete dados.pastaInstalacao
+    await this.salvar(dados)
+  }
+
+  async tokenCifrado(): Promise<string | undefined> {
+    return (await this.obter()).tokenGithub
+  }
+
+  async definirTokenCifrado(token: string | null): Promise<void> {
+    const dados = await this.obter()
+    if (token) dados.tokenGithub = token
+    else delete dados.tokenGithub
+    await this.salvar(dados)
   }
 
   async definirPreRelease(projetoId: string, ativo: boolean): Promise<void> {

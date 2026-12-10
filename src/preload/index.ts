@@ -42,7 +42,23 @@ const api: LauncherApi = {
   configureProject: (projetoId) => ipcRenderer.invoke(IpcChannels.configureProject, projetoId),
   nvidiaShaderHeap: (projetoId) => ipcRenderer.invoke(IpcChannels.nvidiaShaderHeap, projetoId),
   openLogsFolder: (projetoId) => ipcRenderer.invoke(IpcChannels.openLogsFolder, projetoId),
-  zipLogs: (projetoId) => ipcRenderer.invoke(IpcChannels.zipLogs, projetoId)
+  zipLogs: (projetoId) => ipcRenderer.invoke(IpcChannels.zipLogs, projetoId),
+  listVersions: (projetoId, opcoes) =>
+    ipcRenderer.invoke(IpcChannels.listVersions, projetoId, opcoes),
+  getRelease: (projetoId, tag) => ipcRenderer.invoke(IpcChannels.getRelease, projetoId, tag),
+  changeVersion: (projetoId, varianteId, tag) =>
+    ipcRenderer.invoke(IpcChannels.changeVersion, projetoId, varianteId, tag),
+  repairProject: (projetoId) => ipcRenderer.invoke(IpcChannels.repairProject, projetoId),
+  listBackups: (projetoId) => ipcRenderer.invoke(IpcChannels.listBackups, projetoId),
+  backupNow: (projetoId) => ipcRenderer.invoke(IpcChannels.backupNow, projetoId),
+  openBackupFolder: (projetoId, nome) =>
+    ipcRenderer.invoke(IpcChannels.openBackupFolder, projetoId, nome),
+  getSettings: () => ipcRenderer.invoke(IpcChannels.getSettings),
+  setLanguage: (idioma) => ipcRenderer.invoke(IpcChannels.setLanguage, idioma),
+  setPreReleaseAll: (ativo) => ipcRenderer.invoke(IpcChannels.setPreReleaseAll, ativo),
+  chooseInstallFolder: () => ipcRenderer.invoke(IpcChannels.chooseInstallFolder),
+  resetInstallFolder: () => ipcRenderer.invoke(IpcChannels.resetInstallFolder),
+  setGithubToken: (token) => ipcRenderer.invoke(IpcChannels.setGithubToken, token)
 }
 
 contextBridge.exposeInMainWorld('launcher', api)
