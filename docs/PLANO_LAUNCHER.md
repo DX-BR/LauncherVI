@@ -176,7 +176,7 @@ Pedido do usuário em 10/12/2026: incluir o [LarpCity Neo](https://github.com/la
 ## Decisões em aberto
 
 - ~~Assinar o instalador (custo do certificado) ou aceitar o aviso do SmartScreen.~~ Decidido na etapa 9: sem assinatura por enquanto.
-- Tornar público o repo do LauncherVI (enquanto for privado, o auto-update precisa de token).
+- ~~Tornar público o repo do LauncherVI (enquanto for privado, o auto-update precisa de token).~~ Feito em 10/12/2026 (ver `docs/PLANO_PUBLICO.md`).
 - Linux/Proton: só o LarpCity tem build; fica para depois?
 - Catálogo remoto (para adicionar forks sem lançar versão nova): entra na etapa 2 ou depois da 9?
 - Aviso legal e créditos: falar com os autores dos projetos antes de divulgar o launcher.
