@@ -25,8 +25,11 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 30
     steps:
-      # O Git do runner Windows converte para CRLF no checkout; o Prettier confere LF.
-      - run: git config --global core.autocrlf false
+      # O Git do runner Windows converte para CRLF no checkout (o `text=auto` do .gitattributes
+      # usa o fim de linha nativo); o Prettier confere LF.
+      - run: |
+          git config --global core.autocrlf false
+          git config --global core.eol lf
       - uses: actions/checkout@v5
 
       - uses: actions/setup-node@v5
@@ -56,8 +59,11 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 30
     steps:
-      # O Git do runner Windows converte para CRLF no checkout; o Prettier confere LF.
-      - run: git config --global core.autocrlf false
+      # O Git do runner Windows converte para CRLF no checkout (o `text=auto` do .gitattributes
+      # usa o fim de linha nativo); o Prettier confere LF.
+      - run: |
+          git config --global core.autocrlf false
+          git config --global core.eol lf
       - uses: actions/checkout@v5
 
       - uses: actions/setup-node@v5
