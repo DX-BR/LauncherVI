@@ -192,7 +192,7 @@ async function registerIpc(): Promise<void> {
         ? 'Há downloads ou instalações em andamento. Espere terminarem para reiniciar o launcher.'
         : null
   })
-  autoUpdater.logger = criarLogAtualizacao(join(pastaLocal(), 'logs', 'atualizacao.log'))
+  autoUpdater.logger = criarLog(join(pastaLocal(), 'logs', 'atualizacao.log'))
   atualizador.iniciar()
   ipcMain.handle(IpcChannels.getLauncherUpdate, () => atualizador.obter())
   ipcMain.handle(IpcChannels.checkLauncherUpdate, () => atualizador.verificar())
@@ -203,7 +203,8 @@ async function registerIpc(): Promise<void> {
     return id
   }
 
-  const instalador = new Instalador({
+  const logLauncher = criarLog(join(pastaLocal(), 'logs', 'launcher.log'))
+  const instalador: Instalador = new Instalador({
     pastaLocal: pastaLocal(),
     pastaInstalacao: async () => (await prefs.pastaInstalacao()) ?? pastaAppsPadrao,
     estado: new ArmazemEstado(join(pastaLocal(), 'state.json')),
@@ -216,7 +217,10 @@ async function registerIpc(): Promise<void> {
       return pasta && (await validarPastaJogo(pasta)).valida ? pasta : null
     },
     executar: criarExecutor(join(pastaLocal(), 'logs')),
-    processosNaPasta
+    processosNaPasta,
+    jogoAberto: (id): boolean =>
+      jogador.listar().some((s) => s.projetoId === id && s.fase === 'rodando'),
+    registrar: (linha) => logLauncher.info(linha)
   })
 
   const medidorCache = new MedidorCache()
@@ -346,6 +350,17 @@ async function registerIpc(): Promise<void> {
   })
 
   // ---- cache e espaço ----
+  ipcMain.handle(IpcChannels.clearCache, async (_e, id: unknown, caminhos: unknown) => {
+    const projeto = projetoPorId(id)
+    if (
+      caminhos !== undefined &&
+      (!Array.isArray(caminhos) || !caminhos.every((c) => typeof c === 'string'))
+    )
+      throw new Error('Pastas de cache inválidas.')
+    return instalador
+      .limparCache(projeto, caminhos as string[] | undefined)
+      .finally(() => medidorCache.invalidar(projeto.id))
+  })
   ipcMain.handle(IpcChannels.getCacheInfo, async (_e, id: unknown, opcoes: unknown) => {
     const projeto = projetoPorId(id)
     const forcar =
@@ -502,8 +517,8 @@ function lerOpcoesJogar(opcoes: unknown): OpcoesJogar {
   return r
 }
 
-/** Log do electron-updater em %LOCALAPPDATA%\\LauncherVI\\logs\\atualizacao.log (sem crescer demais). */
-function criarLogAtualizacao(arquivo: string): Logger {
+/** Log em %LOCALAPPDATA%\\LauncherVI\\logs (sem crescer demais): o do electron-updater e o do launcher. */
+function criarLog(arquivo: string): Logger {
   const escrever =
     (nivel: string) =>
     (msg?: unknown): void => {
@@ -512,7 +527,7 @@ function criarLogAtualizacao(arquivo: string): Logger {
         if (existsSync(arquivo) && statSync(arquivo).size > 1024 * 1024) rmSync(arquivo)
         appendFileSync(arquivo, `${new Date().toISOString()} [${nivel}] ${String(msg)}\n`)
       } catch {
-        // log é só ajuda: nunca derruba a atualização
+        // log é só ajuda: nunca derruba a operação
       }
     }
   return { info: escrever('info'), warn: escrever('aviso'), error: escrever('erro') }

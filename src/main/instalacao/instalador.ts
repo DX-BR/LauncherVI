@@ -1,5 +1,7 @@
 import { rename, rmdir } from 'node:fs/promises'
+import { homedir } from 'node:os'
 import { basename, dirname, join } from 'node:path'
+import type { ResultadoLimparCache } from '@shared/cache'
 import type { Projeto } from '@shared/catalog'
 import { downloadAtivo, type EstadoDownload } from '@shared/downloads'
 import type {
@@ -15,6 +17,7 @@ import type { ResumoProjeto } from '@shared/releases'
 import type { Adapter, ContextoAdaptador, PlanoAtualizacao, VersaoNova } from '../adaptadores/tipos'
 import type { ContextoFinalizar, GerenciadorDownloads } from '../download/gerenciador'
 import { fazerBackup, listarBackups, restaurarUltimo, type ItemBackup } from './backup'
+import { limparPastasCache } from './cache'
 import type { ArmazemEstado } from './estado'
 import { apagarPasta, copiarSeExistir, existe, mesclarPasta, nomeDePasta, vazia } from './pastas'
 import type { Executor } from './processos'
@@ -33,6 +36,10 @@ export interface OpcoesInstalador {
   pastaJogo: () => Promise<string | null>
   executar: Executor
   processosNaPasta: (pasta: string) => Promise<string[]>
+  /** O jogo do projeto foi aberto pelo launcher e ainda está rodando. */
+  jogoAberto?: (projetoId: string) => boolean
+  /** Linha para o log do launcher. */
+  registrar?: (linha: string) => void
   agora?: () => Date
 }
 
@@ -425,6 +432,59 @@ export class Instalador {
         await rmdir(pai).catch(() => undefined)
       await this.op.estado.remover(projeto.id)
       return resultado
+    })
+  }
+
+  /**
+   * Apaga o conteúdo das pastas de cache do projeto (todas, ou só `caminhos`, que precisam estar
+   * entre as declaradas pelo adaptador). As pastas ficam. Recusa com o jogo aberto ou com outra
+   * operação em andamento no projeto.
+   */
+  async limparCache(projeto: Projeto, caminhos?: string[]): Promise<ResultadoLimparCache> {
+    return this.exclusivo(projeto.id, async () => {
+      const inst = await this.instalacao(projeto)
+      if (this.op.jogoAberto?.(projeto.id))
+        throw new ErroInstalacao(
+          `${projeto.nome} está aberto. Feche o jogo antes de limpar o cache.`
+        )
+      await this.conferirParado(projeto, [
+        inst.pasta,
+        ...(inst.anterior ? [inst.anterior.pasta] : [])
+      ])
+      const ad = this.op.adaptador(projeto)
+      const pastaJogo = await this.op.pastaJogo()
+      const env = (nome: string): string[] => (process.env[nome] ? [process.env[nome]!] : [])
+      const r = await limparPastasCache({
+        declaradas: await ad.pastasCache(inst.pasta),
+        ...(caminhos && { caminhos }),
+        limites: {
+          instalacao: inst.pasta,
+          protegidas: [
+            this.op.pastaLocal,
+            dirname(inst.pasta),
+            homedir(),
+            ...env('USERPROFILE'),
+            ...env('LOCALAPPDATA'),
+            ...env('APPDATA')
+          ],
+          foraDe: [
+            join(this.op.pastaLocal, 'backups'),
+            ...(pastaJogo ? [pastaJogo] : []),
+            ...(inst.anterior && inst.anterior.pasta !== inst.pasta ? [inst.anterior.pasta] : [])
+          ]
+        }
+      }).catch((e: unknown) => {
+        throw new ErroInstalacao(e instanceof Error ? e.message : String(e))
+      })
+      const mb = (b: number): string => `${(b / 1024 / 1024).toFixed(1)} MB`
+      this.op.registrar?.(
+        `Cache de ${projeto.nome} (${inst.tag}) limpo: ${mb(r.liberadoBytes)} liberados. ` +
+          (r.pastas
+            .map((p) => `${p.caminho}: ${p.arquivos} arquivos, ${mb(p.liberadoBytes)}`)
+            .join('; ') || 'nenhuma pasta de cache no disco') +
+          (r.avisos.length ? ` Avisos: ${r.avisos.join(' ')}` : '')
+      )
+      return r
     })
   }
 

@@ -23,3 +23,13 @@ export interface InfoCache {
   /** Quando foi medido (ISO). */
   medidoEm: string
 }
+
+/** Resultado de limpar o cache de um projeto. */
+export interface ResultadoLimparCache {
+  /** Soma do que foi apagado. */
+  liberadoBytes: number
+  /** Cada pasta limpa (as que não existiam ficam de fora). */
+  pastas: { caminho: string; rotulo: string; liberadoBytes: number; arquivos: number }[]
+  /** Arquivos em uso que ficaram, um aviso por pasta. */
+  avisos: string[]
+}

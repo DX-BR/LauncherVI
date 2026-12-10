@@ -78,7 +78,11 @@ Pronto quando: cada adaptador devolve as pastas de cache certas e os testes pass
 
 Pronto quando: `getCacheInfo` devolve os tamanhos certos para um projeto instalado, sem travar a interface.
 
-### Etapa 3 — Limpar o cache (main + IPC)
+### Etapa 3 — Limpar o cache (main + IPC) — ✅ feita em 10/12/2026
+
+**Feito:** em `cache.ts`, `motivoRecusa` (validação pura do texto do caminho), `esvaziarPasta` (apaga arquivo por arquivo, em lotes de 32; links e junções de dentro saem sem tocar no destino; o que está em uso fica e é listado) e `limparPastasCache` (confere todas as pastas antes de apagar, de novo pelo caminho real se a pasta for link/junção, e só limpa as que existem). `Instalador.limparCache` usa a trava de operação do projeto e recusa com o jogo aberto pelo launcher (`jogoAberto`, das sessões do `Jogador`) ou por fora (`processosNaPasta` na instalação e na versão anterior). Protegidas (nem iguais nem acima): a pasta do launcher, a pasta do projeto em `apps\`, o perfil do usuário, `LOCALAPPDATA` e `APPDATA`; a pasta limpa também não pode ficar dentro dos backups, da pasta do jogo nem da versão anterior. **Pasta externa só com "cache" no nome** (o `cacheDir` do VODKA e o `cache_dir` do Bandaid vêm da configuração do usuário); pastas `compartilhada` podem ser limpas (a etapa 4 avisa). `clearCache` na API, no preload e no main (invalida a medição); o log vai para `logs\launcher.log`. No app empacotado (10/12/2026, `LOCALAPPDATA` isolado, instalações falsas do LarpCity e do Bandaid): recusou caminho não declarado, argumento inválido e o jogo aberto (`xenia_canary.exe` na pasta); depois limpou 4,8 MB e 1,4 MB, manteve as pastas, o save e a versão anterior, e o `getCacheInfo` seguinte já veio zerado. Arquivo travado de verdade (`FileShare.None`) foi pulado e o resto apagado.
+
+**Falta:** nada
 
 - `clearCache(projetoId, caminhos?: string[])`: sem `caminhos`, limpa todas as pastas do projeto; com eles, só as escolhidas (que precisam estar entre as que o adaptador declarou).
 - Validação antes de apagar (função pura, testada): caminho absoluto, normalizado, dentro da instalação ou igual a uma pasta externa declarada, e nunca a raiz, a pasta do jogo, a instalação, `data\` inteira nem a pasta de backups.
