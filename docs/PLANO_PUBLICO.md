@@ -21,6 +21,7 @@ e o auto-update funcionando sem token.
 - Extras: **configuração do GitHub, `SECURITY.md`, modelos de issue e `CONTRIBUTING.md`**.
 - Depois de abrir: **lançar a 0.1.4** e testar o auto-update sem token a partir da 0.1.3 instalada.
 - Mudar a visibilidade do repositório para público: **feito pelo usuário** no GitHub.
+- Token do GitHub: **sai do app** (campo nas Configurações, token salvo cifrado e token no auto-update), porque com o repositório público não é mais preciso. Fica só a variável `LAUNCHERVI_GITHUB_TOKEN` para desenvolvimento e CI.
 
 ### Etapa 1 — Licença e limpeza do repositório — ✅ feita em 10/12/2026
 
@@ -30,20 +31,21 @@ e o auto-update funcionando sem token.
 
 **Falta:** nada. Notas: o `LICENSE` veio da API de licenças do GitHub (`gh api licenses/gpl-3.0`), texto integral da GPL-3.0. Os 9 PNGs e o `CLAUDE.md` continuam no disco; nada no código apontava para eles (só o `.prettierignore` cita o `CLAUDE.md`, inofensivo). O `npm run format:check` local acusa 18 arquivos só por CRLF da cópia de trabalho (`core.autocrlf=true`); com `--end-of-line auto` passa, e o CI confere em LF.
 
-### Etapa 2 — Auto-update sem falar em repositório privado
+### Etapa 2 — Auto-update sem repositório privado e sem token do GitHub — ✅ feita em 10/12/2026
 
-- `src/main/atualizador.ts`: trocar o comentário do token (linha 29 e 81) e a mensagem de 404 (linha 144) por algo neutro ("Nenhuma versão do LauncherVI foi encontrada no GitHub."), mantendo o token como opção para o limite de consultas.
-- Ajustar o teste em `src/main/atualizador.test.ts` e conferir as traduções em `src/renderer/src/i18n/` se a mensagem passar por lá.
-- `npm run lint`, `typecheck` e `test`.
+- `src/main/atualizador.ts`: mensagens de 404 e 403 sem falar em repositório privado nem em token ("Nenhuma versão do LauncherVI foi encontrada no GitHub.").
+- Tirar o token do app (decisão do usuário): seção "Token do GitHub" das Configurações, token salvo cifrado nas preferências, canal IPC `setGithubToken`, `verificarToken` do cliente e o token do auto-update.
+- Manter a variável `LAUNCHERVI_GITHUB_TOKEN` só no cliente da API, para desenvolvimento e para o CI (`maquina-limpa`, que divide o limite de 60 consultas/h com outros no runner).
+- `npm run lint`, `typecheck`, `test` e `e2e`.
 
-**Falta:** tudo.
+**Falta:** nada. Notas: removidos `definirToken` (atualizador e cliente), `verificarToken`, `tokenCifrado`/`definirTokenCifrado` e o campo `tokenGithub` das preferências, `temToken`/`tokenDaVariavel`/`ResultadoToken` de `src/shared/configuracoes.ts`, `setGithubToken` da API e do preload, o componente `TokenGithub`, as chaves `config.token*`/`config.salvarToken`/`config.verificando`/`config.removerToken` do i18n e o CSS `.linha-token`. O auto-update usa `setFeedURL({ provider: 'github', owner, repo })` sem token. Quem tinha token salvo não perde nada: o schema das preferências (`z.object`) descarta a chave antiga e ela some do `preferencias.json` no próximo salvamento. Lint com os mesmos 8 avisos de antes (`react-refresh`), typecheck ok, 254 testes unitários e 4 e2e passando (o `instalado.spec.ts` só roda no CI).
 
 ### Etapa 3 — README para o público
 
 - Resumo curto em inglês no topo (o que é, como instalar, link para Releases).
 - Seção **Aviso / Disclaimer** em PT e EN.
 - Seção **Como instalar** para quem só quer usar: baixar `LauncherVI-Setup-<versão>.exe` em Releases, aviso do SmartScreen, requisitos (Windows x64, ter o jogo).
-- Tirar o parágrafo "Enquanto o repositório for privado…" e explicar o token só como forma de subir o limite de 60 consultas/h.
+- Tirar o parágrafo "Enquanto o repositório for privado…"; a variável `LAUNCHERVI_GITHUB_TOKEN` aparece só na parte de desenvolvimento.
 - Links para `CONTRIBUTING.md`, `SECURITY.md` e `LICENSE`.
 
 **Falta:** tudo.

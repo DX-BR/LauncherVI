@@ -14,7 +14,7 @@ export interface Updater {
   autoInstallOnAppQuit: boolean
   allowPrerelease: boolean
   allowDowngrade: boolean
-  setFeedURL(opcoes: { provider: 'github'; owner: string; repo: string; token?: string }): void
+  setFeedURL(opcoes: { provider: 'github'; owner: string; repo: string }): void
   checkForUpdates(): Promise<unknown>
   quitAndInstall(isSilent?: boolean, isForceRunAfter?: boolean): void
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- cada evento traz um tipo
@@ -26,8 +26,6 @@ export interface OpcoesAtualizador {
   versaoAtual: string
   /** false fora do app instalado: nada é verificado. */
   ativo: boolean
-  /** Token do GitHub (necessário enquanto o repo for privado). */
-  token?: string
   notificar: (estado: EstadoAtualizacao) => void
   /** Motivo para não reiniciar agora (ex.: download em andamento); null libera. */
   impedimento: () => string | null
@@ -47,7 +45,7 @@ export class Atualizador {
     u.autoInstallOnAppQuit = true
     u.allowPrerelease = false
     u.allowDowngrade = false
-    this.definirToken(op.token)
+    u.setFeedURL({ provider: 'github', ...REPO_LAUNCHER })
 
     u.on('checking-for-update', () => this.mudar({ fase: 'verificando', erro: undefined }))
     u.on('update-not-available', () =>
@@ -76,16 +74,6 @@ export class Atualizador {
 
   obter(): EstadoAtualizacao {
     return { ...this.estado }
-  }
-
-  /** Troca o token usado nas consultas (o repo privado só responde com ele). */
-  definirToken(token: string | undefined): void {
-    if (!this.op.ativo) return
-    this.op.updater.setFeedURL({
-      provider: 'github',
-      ...REPO_LAUNCHER,
-      ...(token && { token })
-    })
   }
 
   /** Primeira checagem logo depois de abrir e depois a cada 6 h. */
@@ -141,9 +129,9 @@ export class Atualizador {
 export function traduzirErro(e: unknown): string {
   const msg = e instanceof Error ? e.message : String(e)
   if (/\b404\b/.test(msg) || /Not Found/i.test(msg))
-    return 'As versões do LauncherVI não foram encontradas no GitHub (repositório privado ou ainda sem release). Com o repositório privado, configure um token do GitHub com acesso a ele.'
+    return 'Nenhuma versão do LauncherVI foi encontrada no GitHub.'
   if (/\b(401|403)\b/.test(msg))
-    return 'O GitHub recusou a consulta (token sem acesso ao repositório do LauncherVI ou limite de consultas atingido).'
+    return 'O GitHub recusou a consulta (limite de consultas atingido). Tente de novo mais tarde.'
   if (/No published versions/i.test(msg)) return 'Ainda não há versão do LauncherVI publicada.'
   if (/ERR_INTERNET_DISCONNECTED|ENOTFOUND|ECONNREFUSED|ETIMEDOUT|ERR_NAME_NOT_RESOLVED/i.test(msg))
     return 'Sem conexão com o GitHub para procurar atualizações do LauncherVI.'

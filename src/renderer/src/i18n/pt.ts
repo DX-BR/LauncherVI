@@ -273,18 +273,6 @@ export const pt = {
   'config.testeTodos': 'Mostrar versões de teste em todos os projetos',
   'config.testeTodosNota':
     'Mudar aqui desfaz a escolha de cada projeto; depois, cada um ainda pode mudar a sua na página dele.',
-  'config.token': 'Token do GitHub (opcional)',
-  'config.tokenExplicacao':
-    'Sem token, o GitHub permite 60 consultas por hora. Com um token pessoal (fine-grained, sem nenhuma permissão), 5000. Ele fica guardado cifrado pelo Windows.',
-  'config.semToken': 'Sem token.',
-  'config.tokenSalvo': 'Token salvo.',
-  'config.tokenVariavel':
-    'A variável LAUNCHERVI_GITHUB_TOKEN está definida e vale mais que o token salvo.',
-  'config.salvarToken': 'Conferir e salvar',
-  'config.verificando': 'Conferindo…',
-  'config.removerToken': 'Remover token',
-  'config.tokenOk': 'Token aceito: {limite} consultas por hora ({restante} restantes agora).',
-  'config.tokenRemovido': 'Token removido.',
   'config.aparencia': 'Aparência',
   'config.fundo': 'Imagem de fundo',
   'config.fundoExplicacao':

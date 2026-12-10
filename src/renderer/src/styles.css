@@ -378,17 +378,6 @@ input[type='text'] {
   cursor: pointer;
 }
 
-.linha-token {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.linha-token input {
-  flex: 1;
-  min-width: 220px;
-}
-
 /* ---- cartões ---- */
 
 .cartao {

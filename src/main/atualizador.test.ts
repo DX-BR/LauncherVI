@@ -25,14 +25,13 @@ class UpdaterFalso extends EventEmitter implements Updater {
   }
 }
 
-function criar(extra: { ativo?: boolean; token?: string; impedimento?: string | null } = {}) {
+function criar(extra: { ativo?: boolean; impedimento?: string | null } = {}) {
   const updater = new UpdaterFalso()
   const avisos: EstadoAtualizacao[] = []
   const at = new Atualizador({
     updater,
     versaoAtual: '0.1.1',
     ativo: extra.ativo ?? true,
-    ...(extra.token && { token: extra.token }),
     notificar: (e) => avisos.push(e),
     impedimento: () => extra.impedimento ?? null,
     agora: () => new Date('2026-12-10T12:00:00Z')
@@ -56,13 +55,6 @@ describe('Atualizador', () => {
     expect(updater.allowPrerelease).toBe(false)
     expect(updater.allowDowngrade).toBe(false)
     expect(updater.feed).toEqual({ provider: 'github', owner: 'DX-BR', repo: 'LauncherVI' })
-  })
-
-  it('usa o token quando há um (repo privado) e o tira quando é apagado', () => {
-    const { updater, at } = criar({ token: 'ghp_abc' })
-    expect(updater.feed).toMatchObject({ token: 'ghp_abc' })
-    at.definirToken(undefined)
-    expect(updater.feed).not.toHaveProperty('token')
   })
 
   it('segue os eventos até a versão pronta e reinicia instalando em silêncio', () => {
@@ -95,7 +87,7 @@ describe('Atualizador', () => {
     })
     updater.emit('error', new Error('HttpError: 404 Not Found'))
     expect(at.obter().fase).toBe('erro')
-    expect(at.obter().erro).toMatch(/token/)
+    expect(at.obter().erro).toMatch(/Nenhuma versão/)
     updater.emit('update-downloaded', { version: '0.1.2' })
     updater.emit('error', new Error('net::ERR_INTERNET_DISCONNECTED'))
     expect(at.obter().fase).toBe('pronta')

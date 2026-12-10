@@ -273,18 +273,6 @@ export const en: Record<Chave, string> = {
   'config.testeTodos': 'Show test versions in all projects',
   'config.testeTodosNota':
     'Changing this resets the choice of each project; afterwards each one can still change its own on its page.',
-  'config.token': 'GitHub token (optional)',
-  'config.tokenExplicacao':
-    'Without a token, GitHub allows 60 requests per hour. With a personal token (fine-grained, no permissions), 5000. It is stored encrypted by Windows.',
-  'config.semToken': 'No token.',
-  'config.tokenSalvo': 'Token saved.',
-  'config.tokenVariavel':
-    'The LAUNCHERVI_GITHUB_TOKEN variable is set and takes precedence over the saved token.',
-  'config.salvarToken': 'Check and save',
-  'config.verificando': 'Checking…',
-  'config.removerToken': 'Remove token',
-  'config.tokenOk': 'Token accepted: {limite} requests per hour ({restante} left now).',
-  'config.tokenRemovido': 'Token removed.',
   'config.aparencia': 'Appearance',
   'config.fundo': 'Background image',
   'config.fundoExplicacao':

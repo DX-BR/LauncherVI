@@ -145,73 +145,6 @@ function Preferencias({
   )
 }
 
-function TokenGithub({
-  config,
-  definir
-}: {
-  config: Configuracoes
-  definir: (c: Configuracoes) => void
-}): React.JSX.Element {
-  const { t } = useI18n()
-  const { ocupado, erro, ok, agir } = useAcao()
-  const [token, setToken] = useState('')
-  return (
-    <section className="cartao secao">
-      <h2>{t('config.token')}</h2>
-      <p className="observacao">{t('config.tokenExplicacao')}</p>
-      <p>
-        <strong>{config.temToken ? t('config.tokenSalvo') : t('config.semToken')}</strong>
-      </p>
-      {config.tokenDaVariavel && <p className="alerta">{t('config.tokenVariavel')}</p>}
-      <form
-        className="linha-token"
-        onSubmit={(e) => {
-          e.preventDefault()
-          agir(async () => {
-            const r = await window.launcher.setGithubToken(token)
-            definir(r.configuracoes)
-            setToken('')
-            return r.verificacao
-              ? t('config.tokenOk', {
-                  limite: r.verificacao.limite,
-                  restante: r.verificacao.restante
-                })
-              : null
-          })
-        }}
-      >
-        <input
-          type="password"
-          autoComplete="off"
-          spellCheck={false}
-          placeholder="github_pat_…"
-          value={token}
-          onChange={(e) => setToken(e.target.value)}
-          aria-label={t('config.token')}
-        />
-        <button type="submit" disabled={ocupado || !token.trim()}>
-          {ocupado ? t('config.verificando') : t('config.salvarToken')}
-        </button>
-        {config.temToken && (
-          <button
-            type="button"
-            disabled={ocupado}
-            onClick={() =>
-              agir(async () => {
-                definir((await window.launcher.setGithubToken(null)).configuracoes)
-                return t('config.tokenRemovido')
-              })
-            }
-          >
-            {t('config.removerToken')}
-          </button>
-        )}
-      </form>
-      <Retorno erro={erro} ok={ok} />
-    </section>
-  )
-}
-
 function Aparencia({
   config,
   definir
@@ -289,7 +222,6 @@ export function TelaConfiguracoes(): React.JSX.Element {
           <SecaoArmazenamento />
         </div>
         <div className="coluna">
-          {config && <TokenGithub config={config} definir={definirConfig} />}
           <SecaoAtualizacao />
           <PainelPc hw={hw} />
           {info && (

@@ -1,7 +1,7 @@
 import { appendFileSync, existsSync, mkdirSync, rmSync, statSync } from 'node:fs'
 import { copyFile, readFile, rm, stat } from 'node:fs/promises'
 import { dirname, extname, isAbsolute, join } from 'node:path'
-import { app, BrowserWindow, dialog, ipcMain, net, safeStorage, shell } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, net, shell } from 'electron'
 import { autoUpdater, type Logger } from 'electron-updater'
 import { IpcChannels, type AppInfo } from '@shared/api'
 import type { Projeto } from '@shared/catalog'
@@ -83,18 +83,8 @@ async function registerIpc(): Promise<void> {
   ipcMain.handle(IpcChannels.listProjects, () => carregarCatalogo().projetos)
 
   const prefs = new ArmazemPreferencias(join(app.getPath('userData'), 'preferencias.json'))
-  // Token opcional: a variável LAUNCHERVI_GITHUB_TOKEN vale mais que o salvo nas configurações.
+  // Só para desenvolvimento e CI: um token na variável sobe o limite de 60 consultas/h da API.
   const tokenDaVariavel = process.env['LAUNCHERVI_GITHUB_TOKEN'] || undefined
-  const tokenSalvo = async (): Promise<string | undefined> => {
-    const cifrado = await prefs.tokenCifrado()
-    if (!cifrado || !safeStorage.isEncryptionAvailable()) return undefined
-    try {
-      return safeStorage.decryptString(Buffer.from(cifrado, 'base64'))
-    } catch {
-      return undefined // cifrado por outro usuário do Windows
-    }
-  }
-  const tokenInicial = tokenDaVariavel ?? (await tokenSalvo())
   const cliente = new ClienteGitHub({
     pastaCache: join(pastaLocal(), 'cache', 'github'),
     fetch: buscarNaRede,
@@ -102,7 +92,7 @@ async function registerIpc(): Promise<void> {
       pastaCache: join(pastaLocal(), 'cache', 'espelho'),
       fetch: buscarNaRede
     }),
-    ...(tokenInicial && { token: tokenInicial })
+    ...(tokenDaVariavel && { token: tokenDaVariavel })
   })
   const pastaAppsPadrao = join(pastaLocal(), 'apps')
 
@@ -182,7 +172,6 @@ async function registerIpc(): Promise<void> {
       app.isPackaged &&
       existsSync(join(process.resourcesPath, 'app-update.yml')) &&
       existsSync(join(dirname(process.execPath), 'Uninstall LauncherVI.exe')),
-    ...(tokenInicial && { token: tokenInicial }),
     notificar: (estado) => {
       for (const w of BrowserWindow.getAllWindows()) {
         w.webContents.send(IpcChannels.launcherUpdate, estado)
@@ -416,8 +405,6 @@ async function registerIpc(): Promise<void> {
       pastaInstalacao: dados.pastaInstalacao ?? pastaAppsPadrao,
       pastaInstalacaoPadrao: !dados.pastaInstalacao,
       preReleasePadrao: dados.preReleasePadrao,
-      temToken: !!dados.tokenGithub,
-      tokenDaVariavel: !!tokenDaVariavel,
       temFundo: !!dados.fundo
     }
   }
@@ -504,29 +491,6 @@ async function registerIpc(): Promise<void> {
     await prefs.definirFundo(null)
     if (anterior) await rm(anterior, { force: true })
     return configuracoes()
-  })
-
-  ipcMain.handle(IpcChannels.setGithubToken, async (_e, token: unknown) => {
-    if (token === null) {
-      await prefs.definirTokenCifrado(null)
-      if (!tokenDaVariavel) {
-        cliente.definirToken(undefined)
-        atualizador.definirToken(undefined)
-      }
-      return { configuracoes: await configuracoes() }
-    }
-    if (typeof token !== 'string' || !/^[\w-]{20,255}$/.test(token.trim()))
-      throw new Error('Token em formato inesperado (ex.: github_pat_… ou ghp_…).')
-    if (!safeStorage.isEncryptionAvailable())
-      throw new Error('O Windows não ofereceu como guardar o token com segurança.')
-    const limpo = token.trim()
-    const verificacao = await cliente.verificarToken(limpo)
-    await prefs.definirTokenCifrado(safeStorage.encryptString(limpo).toString('base64'))
-    if (!tokenDaVariavel) {
-      cliente.definirToken(limpo)
-      atualizador.definirToken(limpo)
-    }
-    return { configuracoes: await configuracoes(), verificacao }
   })
 }
 

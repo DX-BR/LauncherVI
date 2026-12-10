@@ -3,7 +3,7 @@
 import type { EstadoAtualizacao } from './atualizacao'
 import type { InfoArmazenamento, InfoCache, ResultadoLiberar, ResultadoLimparCache } from './cache'
 import type { Projeto } from './catalog'
-import type { Configuracoes, Idioma, ResultadoToken, VisualProjetos } from './configuracoes'
+import type { Configuracoes, Idioma, VisualProjetos } from './configuracoes'
 import type { EstadoDownload } from './downloads'
 import type { EscolhaPastaJogo, InfoHardware, ResultadoPastaJogo } from './hardware'
 import type {
@@ -131,12 +131,6 @@ export interface LauncherApi {
   chooseInstallFolder(): Promise<{ cancelado: boolean; configuracoes: Configuracoes }>
   /** Volta a pasta de instalação para a padrão. */
   resetInstallFolder(): Promise<Configuracoes>
-  /**
-   * Confere o token na API e o salva cifrado (null: apaga). Devolve o limite de consultas com ele.
-   */
-  setGithubToken(
-    token: string | null
-  ): Promise<{ configuracoes: Configuracoes; verificacao?: ResultadoToken }>
   /** Imagem de fundo escolhida pelo usuário, como data URL (null: fundo padrão). */
   getBackground(): Promise<string | null>
   /** Abre o seletor de imagem e a guarda como fundo (copiada para a pasta do app). */
@@ -200,7 +194,6 @@ export const IpcChannels = {
   setPreReleaseAll: 'settings:pre-release-all',
   chooseInstallFolder: 'settings:choose-install-folder',
   resetInstallFolder: 'settings:reset-install-folder',
-  setGithubToken: 'settings:github-token',
   getBackground: 'settings:background-get',
   chooseBackground: 'settings:background-choose',
   clearBackground: 'settings:background-clear',

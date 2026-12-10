@@ -16,8 +16,6 @@ const preferenciasSchema = z.object({
   pastaInstalacao: z.string().optional(),
   /** Imagem de fundo escolhida (cópia na pasta do app). */
   fundo: z.string().optional(),
-  /** Token do GitHub cifrado pelo Windows (safeStorage/DPAPI), em base64. */
-  tokenGithub: z.string().optional(),
   /** Pasta do jogo (a que tem o game_scarlett_master.exe), comum a todos os projetos. */
   pastaJogo: z.string().optional(),
   /** Por projeto: console e modo escolhidos da última vez em Jogar. */
@@ -100,17 +98,6 @@ export class ArmazemPreferencias {
     const dados = await this.obter()
     if (arquivo) dados.fundo = arquivo
     else delete dados.fundo
-    await this.salvar(dados)
-  }
-
-  async tokenCifrado(): Promise<string | undefined> {
-    return (await this.obter()).tokenGithub
-  }
-
-  async definirTokenCifrado(token: string | null): Promise<void> {
-    const dados = await this.obter()
-    if (token) dados.tokenGithub = token
-    else delete dados.tokenGithub
     await this.salvar(dados)
   }
 

@@ -121,38 +121,6 @@ export class ClienteGitHub {
     this.token = opcoes.token
   }
 
-  /** Troca o token usado nas consultas (undefined: sem token). */
-  definirToken(token: string | undefined): void {
-    this.token = token || undefined
-  }
-
-  /**
-   * Confere um token na API (`/rate_limit`, que não gasta consulta) e devolve o limite por hora.
-   * Recusa token inválido ou revogado.
-   */
-  async verificarToken(token: string): Promise<{ limite: number; restante: number }> {
-    let resp: Response
-    try {
-      resp = await this.fetch(`${API}/rate_limit`, {
-        headers: {
-          Accept: 'application/vnd.github+json',
-          'User-Agent': 'LauncherVI',
-          Authorization: `Bearer ${token}`
-        }
-      })
-    } catch (e) {
-      throw new ErroGitHub(`Sem conexão com o GitHub (${(e as Error).message}).`)
-    }
-    if (resp.status === 401)
-      throw new ErroGitHub('O GitHub recusou o token (inválido ou revogado).')
-    if (!resp.ok) throw new ErroGitHub(`O GitHub respondeu HTTP ${resp.status}.`)
-    const corpo = z
-      .object({ rate: z.object({ limit: z.number(), remaining: z.number() }) })
-      .safeParse(await resp.json())
-    if (!corpo.success) throw new ErroGitHub('Resposta inesperada da API do GitHub.')
-    return { limite: corpo.data.rate.limit, restante: corpo.data.rate.remaining }
-  }
-
   /**
    * Releases do repo. Se o GitHub falhar (sem conexão, erro do servidor ou limite de consultas) e
    * houver `espelho`, usa a lista do espelho com os hashes e datas do cache do GitHub; senão, o

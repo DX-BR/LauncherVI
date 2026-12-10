@@ -17,16 +17,6 @@ export interface Configuracoes {
   pastaInstalacaoPadrao: boolean
   /** Versões de teste para todos os projetos (cada projeto ainda pode mudar a sua). */
   preReleasePadrao: boolean
-  /** Há token do GitHub salvo (o valor nunca volta para o renderer). */
-  temToken: boolean
-  /** O token vem da variável LAUNCHERVI_GITHUB_TOKEN (e não do salvo). */
-  tokenDaVariavel: boolean
   /** Há uma imagem de fundo escolhida pelo usuário (senão, o fundo desenhado do app). */
   temFundo: boolean
-}
-
-export interface ResultadoToken {
-  /** Consultas por hora com o token (5000 num token comum). */
-  limite: number
-  restante: number
 }
