@@ -7,3 +7,5 @@ dist/
 warpclaude.bat
 test-results/
 playwright-report/
+graphify-out/
+/.claude
