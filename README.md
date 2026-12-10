@@ -3,6 +3,30 @@
 Launcher para Windows que instala, atualiza e inicia os projetos baseados no `larp`.
 O plano completo está em [`docs/PLANO_LAUNCHER.md`](docs/PLANO_LAUNCHER.md).
 
+> **O LauncherVI não distribui arquivos do jogo.** Ele só baixa as releases públicas de cada projeto
+> abaixo, direto do GitHub de cada um, e aponta para a pasta do jogo que você já tem
+> (a que tem o `game_scarlett_master.exe` e os `.rpf`). Nenhum dos projetos traz arquivos do jogo.
+
+## Créditos
+
+O LauncherVI não tem código dos projetos: cada um é baixado da release publicada pelos próprios autores,
+com o SHA-256 conferido. Todo o mérito do que roda o jogo é deles. Dúvidas e problemas de um projeto vão
+para o repositório dele.
+
+| Projeto          | Repositório                                                               | Licença          |
+| :--------------- | :------------------------------------------------------------------------ | :--------------- |
+| LarpCity         | [larpcity/larp](https://github.com/larpcity/larp)                         | GPL-3.0          |
+| Delusion         | [DelusionalWizard/Delusion](https://github.com/DelusionalWizard/Delusion) | GPL-3.0          |
+| DropItLikeItsHot | [RicerBoy/DropItLikeItsHot](https://github.com/RicerBoy/DropItLikeItsHot) | GPL-3.0          |
+| VODKA            | [skuza-oss/vodka](https://github.com/skuza-oss/vodka)                     | GPL-3.0          |
+| Clancy           | [ka1qux/clancy-larp](https://github.com/ka1qux/clancy-larp)               | GPL-3.0          |
+| Bandaid          | [dasidk/bandaid](https://github.com/dasidk/bandaid)                       | GPL-3.0          |
+| LarpCity Neo     | [larpcity/larpcity-neo](https://github.com/larpcity/larpcity-neo)         | GPL-3.0-or-later |
+
+Todos derivam do `larp`, a camada de compatibilidade Xbox Series → Windows D3D12. As fotos das capas têm
+os créditos em [`src/renderer/src/assets/fotos/CREDITOS.md`](src/renderer/src/assets/fotos/CREDITOS.md).
+O LauncherVI também é GPL-3.0-or-later.
+
 ## Desenvolvimento
 
 Requer Node.js 22 ou mais novo.
@@ -12,7 +36,8 @@ npm install        # instala dependências e baixa o binário do Electron
 npm run dev        # abre o app com recarga automática
 npm run lint       # ESLint
 npm run typecheck  # TypeScript (main/preload e renderer)
-npm test           # testes (Vitest)
+npm test           # testes unitários (Vitest)
+npm run e2e        # build + testes ponta a ponta (Playwright no app Electron)
 npm run format     # Prettier
 ```
 
@@ -29,6 +54,22 @@ Para ver como o launcher se comporta em outro PC, simule o hardware (vale para `
 ```powershell
 $env:LAUNCHERVI_SIMULAR_HW = '{"gpu":"AMD Radeon RX 7600","fabricante":"amd","vramGb":8,"avx2":true,"ramGb":16}'
 ```
+
+## Testes
+
+- **Unitários** (`npm test`, `src/**/*.test.ts`): catálogo (regex contra nomes reais de assets), escolha de
+  release, variante e compatibilidade, hashes, download com Range e tentativas, extração (zip-slip, CRC,
+  zip truncado), adaptadores, instalação, backups e diagnóstico dos códigos de saída.
+- **Ponta a ponta** (`npm run e2e`, `e2e/`): abre o app de verdade pelo Playwright, com pastas temporárias
+  (não encosta no `%APPDATA%`/`%LOCALAPPDATA%` reais) e um servidor local (`e2e/servidor-falso.ts`) no
+  lugar do GitHub. Fora do app empacotado, `LAUNCHERVI_E2E_SERVIDOR=http://127.0.0.1:<porta>` manda as
+  consultas ao GitHub e ao espelho para esse servidor. Cobre: lista dos projetos, instalar → atualizar →
+  desinstalar mantendo saves, pacote com SHA-256 errado recusado e Jogar com código de erro traduzido.
+- **CI** (`.github/workflows/ci.yml`, push e PR na `main`): lint, formatação, typecheck, unitários e
+  ponta a ponta; depois, num runner limpo, gera o instalador, instala em silêncio, abre o launcher
+  instalado, instala e desinstala o Clancy pela API real (`e2e/instalado.spec.ts`) e desinstala o
+  launcher conferindo que não sobra pasta, atalho nem registro.
+- **Manual, com o jogo**: roteiro em [`docs/TESTE_VM.md`](docs/TESTE_VM.md) para uma VM Windows limpa.
 
 ## Gerar o instalador
 

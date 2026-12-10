@@ -18,7 +18,8 @@
     "format:check": "prettier --check .",
     "dist": "npm run build && electron-builder --win --x64",
     "dist:dir": "npm run build && electron-builder --win --x64 --dir",
-    "test": "vitest run"
+    "test": "vitest run",
+    "e2e": "electron-vite build && playwright test"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.3.1",
@@ -33,6 +34,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.65.2",
     "@types/node": "^24.19.4",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",

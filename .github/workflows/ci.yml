@@ -1,0 +1,120 @@
+# Etapa 10: a cada push e pull request na main, confere o código e testa o launcher.
+#  - testes: lint, formatação, typecheck, testes unitários (Vitest) e ponta a ponta (Playwright
+#    sobre o app Electron, com um servidor local no lugar do GitHub; ver e2e/).
+#  - maquina-limpa: gera o instalador, instala em silêncio no runner (um Windows limpo), abre o
+#    launcher instalado, instala e desinstala um projeto pela API real e depois desinstala o
+#    launcher, conferindo que não sobra nada além dos dados guardados de propósito.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  testes:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run e2e
+
+      - name: Guardar o relatório do Playwright
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7
+
+  maquina-limpa:
+    needs: testes
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      - name: Gerar o instalador
+        run: |
+          npx electron-vite build
+          npx electron-builder --win --x64 --publish never
+
+      - name: Instalar o LauncherVI em silêncio
+        shell: pwsh
+        run: |
+          $setup = Get-ChildItem dist\LauncherVI-Setup-*.exe | Select-Object -First 1
+          Start-Process $setup.FullName -ArgumentList '/S' -Wait
+          $pasta = Join-Path $env:LOCALAPPDATA 'Programs\LauncherVI'
+          foreach ($f in 'LauncherVI.exe', 'Uninstall LauncherVI.exe', 'resources\app.asar', 'resources\app-update.yml') {
+            if (-not (Test-Path (Join-Path $pasta $f))) { throw "Falta $f em $pasta" }
+          }
+          $atalhos = @(
+            (Join-Path ([Environment]::GetFolderPath('Desktop')) 'LauncherVI.lnk'),
+            (Join-Path ([Environment]::GetFolderPath('Programs')) 'LauncherVI.lnk')
+          )
+          foreach ($a in $atalhos) { if (-not (Test-Path $a)) { throw "Falta o atalho $a" } }
+          "LAUNCHERVI_EXE=$(Join-Path $pasta 'LauncherVI.exe')" >> $env:GITHUB_ENV
+
+      - name: Abrir o launcher instalado e instalar um projeto (API real)
+        run: npx playwright test e2e/instalado.spec.ts
+        env:
+          # Sem token, o runner divide com outros o limite de 60 consultas/h por IP.
+          LAUNCHERVI_GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Desinstalar o LauncherVI e conferir sobras
+        shell: pwsh
+        run: |
+          $pasta = Join-Path $env:LOCALAPPDATA 'Programs\LauncherVI'
+          Start-Process (Join-Path $pasta 'Uninstall LauncherVI.exe') -ArgumentList '/S' -Wait
+          # O desinstalador do NSIS se copia para o %TEMP% e termina lá: espera a pasta sumir.
+          for ($i = 0; $i -lt 60 -and (Test-Path $pasta); $i++) { Start-Sleep -Seconds 1 }
+          if (Test-Path $pasta) { Get-ChildItem -Recurse $pasta | Select-Object -First 20; throw "Sobrou $pasta" }
+          $atalhos = @(
+            (Join-Path ([Environment]::GetFolderPath('Desktop')) 'LauncherVI.lnk'),
+            (Join-Path ([Environment]::GetFolderPath('Programs')) 'LauncherVI.lnk')
+          )
+          foreach ($a in $atalhos) { if (Test-Path $a) { throw "Sobrou o atalho $a" } }
+          $chaves = Get-ChildItem 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall' |
+            Where-Object { $_.GetValue('DisplayName') -like 'LauncherVI*' }
+          if ($chaves) { throw "Sobrou o registro de desinstalação: $($chaves.Name)" }
+          # Ficam de propósito: %APPDATA%\LauncherVI (configurações) e %LOCALAPPDATA%\LauncherVI (saves e backups).
+          Write-Output 'Desinstalado sem sobras.'
+
+      - name: Guardar o relatório do Playwright
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-maquina-limpa
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7

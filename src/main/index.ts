@@ -502,7 +502,6 @@ function criarLogAtualizacao(arquivo: string): Logger {
   return { info: escrever('info'), warn: escrever('aviso'), error: escrever('erro') }
 }
 
-/** Pasta local (não sincronizada) do launcher: %LOCALAPPDATA%\LauncherVI. */
 /**
  * Busca na rede pelo Electron. Para testar o espelho, `LAUNCHERVI_SIMULAR_GITHUB=fora` faz toda
  * consulta ao GitHub falhar como sem conexão e `LAUNCHERVI_SIMULAR_GITHUB=limite` faz a API
@@ -515,6 +514,8 @@ function buscarNaRede(url: string | URL | Request, init?: RequestInit): Promise<
   if (simular === 'fora' && /(^|\.)github(usercontent)?\.com$/.test(host)) {
     return Promise.reject(new Error('GitHub bloqueado (LAUNCHERVI_SIMULAR_GITHUB=fora)'))
   }
+  const e2e = enderecoE2E(endereco)
+  if (e2e) return net.fetch(e2e, init)
   if (simular === 'limite' && host === 'api.github.com') {
     return Promise.resolve(
       new Response('{"message":"API rate limit exceeded"}', {
@@ -526,9 +527,38 @@ function buscarNaRede(url: string | URL | Request, init?: RequestInit): Promise<
   return net.fetch(endereco, init)
 }
 
+/**
+ * Teste ponta a ponta (etapa 10, `e2e/`): fora do app empacotado, `LAUNCHERVI_E2E_SERVIDOR` com um
+ * endereço local (`http://127.0.0.1:<porta>`) faz as consultas ao GitHub e ao espelho irem para
+ * esse servidor, que imita a API e os downloads (`<servidor>/<host>/<caminho>`). As regras de
+ * endereço e de hash continuam as mesmas: só o transporte muda.
+ */
+const HOSTS_E2E = new Set(['api.github.com', 'github.com', 'git.larpcity.xyz'])
+const servidorE2E = ((): URL | null => {
+  const valor = process.env['LAUNCHERVI_E2E_SERVIDOR']
+  if (!valor || app.isPackaged) return null
+  const url = new URL(valor)
+  if (url.protocol !== 'http:' || !['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname))
+    throw new Error('LAUNCHERVI_E2E_SERVIDOR aceita só um endereço http local.')
+  return url
+})()
+
+function enderecoE2E(endereco: string): string | null {
+  if (!servidorE2E) return null
+  const url = new URL(endereco)
+  if (url.protocol !== 'https:' || !HOSTS_E2E.has(url.host)) return null
+  return `${servidorE2E.origin}/${url.host}${url.pathname}${url.search}`
+}
+
+/** Pasta local (não sincronizada) do launcher: %LOCALAPPDATA%\LauncherVI. */
 function pastaLocal(): string {
   const base = process.env['LOCALAPPDATA'] ?? app.getPath('userData')
   return join(base, 'LauncherVI')
+}
+
+// Teste ponta a ponta: preferências numa pasta própria (a trava de instância única também é por pasta).
+if (servidorE2E && process.env['LAUNCHERVI_E2E_DADOS']) {
+  app.setPath('userData', process.env['LAUNCHERVI_E2E_DADOS'])
 }
 
 if (!app.requestSingleInstanceLock()) {
