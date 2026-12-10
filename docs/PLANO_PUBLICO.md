@@ -22,13 +22,13 @@ e o auto-update funcionando sem token.
 - Depois de abrir: **lançar a 0.1.4** e testar o auto-update sem token a partir da 0.1.3 instalada.
 - Mudar a visibilidade do repositório para público: **feito pelo usuário** no GitHub.
 
-### Etapa 1 — Licença e limpeza do repositório
+### Etapa 1 — Licença e limpeza do repositório — ✅ feita em 10/12/2026
 
 - Criar `LICENSE` com o texto integral da GPL-3.0 (o `package.json` já diz `GPL-3.0-or-later`).
 - `git rm -r --cached docs/logos CLAUDE.md` e acrescentar `docs/logos/` e `CLAUDE.md` ao `.gitignore`; conferir que os arquivos continuam no disco.
 - Conferir que nada no repositório aponta para `docs/logos/` nem para o `CLAUDE.md`.
 
-**Falta:** tudo.
+**Falta:** nada. Notas: o `LICENSE` veio da API de licenças do GitHub (`gh api licenses/gpl-3.0`), texto integral da GPL-3.0. Os 9 PNGs e o `CLAUDE.md` continuam no disco; nada no código apontava para eles (só o `.prettierignore` cita o `CLAUDE.md`, inofensivo). O `npm run format:check` local acusa 18 arquivos só por CRLF da cópia de trabalho (`core.autocrlf=true`); com `--end-of-line auto` passa, e o CI confere em LF.
 
 ### Etapa 2 — Auto-update sem falar em repositório privado
 
