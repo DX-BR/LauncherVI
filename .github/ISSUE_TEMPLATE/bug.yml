@@ -1,0 +1,62 @@
+name: Bug no launcher / Launcher bug
+description: Algo no LauncherVI não funciona como deveria. Problemas dentro de um jogo vão para o repositório do projeto.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Este formulário é para o **launcher** (instalar, atualizar, baixar, abrir o jogo, telas).
+        Se o jogo abre mas trava, fica com gráficos errados ou lento, reporte no repositório do projeto (links no README).
+
+        _This form is for the **launcher** itself. Game crashes and graphics issues belong in each project's repository. English is fine._
+  - type: input
+    id: versao
+    attributes:
+      label: Versão do LauncherVI / LauncherVI version
+      description: Em Configurações → Atualizações do LauncherVI.
+      placeholder: '0.1.4'
+    validations:
+      required: true
+  - type: dropdown
+    id: projeto
+    attributes:
+      label: Projeto / Project
+      options:
+        - Nenhum (o launcher em si)
+        - LarpCity
+        - LarpCity Neo
+        - Delusion
+        - DropItLikeItsHot
+        - VODKA
+        - Clancy
+        - Bandaid
+    validations:
+      required: true
+  - type: input
+    id: versao-projeto
+    attributes:
+      label: Versão e variante do projeto / Project version and variant
+      placeholder: 'v1.2.0, Windows NVIDIA'
+  - type: textarea
+    id: o-que
+    attributes:
+      label: O que aconteceu / What happened
+      description: O que você fez, o que esperava e o que aconteceu. Mensagens de erro ajudam.
+    validations:
+      required: true
+  - type: textarea
+    id: pc
+    attributes:
+      label: PC
+      description: Windows (10/11), placa de vídeo e driver, RAM. Está em Configurações → Seu PC.
+      placeholder: 'Windows 11, NVIDIA RTX 4070 (driver 566.36), 32 GB'
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: |
+        Os logs ficam em `%LOCALAPPDATA%\LauncherVI\logs\`: `launcher.log`, `atualizacao.log` (auto-update) e um `<projeto>-<data>.log` por partida.
+        Cole o trecho do momento do problema. Confira antes se não há nada pessoal (o caminho das pastas mostra o seu nome de usuário do Windows).
+      render: text

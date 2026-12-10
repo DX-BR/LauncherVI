@@ -50,14 +50,14 @@ e o auto-update funcionando sem token.
 
 **Falta:** nada. Notas: topo novo com resumo em inglês, "Aviso / Disclaimer" em PT e EN (sem vínculo com Rockstar Games/Take-Two, sem arquivos do jogo, é preciso ter o jogo) e "Como instalar" (Releases, SmartScreen, pasta do jogo em Configurações → Pasta do jogo, requisitos, onde reportar problemas). O link para o `docs/PLANO_LAUNCHER.md` foi para "Desenvolvimento", junto do link para o `CONTRIBUTING.md`. O trecho do repositório privado saiu; a `LAUNCHERVI_GITHUB_TOKEN` ficou descrita só como recurso de desenvolvimento e CI. Seção "Licença" no fim. Os links para `CONTRIBUTING.md` e `SECURITY.md` ficam quebrados até a etapa 4.
 
-### Etapa 4 — Arquivos da comunidade
+### Etapa 4 — Arquivos da comunidade — ✅ feita em 10/12/2026
 
 - `SECURITY.md`: reportar falhas pelo "Report a vulnerability" do GitHub (private vulnerability reporting), sem e-mail; o que é do launcher e o que vai para o repositório de cada projeto.
 - `CONTRIBUTING.md`: como rodar (`npm install`, `npm run dev`), testes e formatação que o CI confere, commits pequenos, como adicionar um projeto ao catálogo; problemas dos jogos vão para o repositório de cada projeto.
 - `.github/ISSUE_TEMPLATE/`: formulário de bug (versão do launcher, projeto e versão, GPU, Windows, trecho do log de `%LOCALAPPDATA%\LauncherVI\logs\`), formulário de sugestão e `config.yml` com links para os repositórios dos projetos.
 - `npm run format:check` (o Prettier também confere `.md` e `.yml`).
 
-**Falta:** tudo.
+**Falta:** nada. Notas: `SECURITY.md` (PT com resumo em EN) manda para o formulário privado `security/advisories/new`, que só funciona depois de ligar o private vulnerability reporting na etapa 5. `CONTRIBUTING.md` cobre ambiente, o que o CI confere (com a dica do CRLF), regras de PR (teste junto, textos em `pt.ts` e `en.ts`, renderer só pela API) e o critério para entrar no catálogo. Modelos: `bug.yml` (versão do launcher, projeto, versão/variante, o que aconteceu, PC de Configurações → Seu PC e log de `%LOCALAPPDATA%\LauncherVI\logs\`, com aviso de que o caminho mostra o nome de usuário do Windows), `sugestao.yml` (rótulo `enhancement`, que já existe por padrão) e `config.yml` sem issue em branco e com links para segurança e para as issues dos 7 projetos (todos com issues abertas, conferido pela API).
 
 ### Etapa 5 — Abrir o repositório e configurar o GitHub
 
@@ -70,10 +70,10 @@ e o auto-update funcionando sem token.
 
 **Falta:** tudo.
 
-### Etapa 6 — Versão 0.1.4 e teste do auto-update sem token
+### Etapa 6 — Versão 0.1.0 e teste do auto-update sem token
 
-- Subir a versão para 0.1.4, commit e tag `v0.1.4`; acompanhar o workflow de release.
-- Na 0.1.3 instalada nesta máquina, **sem token** nas Configurações: "Procurar agora" deve achar a 0.1.4, baixar e instalar ao reiniciar, com `preferencias.json` e `state.json` intactos.
+- Subir a versão para 0.1.0, commit e tag `v0.1.0`; acompanhar o workflow de release.
+- Na 0.1.3 instalada nesta máquina, **sem token** nas Configurações: "Procurar agora" deve achar a v0.1.0, baixar e instalar ao reiniciar, com `preferencias.json` e `state.json` intactos.
 - Riscar em `docs/PLANO_LAUNCHER.md` a pendência "Tornar público o repo do LauncherVI".
-
+- remove versoes antigas a primeira versao inicia agora do projeto publico
 **Falta:** tudo.

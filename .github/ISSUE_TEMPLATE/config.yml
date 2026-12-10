@@ -1,0 +1,26 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Falha de segurança / Security vulnerability
+    url: https://github.com/DX-BR/LauncherVI/security/advisories/new
+    about: Reporte em privado, não numa issue pública.
+  - name: Problema no LarpCity
+    url: https://github.com/larpcity/larp/issues
+    about: Travamentos, gráficos e desempenho do LarpCity vão para o repositório dele.
+  - name: Problema no LarpCity Neo
+    url: https://github.com/larpcity/larpcity-neo/issues
+    about: Problemas dentro do LarpCity Neo vão para o repositório dele.
+  - name: Problema no Delusion
+    url: https://github.com/DelusionalWizard/Delusion/issues
+    about: Problemas dentro do Delusion vão para o repositório dele.
+  - name: Problema no DropItLikeItsHot
+    url: https://github.com/RicerBoy/DropItLikeItsHot/issues
+    about: Problemas dentro do DropItLikeItsHot vão para o repositório dele.
+  - name: Problema no VODKA
+    url: https://github.com/skuza-oss/vodka/issues
+    about: Problemas dentro do VODKA vão para o repositório dele.
+  - name: Problema no Clancy
+    url: https://github.com/ka1qux/clancy-larp/issues
+    about: Problemas dentro do Clancy vão para o repositório dele.
+  - name: Problema no Bandaid
+    url: https://github.com/dasidk/bandaid/issues
+    about: Problemas dentro do Bandaid vão para o repositório dele.

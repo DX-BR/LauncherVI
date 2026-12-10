@@ -1,0 +1,21 @@
+name: Sugestão / Feature request
+description: Uma ideia para o LauncherVI.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problema
+    attributes:
+      label: O que falta ou incomoda / What is missing
+      description: O problema que a sugestão resolve.
+    validations:
+      required: true
+  - type: textarea
+    id: ideia
+    attributes:
+      label: Como você imagina / Proposed solution
+    validations:
+      required: true
+  - type: textarea
+    id: alternativas
+    attributes:
+      label: Alternativas / Alternatives
