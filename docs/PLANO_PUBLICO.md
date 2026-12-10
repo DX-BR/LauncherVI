@@ -1,0 +1,77 @@
+# Plano: tornar o repositório do LauncherVI público
+
+Abrir o `DX-BR/LauncherVI` para o público, com licença, documentação para quem usa e para quem contribui,
+e o auto-update funcionando sem token.
+
+## Análise (10/12/2026)
+
+- **Segredos:** nenhum no código nem no histórico (só exemplos de formato `ghp_…`/`github_pat_…` e `secrets.GITHUB_TOKEN` nos workflows).
+- **Dados pessoais:** nenhum. Os 33 commits usam o e-mail noreply do GitHub; caminhos `D:\Jogo` só nos testes.
+- **`.gitignore`:** já tira `warpclaude.bat`, `.claude/`, `graphify-out/`, `dist/`, `out/` e `*.tsbuildinfo`.
+- **Workflows:** CI com `contents: read`; release só em tag `v*`. Seguros num repo público.
+- **Falta:** arquivo `LICENSE` (o GitHub mostra "sem licença"), README sem a seção para quem só quer instalar,
+  trecho do README e mensagem do auto-update que falam em repositório privado.
+
+## Decisões do usuário (10/12/2026)
+
+- `docs/logos/` (9 rascunhos, ~10 MB): **sai do repositório e fica na máquina** (vai para o `.gitignore`). O histórico não é reescrito.
+- `CLAUDE.md`: **sai do repositório e fica na máquina** (vai para o `.gitignore`).
+- README: **em português, com um resumo em inglês** no topo.
+- Aviso legal: **seção própria**, em PT e EN (projeto de fãs, sem vínculo com Rockstar Games/Take-Two, é preciso ter o jogo, nenhum arquivo do jogo é distribuído).
+- Extras: **configuração do GitHub, `SECURITY.md`, modelos de issue e `CONTRIBUTING.md`**.
+- Depois de abrir: **lançar a 0.1.4** e testar o auto-update sem token a partir da 0.1.3 instalada.
+- Mudar a visibilidade do repositório para público: **feito pelo usuário** no GitHub.
+
+### Etapa 1 — Licença e limpeza do repositório
+
+- Criar `LICENSE` com o texto integral da GPL-3.0 (o `package.json` já diz `GPL-3.0-or-later`).
+- `git rm -r --cached docs/logos CLAUDE.md` e acrescentar `docs/logos/` e `CLAUDE.md` ao `.gitignore`; conferir que os arquivos continuam no disco.
+- Conferir que nada no repositório aponta para `docs/logos/` nem para o `CLAUDE.md`.
+
+**Falta:** tudo.
+
+### Etapa 2 — Auto-update sem falar em repositório privado
+
+- `src/main/atualizador.ts`: trocar o comentário do token (linha 29 e 81) e a mensagem de 404 (linha 144) por algo neutro ("Nenhuma versão do LauncherVI foi encontrada no GitHub."), mantendo o token como opção para o limite de consultas.
+- Ajustar o teste em `src/main/atualizador.test.ts` e conferir as traduções em `src/renderer/src/i18n/` se a mensagem passar por lá.
+- `npm run lint`, `typecheck` e `test`.
+
+**Falta:** tudo.
+
+### Etapa 3 — README para o público
+
+- Resumo curto em inglês no topo (o que é, como instalar, link para Releases).
+- Seção **Aviso / Disclaimer** em PT e EN.
+- Seção **Como instalar** para quem só quer usar: baixar `LauncherVI-Setup-<versão>.exe` em Releases, aviso do SmartScreen, requisitos (Windows x64, ter o jogo).
+- Tirar o parágrafo "Enquanto o repositório for privado…" e explicar o token só como forma de subir o limite de 60 consultas/h.
+- Links para `CONTRIBUTING.md`, `SECURITY.md` e `LICENSE`.
+
+**Falta:** tudo.
+
+### Etapa 4 — Arquivos da comunidade
+
+- `SECURITY.md`: reportar falhas pelo "Report a vulnerability" do GitHub (private vulnerability reporting), sem e-mail; o que é do launcher e o que vai para o repositório de cada projeto.
+- `CONTRIBUTING.md`: como rodar (`npm install`, `npm run dev`), testes e formatação que o CI confere, commits pequenos, como adicionar um projeto ao catálogo; problemas dos jogos vão para o repositório de cada projeto.
+- `.github/ISSUE_TEMPLATE/`: formulário de bug (versão do launcher, projeto e versão, GPU, Windows, trecho do log de `%LOCALAPPDATA%\LauncherVI\logs\`), formulário de sugestão e `config.yml` com links para os repositórios dos projetos.
+- `npm run format:check` (o Prettier também confere `.md` e `.yml`).
+
+**Falta:** tudo.
+
+### Etapa 5 — Abrir o repositório e configurar o GitHub
+
+- Usuário: Settings → General → Change visibility → Public.
+- Descrição e tópicos (`gh repo edit`): ex. "Launcher para Windows que instala, atualiza e inicia os projetos baseados no larp" e tópicos `launcher`, `electron`, `windows`, `larp`.
+- Ligar Secret scanning, push protection, Dependabot alerts e private vulnerability reporting.
+- Proteger a `main` (exigir o CI verde; sem force push).
+- Actions: exigir aprovação para workflows de PRs de forks.
+- Conferir que o GitHub reconhece a licença GPL-3.0.
+
+**Falta:** tudo.
+
+### Etapa 6 — Versão 0.1.4 e teste do auto-update sem token
+
+- Subir a versão para 0.1.4, commit e tag `v0.1.4`; acompanhar o workflow de release.
+- Na 0.1.3 instalada nesta máquina, **sem token** nas Configurações: "Procurar agora" deve achar a 0.1.4, baixar e instalar ao reiniciar, com `preferencias.json` e `state.json` intactos.
+- Riscar em `docs/PLANO_LAUNCHER.md` a pendência "Tornar público o repo do LauncherVI".
+
+**Falta:** tudo.
