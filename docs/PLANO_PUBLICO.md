@@ -40,7 +40,7 @@ e o auto-update funcionando sem token.
 
 **Falta:** nada. Notas: removidos `definirToken` (atualizador e cliente), `verificarToken`, `tokenCifrado`/`definirTokenCifrado` e o campo `tokenGithub` das preferências, `temToken`/`tokenDaVariavel`/`ResultadoToken` de `src/shared/configuracoes.ts`, `setGithubToken` da API e do preload, o componente `TokenGithub`, as chaves `config.token*`/`config.salvarToken`/`config.verificando`/`config.removerToken` do i18n e o CSS `.linha-token`. O auto-update usa `setFeedURL({ provider: 'github', owner, repo })` sem token. Quem tinha token salvo não perde nada: o schema das preferências (`z.object`) descarta a chave antiga e ela some do `preferencias.json` no próximo salvamento. Lint com os mesmos 8 avisos de antes (`react-refresh`), typecheck ok, 254 testes unitários e 4 e2e passando (o `instalado.spec.ts` só roda no CI).
 
-### Etapa 3 — README para o público
+### Etapa 3 — README para o público — ✅ feita em 10/12/2026
 
 - Resumo curto em inglês no topo (o que é, como instalar, link para Releases).
 - Seção **Aviso / Disclaimer** em PT e EN.
@@ -48,7 +48,7 @@ e o auto-update funcionando sem token.
 - Tirar o parágrafo "Enquanto o repositório for privado…"; a variável `LAUNCHERVI_GITHUB_TOKEN` aparece só na parte de desenvolvimento.
 - Links para `CONTRIBUTING.md`, `SECURITY.md` e `LICENSE`.
 
-**Falta:** tudo.
+**Falta:** nada. Notas: topo novo com resumo em inglês, "Aviso / Disclaimer" em PT e EN (sem vínculo com Rockstar Games/Take-Two, sem arquivos do jogo, é preciso ter o jogo) e "Como instalar" (Releases, SmartScreen, pasta do jogo em Configurações → Pasta do jogo, requisitos, onde reportar problemas). O link para o `docs/PLANO_LAUNCHER.md` foi para "Desenvolvimento", junto do link para o `CONTRIBUTING.md`. O trecho do repositório privado saiu; a `LAUNCHERVI_GITHUB_TOKEN` ficou descrita só como recurso de desenvolvimento e CI. Seção "Licença" no fim. Os links para `CONTRIBUTING.md` e `SECURITY.md` ficam quebrados até a etapa 4.
 
 ### Etapa 4 — Arquivos da comunidade
 

@@ -1,11 +1,43 @@
 # LauncherVI
 
 Launcher para Windows que instala, atualiza e inicia os projetos baseados no `larp`.
-O plano completo está em [`docs/PLANO_LAUNCHER.md`](docs/PLANO_LAUNCHER.md).
 
-> **O LauncherVI não distribui arquivos do jogo.** Ele só baixa as releases públicas de cada projeto
-> abaixo, direto do GitHub de cada um, e aponta para a pasta do jogo que você já tem
-> (a que tem o `game_scarlett_master.exe` e os `.rpf`). Nenhum dos projetos traz arquivos do jogo.
+> **In English:** LauncherVI is a Windows launcher that installs, updates and starts the community
+> projects built on `larp` (LarpCity, Delusion, DropItLikeItsHot, VODKA, Clancy, Bandaid and LarpCity Neo).
+> It downloads each project's public GitHub release, checks its SHA-256 and points it at the game folder you
+> already have. It does not ship any game files. Download the installer from
+> [Releases](https://github.com/DX-BR/LauncherVI/releases/latest); the app is available in Portuguese and English.
+
+## Aviso / Disclaimer
+
+O LauncherVI é um projeto de fãs, sem fins lucrativos e **sem nenhum vínculo com a Rockstar Games nem com a
+Take-Two Interactive**. Ele **não distribui arquivos do jogo**: só baixa as releases públicas de cada projeto
+abaixo, direto do GitHub de cada um, e aponta para a pasta do jogo que você já tem (a que tem o
+`game_scarlett_master.exe` e os `.rpf`). Nenhum dos projetos traz arquivos do jogo. Você precisa ter o jogo.
+Grand Theft Auto e Rockstar Games são marcas dos seus donos.
+
+_LauncherVI is a non-profit fan project, **not affiliated with Rockstar Games or Take-Two Interactive**. It
+**does not distribute any game files**: it only downloads each project's public release from its own GitHub
+repository and points it at the game folder you already own. Grand Theft Auto and Rockstar Games are trademarks
+of their respective owners._
+
+## Como instalar
+
+1. Baixe o `LauncherVI-Setup-<versão>.exe` da [última release](https://github.com/DX-BR/LauncherVI/releases/latest).
+2. Abra o instalador. Como ele ainda não é assinado, o Windows SmartScreen pode mostrar
+   "O Windows protegeu o computador": clique em **Mais informações → Executar assim mesmo**
+   (ver [Instalador sem assinatura](#instalador-sem-assinatura)).
+3. O instalador não pede administrador e deixa escolher a pasta. No launcher, abra **Configurações → Pasta do jogo**
+   e escolha a pasta da sua cópia do jogo (a que tem o `game_scarlett_master.exe`).
+4. Escolha um projeto, instale e clique em **Jogar**. O launcher se atualiza sozinho.
+
+**Requisitos:** Windows 10 ou 11 de 64 bits e a pasta do jogo. Cada projeto tem as próprias exigências
+(placa NVIDIA, AMD ou Intel Arc, processador com AVX2, memória de vídeo e RAM); o launcher detecta o seu PC
+e mostra em cada projeto se ele é compatível.
+
+Problemas com o **launcher** vão para as [issues deste repositório](https://github.com/DX-BR/LauncherVI/issues).
+Problemas de um **projeto** (o jogo não abre, trava, gráficos) vão para o repositório dele, na tabela abaixo.
+Falhas de segurança: veja [`SECURITY.md`](SECURITY.md).
 
 ## Créditos
 
@@ -50,7 +82,8 @@ caixa ficar marcada; o do VODKA fica quando outra instalação do vodka-launcher
 
 ## Desenvolvimento
 
-Requer Node.js 22 ou mais novo.
+Requer Node.js 22 ou mais novo. Para contribuir, veja [`CONTRIBUTING.md`](CONTRIBUTING.md).
+O plano de como o launcher foi construído está em [`docs/PLANO_LAUNCHER.md`](docs/PLANO_LAUNCHER.md).
 
 ```sh
 npm install        # instala dependências e baixa o binário do Electron
@@ -64,7 +97,8 @@ npm run format     # Prettier
 
 As versões vêm da API de releases do GitHub, sem token: 60 consultas por hora.
 As respostas ficam em cache por 5 minutos em `%LOCALAPPDATA%\LauncherVI\cache\github\`.
-Para testar com mais folga, defina `LAUNCHERVI_GITHUB_TOKEN` com um token do GitHub (só leitura de repositórios públicos).
+Só para desenvolvimento e CI, a variável `LAUNCHERVI_GITHUB_TOKEN` com um token do GitHub (sem nenhuma permissão)
+sobe esse limite; o app não tem opção de token para o usuário.
 
 Os downloads vão para `%LOCALAPPDATA%\LauncherVI\downloads\<projeto>\<versão>\` (o arquivo fica como `.part` até terminar,
 e um download pausado ou interrompido continua de onde parou). Antes de extrair, o launcher confere o SHA-256 publicado;
@@ -110,8 +144,6 @@ O instalador é NSIS, instala por usuário (sem pedir administrador) e deixa esc
 
 O LauncherVI instalado procura versões novas ao abrir e a cada 6 horas (Configurações → Atualizações do LauncherVI),
 baixa em segundo plano e instala ao reiniciar ou ao fechar o launcher. Só versões estáveis (releases sem "pre-release").
-Enquanto o repositório for privado, o auto-update só funciona com um token do GitHub que tenha acesso a ele
-(salvo nas Configurações ou na variável `LAUNCHERVI_GITHUB_TOKEN`); sem token, a tela mostra o motivo.
 O log fica em `%LOCALAPPDATA%\LauncherVI\logs\atualizacao.log`.
 
 ### Instalador sem assinatura
@@ -141,3 +173,8 @@ Depois rode `npm test`: o teste `src/main/catalog.test.ts` confere as regex cont
 de arquivos das releases, então acrescente lá os nomes do projeto novo.
 
 O renderer roda com `sandbox`, `contextIsolation` e sem `nodeIntegration`: tudo que acessa o sistema passa pela API de `src/shared/api.ts`.
+
+## Licença
+
+O LauncherVI é software livre sob a [GPL-3.0-or-later](LICENSE). Cada projeto baixado tem a própria licença
+(ver [Créditos](#créditos)); as fotos das capas seguem a Licença Unsplash.
