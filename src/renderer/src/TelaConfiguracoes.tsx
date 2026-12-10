@@ -8,6 +8,7 @@ import { useI18n } from './i18n'
 import { SecaoAtualizacao } from './AtualizacaoLauncher'
 import { PainelPastaJogo } from './PainelPastaJogo'
 import { PainelPc } from './PainelPc'
+import { SecaoArmazenamento } from './SecaoArmazenamento'
 
 /** Ação de configuração com estado de ocupado, erro e mensagem de sucesso próprios. */
 function useAcao(): {
@@ -285,6 +286,7 @@ export function TelaConfiguracoes(): React.JSX.Element {
           {config && <PastaInstalacao config={config} definir={definirConfig} />}
           {config && <Preferencias config={config} definir={definirConfig} />}
           {config && <Aparencia config={config} definir={definirConfig} />}
+          <SecaoArmazenamento />
         </div>
         <div className="coluna">
           {config && <TokenGithub config={config} definir={definirConfig} />}

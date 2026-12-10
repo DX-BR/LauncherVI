@@ -28,6 +28,11 @@ const api: LauncherApi = {
     ipcRenderer.invoke(IpcChannels.clearCache, projetoId, caminhos),
   openCacheFolder: (projetoId, caminho) =>
     ipcRenderer.invoke(IpcChannels.openCacheFolder, projetoId, caminho),
+  getStorageInfo: () => ipcRenderer.invoke(IpcChannels.getStorageInfo),
+  deleteAbandonedDownloads: () => ipcRenderer.invoke(IpcChannels.deleteAbandonedDownloads),
+  deletePreviousVersion: (projetoId) =>
+    ipcRenderer.invoke(IpcChannels.deletePreviousVersion, projetoId),
+  openLauncherFolder: () => ipcRenderer.invoke(IpcChannels.openLauncherFolder),
   pauseDownload: (id) => ipcRenderer.invoke(IpcChannels.pauseDownload, id),
   resumeDownload: (id) => ipcRenderer.invoke(IpcChannels.resumeDownload, id),
   cancelDownload: (id) => ipcRenderer.invoke(IpcChannels.cancelDownload, id),

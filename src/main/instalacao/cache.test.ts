@@ -90,6 +90,8 @@ describe('MedidorCache', () => {
       }
     ])
     expect(info.totalBytes).toBe(300)
+    // A instalação sem o cache de dentro dela (só o save de 7 bytes).
+    expect(info.instalacaoBytes).toBe(7)
     expect(info.anterior).toEqual({ tag: 'v1.2.6', pasta: i.anterior!.pasta, bytes: 1024 })
   })
 

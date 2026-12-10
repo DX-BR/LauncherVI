@@ -390,6 +390,20 @@ async function registerIpc(): Promise<void> {
     if (!inst) throw new Error('Este projeto não está instalado.')
     return medidorCache.info(inst, adaptadorDe(projeto.adaptador), { forcar })
   })
+  ipcMain.handle(IpcChannels.getStorageInfo, () => instalador.armazenamento())
+  ipcMain.handle(IpcChannels.deleteAbandonedDownloads, () =>
+    instalador.apagarDownloadsAbandonados()
+  )
+  ipcMain.handle(IpcChannels.deletePreviousVersion, (_e, id: unknown) => {
+    const projeto = projetoPorId(id)
+    return instalador
+      .apagarVersaoAnterior(projeto)
+      .finally(() => medidorCache.invalidar(projeto.id))
+  })
+  ipcMain.handle(IpcChannels.openLauncherFolder, async () => {
+    const erro = await shell.openPath(pastaLocal())
+    if (erro) throw new Error(erro)
+  })
 
   // ---- configurações ----
   const configuracoes = async (): Promise<Configuracoes> => {

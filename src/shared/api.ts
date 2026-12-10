@@ -1,7 +1,7 @@
 // Contrato entre o processo main e o renderer.
 // O renderer só acessa o sistema por esta API, exposta pelo preload em `window.launcher`.
 import type { EstadoAtualizacao } from './atualizacao'
-import type { InfoCache, ResultadoLimparCache } from './cache'
+import type { InfoArmazenamento, InfoCache, ResultadoLiberar, ResultadoLimparCache } from './cache'
 import type { Projeto } from './catalog'
 import type { Configuracoes, Idioma, ResultadoToken, VisualProjetos } from './configuracoes'
 import type { EstadoDownload } from './downloads'
@@ -88,6 +88,17 @@ export interface LauncherApi {
   clearCache(projetoId: string, caminhos?: string[]): Promise<ResultadoLimparCache>
   /** Abre no Explorer uma das pastas de cache do projeto (o caminho vem do `getCacheInfo`). */
   openCacheFolder(projetoId: string, caminho: string): Promise<void>
+  /** Espaço do próprio launcher: downloads abandonados, cache da API e backups. */
+  getStorageInfo(): Promise<InfoArmazenamento>
+  /** Apaga de `downloads\` o que não pertence a um download em andamento ou pausado. */
+  deleteAbandonedDownloads(): Promise<ResultadoLiberar>
+  /**
+   * Apaga a versão anterior guardada como volta (com backup dos saves dela antes). Depois disso,
+   * voltar para ela exige baixar de novo.
+   */
+  deletePreviousVersion(projetoId: string): Promise<ResultadoLiberar>
+  /** Abre no Explorer a pasta de dados do launcher (%LOCALAPPDATA%\LauncherVI). */
+  openLauncherFolder(): Promise<void>
   pauseDownload(id: string): Promise<EstadoDownload>
   resumeDownload(id: string): Promise<EstadoDownload>
   /** Para o download e apaga o que já foi baixado. */
@@ -179,6 +190,10 @@ export const IpcChannels = {
   getCacheInfo: 'cache:info',
   clearCache: 'cache:clear',
   openCacheFolder: 'cache:open',
+  getStorageInfo: 'storage:info',
+  deleteAbandonedDownloads: 'storage:delete-downloads',
+  deletePreviousVersion: 'storage:delete-previous',
+  openLauncherFolder: 'storage:open',
   getSettings: 'settings:get',
   setLanguage: 'settings:language',
   setProjectsView: 'settings:projects-view',

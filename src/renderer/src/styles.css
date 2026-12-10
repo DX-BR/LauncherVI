@@ -931,6 +931,16 @@ details summary {
   font-size: 12px;
 }
 
+.partes-armazenamento {
+  flex-basis: 100%;
+  font-size: 12px;
+  color: var(--texto-suave);
+}
+
+.armazenamento > .botoes {
+  margin-top: 4px;
+}
+
 /* ---- pasta do jogo e PC ---- */
 
 .pasta {

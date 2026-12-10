@@ -646,6 +646,127 @@ describe('Instalador', () => {
     expect(await existe(outra)).toBe(true)
   })
 
+  describe('armazenamento', () => {
+    it('apaga a versão anterior com backup dos saves dela e a tira do registro', async () => {
+      const p = projeto('dilih')
+      const zip = (v: string): EntradaZip[] => [
+        { nome: `larp-dilih-${v}/` },
+        { nome: `larp-dilih-${v}/larp-launcher.exe`, dados: v.repeat(100) }
+      ]
+      const m = await montar(p, [
+        { tag: 'v1', zip: zip('1') },
+        { tag: 'v2', zip: zip('2') }
+      ])
+      const apps = join(raiz, 'apps', 'dilih')
+      await expect(m.instalador.apagarVersaoAnterior(p)).rejects.toThrow(/não está instalado/)
+      await m.instalador.instalar(p, 'padrao')
+      await m.esperar()
+      await expect(m.instalador.apagarVersaoAnterior(p)).rejects.toThrow(/não tem versão anterior/)
+      m.publicarNova('v2')
+      await m.instalador.atualizar(p)
+      await m.esperar()
+      await mkdir(join(apps, 'v1', 'data'), { recursive: true })
+      await writeFile(join(apps, 'v1', 'data', 'save.dat'), 'save antigo')
+      await writeFile(join(apps, 'v2', 'data.txt'), 'atual')
+
+      const inst = m.instalador as unknown as {
+        op: { processosNaPasta: (p: string) => Promise<string[]> }
+      }
+      inst.op.processosNaPasta = async (pasta) => (pasta === join(apps, 'v1') ? ['larp.exe'] : [])
+      await expect(m.instalador.apagarVersaoAnterior(p)).rejects.toThrow(/aberto \(larp\.exe\)/)
+      expect(await existe(join(apps, 'v1'))).toBe(true)
+      inst.op.processosNaPasta = async () => []
+
+      const r = await m.instalador.apagarVersaoAnterior(p)
+      expect(r.liberadoBytes).toBeGreaterThan(100)
+      expect(await existe(join(apps, 'v1'))).toBe(false)
+      expect(await ler(apps, 'v2', 'data.txt')).toBe('atual')
+      const [info] = await m.instalador.listar([p])
+      expect(info?.tag).toBe('v2')
+      expect(info?.anterior).toBeUndefined()
+      const [backup] = await m.instalador.backups('dilih')
+      expect(backup?.motivo).toBe('antes de apagar a versão anterior v1')
+      expect(await ler(backup!.pasta, 'v1', 'data', 'save.dat')).toBe('save antigo')
+    })
+
+    it('versão anterior que sumiu do disco só sai do registro', async () => {
+      const p = projeto('clancy')
+      const m = await montar(p, [{ tag: 'v1', zip: [{ nome: 'VERSION', dados: '1' }] }])
+      await m.instalador.instalar(p, 'padrao')
+      await m.esperar()
+      const inst = (await m.estado.obter('clancy'))!
+      await m.estado.salvar({
+        ...inst,
+        anterior: { tag: 'v0', pasta: join(raiz, 'apps', 'clancy', 'v0') }
+      })
+      expect(await m.instalador.apagarVersaoAnterior(p)).toEqual({ liberadoBytes: 0, avisos: [] })
+      expect((await m.estado.obter('clancy'))?.anterior).toBeUndefined()
+    })
+
+    it('recusa apagar uma "versão anterior" que não é pasta de versão do projeto', async () => {
+      const p = projeto('clancy')
+      const m = await montar(p, [{ tag: 'v1', zip: [{ nome: 'VERSION', dados: '1' }] }])
+      await m.instalador.instalar(p, 'padrao')
+      await m.esperar()
+      const inst = (await m.estado.obter('clancy'))!
+      for (const pasta of [
+        join(raiz, 'apps'),
+        join(raiz, 'apps', 'clancy'),
+        inst.pasta,
+        raiz,
+        'apps\\clancy\\v0'
+      ]) {
+        await m.estado.salvar({ ...inst, anterior: { tag: 'v0', pasta } })
+        await expect(m.instalador.apagarVersaoAnterior(p)).rejects.toThrow(
+          /não parece|é ou contém|inválido/
+        )
+      }
+      expect(await existe(inst.pasta)).toBe(true)
+      expect(await existe(join(raiz, 'state.json'))).toBe(true)
+    })
+
+    it('mede e apaga os downloads abandonados, mantendo os de projetos ocupados', async () => {
+      const p = projeto('clancy')
+      const m = await montar(p, [{ tag: 'v1', zip: [{ nome: 'VERSION', dados: '1' }] }])
+      const dl = join(raiz, 'downloads')
+      await mkdir(join(dl, 'clancy', 'v0'), { recursive: true })
+      await writeFile(join(dl, 'clancy', 'v0', 'x.zip.part'), 'a'.repeat(300))
+      await mkdir(join(dl, 'vodka', 'v9'), { recursive: true })
+      await writeFile(join(dl, 'vodka', 'v9', 'y.zip.part'), 'b'.repeat(50))
+      await writeFile(join(dl, 'solto.tmp'), 'c'.repeat(7))
+      await mkdir(join(raiz, 'cache', 'github'), { recursive: true })
+      await writeFile(join(raiz, 'cache', 'github', 'repo.json'), '{}')
+
+      // VODKA com uma operação em andamento: o download dele fica.
+      const ocupados = (m.instalador as unknown as { ocupados: Set<string> }).ocupados
+      ocupados.add('vodka')
+      const info = await m.instalador.armazenamento()
+      expect(info.downloadsAbandonados).toEqual({ bytes: 307, arquivos: 2 })
+      expect(info.downloadsEmUsoBytes).toBe(50)
+      expect(info.cacheApi).toEqual({ bytes: 2, arquivos: 1 })
+      expect(info.backups).toEqual({ bytes: 0, quantidade: 0 })
+
+      const r = await m.instalador.apagarDownloadsAbandonados()
+      expect(r).toEqual({ liberadoBytes: 307, avisos: [] })
+      expect(await existe(join(dl, 'clancy'))).toBe(false)
+      expect(await existe(join(dl, 'solto.tmp'))).toBe(false)
+      expect(await ler(dl, 'vodka', 'v9', 'y.zip.part')).toBe('b'.repeat(50))
+      expect(await existe(join(raiz, 'cache', 'github', 'repo.json'))).toBe(true)
+
+      ocupados.delete('vodka')
+      await m.instalador.apagarDownloadsAbandonados()
+      expect(await existe(join(dl, 'vodka'))).toBe(false)
+
+      // Backups contam no total.
+      await m.instalador.instalar(p, 'padrao')
+      await m.esperar()
+      await m.instalador.backupAgora(p)
+      const depois = await m.instalador.armazenamento()
+      expect(depois.backups.quantidade).toBe(1)
+      expect(depois.backups.bytes).toBeGreaterThan(0)
+    })
+  })
+
   describe('caches e saves fora da instalação', () => {
     const env = { LOCALAPPDATA: process.env['LOCALAPPDATA'], APPDATA: process.env['APPDATA'] }
     beforeEach(() => {

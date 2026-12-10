@@ -178,6 +178,35 @@ export const en: Record<Chave, string> = {
   'cache.rotulo.larp': 'larp cache',
   'cache.rotulo.bandaid': 'Bandaid cache',
   'cache.rotulo.vodka': 'VODKA cache',
+  'armazenamento.titulo': 'Storage',
+  'armazenamento.explicacao':
+    "Where your disk space went: each installed project (install, cache and kept previous version) and the launcher's own folders.",
+  'armazenamento.nenhum': 'No projects installed.',
+  'armazenamento.partes': 'install {instalacao} · cache {cache}',
+  'armazenamento.anterior': '{tag} kept {tamanho}',
+  'armazenamento.limparCache': 'Clear cache',
+  'armazenamento.apagarAnterior': 'Delete {tag}',
+  'armazenamento.apagar': 'Delete',
+  'armazenamento.apagando': 'Deleting…',
+  'armazenamento.downloads': 'Incomplete or abandoned downloads',
+  'armazenamento.downloadsDica':
+    'Half-downloaded files (.part) or leftovers in downloads\\ with no download in progress. A deleted download starts over from scratch.',
+  'armazenamento.downloadsEmUso': '+ {tamanho} from downloads in progress or paused (kept)',
+  'armazenamento.cacheApi': 'GitHub API cache',
+  'armazenamento.cacheApiDica':
+    'Version lists and hashes kept to open faster and work offline. It is small and rebuilt automatically.',
+  'armazenamento.backups': 'Save backups',
+  'armazenamento.backupsQuantidade': '{n} backups',
+  'armazenamento.umBackup': '1 backup',
+  'armazenamento.backupsDica':
+    "The 10 newest backups of each project. See and open each one on the project's page.",
+  'armazenamento.confirmaCache':
+    'Clear the cache of {projeto} ({tamanho})? The next run will take longer to start, because the shaders are recompiled. Saves are not deleted.',
+  'armazenamento.confirmaAnterior':
+    'Delete version {tag} of {projeto} ({tamanho})? Its saves go to a backup first, but after this you can no longer go back to it without downloading it again.',
+  'armazenamento.confirmaDownloads':
+    'Delete the incomplete or abandoned downloads ({tamanho})? If you install that version again, the download starts over from scratch.',
+  'armazenamento.abrirPasta': 'Open the launcher folder',
 
   'downloads.titulo': 'Downloads',
   'downloads.explicacao':

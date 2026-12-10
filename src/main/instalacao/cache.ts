@@ -84,9 +84,15 @@ export class MedidorCache {
         existe: m !== null
       })
     }
+    // As pastas de cache de dentro da instalação aparecem à parte: saem da conta dela.
+    const instalacao = (await this.medir(inst.pasta))?.bytes ?? 0
+    const cacheDentro = pastas
+      .filter((p) => dentroDe(p.caminho, inst.pasta))
+      .reduce((s, p) => s + p.bytes, 0)
     const info: InfoCache = {
       projetoId: inst.projetoId,
       pastas,
+      instalacaoBytes: Math.max(0, instalacao - cacheDentro),
       totalBytes: pastas.reduce((s, p) => s + p.bytes, 0),
       medidoEm: new Date(this.agora()).toISOString()
     }

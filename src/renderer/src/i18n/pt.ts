@@ -178,6 +178,35 @@ export const pt = {
   'cache.rotulo.larp': 'Cache do larp',
   'cache.rotulo.bandaid': 'Cache do Bandaid',
   'cache.rotulo.vodka': 'Cache do VODKA',
+  'armazenamento.titulo': 'Armazenamento',
+  'armazenamento.explicacao':
+    'Para onde foi o espaço em disco: cada projeto instalado (instalação, cache e versão anterior guardada) e as pastas do próprio launcher.',
+  'armazenamento.nenhum': 'Nenhum projeto instalado.',
+  'armazenamento.partes': 'instalação {instalacao} · cache {cache}',
+  'armazenamento.anterior': '{tag} guardada {tamanho}',
+  'armazenamento.limparCache': 'Limpar cache',
+  'armazenamento.apagarAnterior': 'Apagar {tag}',
+  'armazenamento.apagar': 'Apagar',
+  'armazenamento.apagando': 'Apagando…',
+  'armazenamento.downloads': 'Downloads incompletos ou abandonados',
+  'armazenamento.downloadsDica':
+    'Arquivos baixados pela metade (.part) ou que sobraram em downloads\\ sem um download em andamento. Um download apagado recomeça do zero.',
+  'armazenamento.downloadsEmUso': '+ {tamanho} de downloads em andamento ou pausados (ficam)',
+  'armazenamento.cacheApi': 'Cache da API do GitHub',
+  'armazenamento.cacheApiDica':
+    'Lista de versões e hashes guardados para abrir mais rápido e funcionar sem internet. É pequeno e é refeito sozinho.',
+  'armazenamento.backups': 'Backups dos saves',
+  'armazenamento.backupsQuantidade': '{n} backups',
+  'armazenamento.umBackup': '1 backup',
+  'armazenamento.backupsDica':
+    'Os 10 backups mais novos de cada projeto. Veja e abra cada um na página do projeto.',
+  'armazenamento.confirmaCache':
+    'Limpar o cache de {projeto} ({tamanho})? A próxima partida vai demorar mais para abrir, porque os shaders são recompilados. Os saves não são apagados.',
+  'armazenamento.confirmaAnterior':
+    'Apagar a versão {tag} de {projeto} ({tamanho})? Os saves dela vão antes para um backup, mas depois disso não dá mais para voltar para ela sem baixar de novo.',
+  'armazenamento.confirmaDownloads':
+    'Apagar os downloads incompletos ou abandonados ({tamanho})? Se você instalar essa versão de novo, o download recomeça do zero.',
+  'armazenamento.abrirPasta': 'Abrir a pasta do launcher',
 
   'downloads.titulo': 'Downloads',
   'downloads.explicacao':

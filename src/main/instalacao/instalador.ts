@@ -1,7 +1,7 @@
 import { rename, rmdir } from 'node:fs/promises'
 import { homedir } from 'node:os'
-import { basename, dirname, join } from 'node:path'
-import type { ResultadoLimparCache } from '@shared/cache'
+import { basename, dirname, isAbsolute, join, normalize } from 'node:path'
+import type { InfoArmazenamento, ResultadoLimparCache, ResultadoLiberar } from '@shared/cache'
 import type { Projeto } from '@shared/catalog'
 import { downloadAtivo, type EstadoDownload } from '@shared/downloads'
 import type {
@@ -30,9 +30,18 @@ import {
   restaurarUltimo,
   type ItemBackup
 } from './backup'
+import { apagarDownloadsAbandonados, medirArmazenamento } from './armazenamento'
 import { dentroDe, limparPastasCache, type LimitesCache } from './cache'
 import type { ArmazemEstado } from './estado'
-import { apagarPasta, copiarSeExistir, existe, mesclarPasta, nomeDePasta, vazia } from './pastas'
+import {
+  apagarPasta,
+  copiarSeExistir,
+  existe,
+  medirPasta,
+  mesclarPasta,
+  nomeDePasta,
+  vazia
+} from './pastas'
 import type { Executor } from './processos'
 import { prefixoDownloadEspelho, prefixoDownloadGitHub } from '../github/espelho'
 
@@ -57,6 +66,8 @@ export interface OpcoesInstalador {
 }
 
 export class ErroInstalacao extends Error {}
+
+const mb = (b: number): string => `${(b / 1024 / 1024).toFixed(1)} MB`
 
 /** Instala, atualiza e desinstala os projetos, usando o adaptador de cada um. */
 export class Instalador {
@@ -524,13 +535,78 @@ export class Instalador {
       }).catch((e: unknown) => {
         throw new ErroInstalacao(e instanceof Error ? e.message : String(e))
       })
-      const mb = (b: number): string => `${(b / 1024 / 1024).toFixed(1)} MB`
       this.op.registrar?.(
         `Cache de ${projeto.nome} (${inst.tag}) limpo: ${mb(r.liberadoBytes)} liberados. ` +
           (r.pastas
             .map((p) => `${p.caminho}: ${p.arquivos} arquivos, ${mb(p.liberadoBytes)}`)
             .join('; ') || 'nenhuma pasta de cache no disco') +
           (r.avisos.length ? ` Avisos: ${r.avisos.join(' ')}` : '')
+      )
+      return r
+    })
+  }
+
+  /** Espaço do próprio launcher: downloads (abandonados e em uso), cache da API e backups. */
+  armazenamento(): Promise<InfoArmazenamento> {
+    return medirArmazenamento(this.op.pastaLocal, (id) => this.emOperacao(id), this.agora())
+  }
+
+  /** Apaga de `downloads\` o que não pertence a um download em andamento ou pausado. */
+  async apagarDownloadsAbandonados(): Promise<ResultadoLiberar> {
+    const r = await apagarDownloadsAbandonados(this.op.pastaLocal, (id, fn) =>
+      this.exclusivo(id, fn)
+    )
+    this.op.registrar?.(
+      `Downloads abandonados apagados: ${mb(r.liberadoBytes)} liberados.` +
+        (r.avisos.length ? ` Avisos: ${r.avisos.join(' ')}` : '')
+    )
+    return r
+  }
+
+  /**
+   * Apaga a pasta da versão anterior guardada como volta, com backup dos saves dela antes. Depois
+   * disso, voltar para ela exige baixar de novo.
+   */
+  async apagarVersaoAnterior(projeto: Projeto): Promise<ResultadoLiberar> {
+    return this.exclusivo(projeto.id, async () => {
+      const inst = await this.instalacao(projeto)
+      const ant = inst.anterior
+      if (!ant) throw new ErroInstalacao(`${projeto.nome} não tem versão anterior guardada.`)
+      const semAnterior: Instalacao = { ...inst }
+      delete semAnterior.anterior
+      const r: ResultadoLiberar = { liberadoBytes: 0, avisos: [] }
+      const pastaJogo = await this.op.pastaJogo()
+      const motivo = this.motivoNaoApagarAnterior(projeto, ant.pasta, [
+        inst.pasta,
+        ...(pastaJogo ? [pastaJogo] : [])
+      ])
+      if (motivo) throw new ErroInstalacao(motivo)
+
+      if (await existe(ant.pasta)) {
+        await this.conferirParado(projeto, [ant.pasta])
+        const ad = this.op.adaptador(projeto)
+        const backup = await fazerBackup(
+          this.pastaBackups(projeto.id),
+          [this.itemBackup(ad, 'anterior', ant.tag, ant.pasta)],
+          `antes de apagar a versão anterior ${ant.tag}`,
+          this.agora()
+        )
+        if (backup) r.avisos.push(`Backup dos saves da ${ant.tag} em ${backup}.`)
+        const tamanho = (await medirPasta(ant.pasta))?.bytes ?? 0
+        try {
+          await apagarPasta(ant.pasta)
+        } catch (e) {
+          const sobrou = (await medirPasta(ant.pasta))?.bytes ?? 0
+          throw new ErroInstalacao(
+            `Não deu para apagar ${ant.pasta} (${e instanceof Error ? e.message : String(e)}); ${mb(tamanho - sobrou)} foram liberados. Feche o que estiver usando a pasta e tente de novo.`
+          )
+        }
+        r.liberadoBytes = tamanho
+      }
+      await this.op.estado.salvar(semAnterior)
+      this.op.registrar?.(
+        `Versão anterior de ${projeto.nome} (${ant.tag}) apagada: ${ant.pasta}, ${mb(r.liberadoBytes)} liberados.` +
+          (r.avisos.length ? ` ${r.avisos.join(' ')}` : '')
       )
       return r
     })
@@ -676,6 +752,30 @@ export class Instalador {
     }
   }
 
+  /**
+   * A pasta da versão anterior só sai se for uma pasta de versão do projeto (`<...>\<projeto>\<x>`)
+   * e não for nem contiver a instalação atual, a pasta do launcher ou o perfil do usuário.
+   */
+  private motivoNaoApagarAnterior(
+    projeto: Projeto,
+    anterior: string,
+    protegidas: string[]
+  ): string | null {
+    const comparavel = (p: string): string =>
+      normalize(p)
+        .replace(/[\\/]+$/, '')
+        .toLowerCase()
+    const a = comparavel(anterior)
+    if (!isAbsolute(anterior) || anterior.split(/[\\/]/).includes('..'))
+      return `Caminho inválido da versão anterior: ${anterior}`
+    if (basename(dirname(a)) !== projeto.id.toLowerCase())
+      return `A pasta ${anterior} não parece ser uma versão de ${projeto.nome}; por segurança, o launcher não a apaga.`
+    for (const p of [...protegidas, this.op.pastaLocal, homedir()])
+      if (a === comparavel(p) || dentroDe(p, anterior))
+        return `A pasta ${anterior} é ou contém ${p}; por segurança, o launcher não a apaga.`
+    return null
+  }
+
   /** Caches fora da instalação e, para cada um, por que ele fica no disco ao desinstalar. */
   private async cachesExternos(
     ad: Adapter,
@@ -696,7 +796,6 @@ export class Instalador {
     opcoes: OpcoesDesinstalar,
     r: ResultadoDesinstalar
   ): void {
-    const mb = (b: number): string => `${(b / 1024 / 1024).toFixed(1)} MB`
     const partes = [`${projeto.nome} (${inst.tag}) desinstalado.`]
     if (opcoes.apagarCache)
       partes.push(
