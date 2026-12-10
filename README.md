@@ -1,4 +1,6 @@
-# LauncherVI
+<h1 align="center">
+  <img src="docs/logo-horizontal.png" alt="LauncherVI" width="720">
+</h1>
 
 Launcher para Windows que instala, atualiza e inicia os projetos baseados no `larp`.
 
