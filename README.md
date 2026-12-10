@@ -85,7 +85,6 @@ caixa ficar marcada; o do VODKA fica quando outra instalação do vodka-launcher
 ## Desenvolvimento
 
 Requer Node.js 22 ou mais novo. Para contribuir, veja [`CONTRIBUTING.md`](CONTRIBUTING.md).
-O plano de como o launcher foi construído está em [`docs/PLANO_LAUNCHER.md`](docs/PLANO_LAUNCHER.md).
 
 ```sh
 npm install        # instala dependências e baixa o binário do Electron
@@ -126,7 +125,6 @@ $env:LAUNCHERVI_SIMULAR_HW = '{"gpu":"AMD Radeon RX 7600","fabricante":"amd","vr
   ponta a ponta; depois, num runner limpo, gera o instalador, instala em silêncio, abre o launcher
   instalado, instala e desinstala o Clancy pela API real (`e2e/instalado.spec.ts`) e desinstala o
   launcher conferindo que não sobra pasta, atalho nem registro.
-- **Manual, com o jogo**: roteiro em [`docs/TESTE_VM.md`](docs/TESTE_VM.md) para uma VM Windows limpa.
 
 ## Gerar o instalador
 

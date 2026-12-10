@@ -11,3 +11,4 @@ graphify-out/
 /.claude
 docs/logos/
 CLAUDE.md
+docs/*.md
