@@ -1,7 +1,7 @@
 {
   "name": "launchervi",
   "productName": "LauncherVI",
-  "version": "0.1.4",
+  "version": "1.0.0",
   "description": "Launcher que instala, atualiza e inicia os projetos baseados no larp.",
   "main": "./out/main/index.js",
   "author": "DX",

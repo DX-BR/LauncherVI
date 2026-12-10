@@ -70,11 +70,16 @@ e o auto-update funcionando sem token.
 
 **Falta:** nada. Notas: o usuário autorizou e a visibilidade foi trocada pelo `gh repo edit --visibility public` (depois do push dos commits das etapas 3 e 4 e do logo). Descrição em PT/EN, tópicos `launcher`, `electron`, `windows`, `larp`, `game-launcher`, `typescript`, `react` e apagar branch depois do merge. Pela API: secret scanning e push protection, alertas do Dependabot, private vulnerability reporting (o link do `SECURITY.md` funciona), aprovação de workflows para todos os colaboradores de fora e proteção da `main` (checks `testes` e `maquina-limpa` obrigatórios, sem force push nem apagar, `enforce_admins` desligado para o dono continuar enviando direto). O GitHub reconhece a licença como GPL-3.0; o logo e o `latest.yml` da última release abrem sem login. Perfil da comunidade em 71%: faltam código de conduta e modelo de PR (opcionais, fora do plano); o perfil não conta os formulários `.yml` como modelo de issue. Logo horizontal (`docs/logo-horizontal.png`) gerado com o Codex CLI e posto no topo do README, fora do plano original.
 
-### Etapa 6 — Versão 0.1.4 e teste do auto-update sem token — ✅ feita em 10/12/2026
+### Etapa 6 — Versão 1.0.0, a primeira versão pública
 
-- Subir a versão para 0.1.0, commit e tag `v0.1.0`; acompanhar o workflow de release.
-- Na 0.1.3 instalada nesta máquina, **sem token** nas Configurações: "Procurar agora" deve achar a v0.1.0, baixar e instalar ao reiniciar, com `preferencias.json` e `state.json` intactos.
+**Feito em 10/12/2026 (parte):** apagadas do GitHub todas as releases antigas (v0.1.1, v0.1.2, v0.1.3 e a v0.1.4 de teste) e as tags delas; `package.json` em 1.0.0.
+
+- Apagar todas as releases e tags anteriores: a numeração recomeça na primeira versão pública (decisão do usuário). O histórico de commits fica.
+- Subir a versão para **1.0.0** (decisão do usuário, no lugar da 0.1.0 escrita antes), commit e tag `v1.0.0`; acompanhar o workflow de release.
+- Trocar as notas geradas da release por uma descrição boa: o que é, como instalar, projetos, aviso legal.
+- Na versão instalada nesta máquina (0.1.4), **sem token**: o auto-update deve achar a 1.0.0, baixar e instalar ao reiniciar, com `preferencias.json` e `state.json` intactos.
 - Riscar em `docs/PLANO_LAUNCHER.md` a pendência "Tornar público o repo do LauncherVI".
-- Depois do teste (decisão do usuário, 10/12/2026): apagar do GitHub as releases v0.1.1, v0.1.2 e v0.1.3 **e as tags delas** (no GitHub e na máquina). Fica só a v0.1.4.
-- remove versoes antigas a primeira versao inicia agora do projeto publico
-**Falta:** nada. Notas: commit `954f31e` com a 0.1.4 e tag `v0.1.4`; o workflow de release publicou `latest.yml`, `LauncherVI-Setup-0.1.4.exe` e o `.blockmap`, e o `latest.yml` abre sem login. Teste na 0.1.3 instalada, sem `tokenGithub` nas preferências e sem a variável: achou a 0.1.4 cerca de 1 s depois de procurar. O download diferencial falhou no SHA-512 (o instalador da 0.1.3 em cache não batia com o `.blockmap` dela) e o electron-updater caiu sozinho no download completo, que passou. "Reiniciar e atualizar" (clicado pelo usuário) instalou em silêncio e reabriu: executável e registro em 0.1.4, nova verificação sem versão mais nova, `preferencias.json` (com a pasta do jogo) e `state.json` intactos. Depois, as releases v0.1.1, v0.1.2 e v0.1.3 e as tags delas saíram do GitHub (`gh release delete --cleanup-tag`); só fica a v0.1.4. Sem as releases antigas, quem ainda tiver uma versão anterior instalada baixa a 0.1.4 inteira (o diferencial precisa do `.blockmap` da versão instalada). Pendência riscada no `docs/PLANO_LAUNCHER.md`.
+
+**Falta:** publicar a v1.0.0, a descrição da release e o teste do auto-update 0.1.4 → 1.0.0. ~~Riscar a pendência no `docs/PLANO_LAUNCHER.md`~~.
+
+Notas do teste anterior (v0.1.4, release depois apagada): a 0.1.3 instalada, sem token, achou a 0.1.4, o diferencial falhou no SHA-512 e o electron-updater caiu sozinho no download completo; "Reiniciar e atualizar" instalou em silêncio com `preferencias.json` e `state.json` intactos. Sem as releases antigas, o diferencial não tem o `.blockmap` da versão instalada e o download é sempre completo, o que funciona igual.
