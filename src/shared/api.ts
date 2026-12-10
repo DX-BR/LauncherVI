@@ -86,6 +86,8 @@ export interface LauncherApi {
    * `getCacheInfo`); as pastas ficam. Recusado com o jogo aberto ou com operação em andamento.
    */
   clearCache(projetoId: string, caminhos?: string[]): Promise<ResultadoLimparCache>
+  /** Abre no Explorer uma das pastas de cache do projeto (o caminho vem do `getCacheInfo`). */
+  openCacheFolder(projetoId: string, caminho: string): Promise<void>
   pauseDownload(id: string): Promise<EstadoDownload>
   resumeDownload(id: string): Promise<EstadoDownload>
   /** Para o download e apaga o que já foi baixado. */
@@ -176,6 +178,7 @@ export const IpcChannels = {
   openBackupFolder: 'backups:open',
   getCacheInfo: 'cache:info',
   clearCache: 'cache:clear',
+  openCacheFolder: 'cache:open',
   getSettings: 'settings:get',
   setLanguage: 'settings:language',
   setProjectsView: 'settings:projects-view',

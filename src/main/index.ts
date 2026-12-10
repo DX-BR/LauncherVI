@@ -24,6 +24,7 @@ import { detectarHardware } from './hardware/detectar'
 import { ArmazemEstado } from './instalacao/estado'
 import { MedidorCache } from './instalacao/cache'
 import { Instalador } from './instalacao/instalador'
+import { ehPasta } from './instalacao/pastas'
 import { criarExecutor, processosNaPasta } from './instalacao/processos'
 import { Jogador } from './jogo/jogador'
 import type { OpcoesJogar } from '@shared/jogo'
@@ -360,6 +361,23 @@ async function registerIpc(): Promise<void> {
     return instalador
       .limparCache(projeto, caminhos as string[] | undefined)
       .finally(() => medidorCache.invalidar(projeto.id))
+  })
+  ipcMain.handle(IpcChannels.openCacheFolder, async (_e, id: unknown, caminho: unknown) => {
+    const projeto = projetoPorId(id)
+    const inst = await instalador.obter(projeto.id)
+    if (!inst) throw new Error('Este projeto não está instalado.')
+    const declaradas = await adaptadorDe(projeto.adaptador).pastasCache(inst.pasta)
+    const pasta =
+      typeof caminho === 'string'
+        ? declaradas.find((p) => p.caminho.toLowerCase() === caminho.toLowerCase())
+        : undefined
+    if (!pasta) throw new Error('Pasta de cache desconhecida.')
+    if (!(await ehPasta(pasta.caminho)))
+      throw new Error(
+        `A pasta ${pasta.caminho} ainda não existe (o jogo cria na primeira partida).`
+      )
+    const erro = await shell.openPath(pasta.caminho)
+    if (erro) throw new Error(erro)
   })
   ipcMain.handle(IpcChannels.getCacheInfo, async (_e, id: unknown, opcoes: unknown) => {
     const projeto = projetoPorId(id)

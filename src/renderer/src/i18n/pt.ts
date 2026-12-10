@@ -142,6 +142,39 @@ export const pt = {
   'backups.abrirTodos': 'Abrir pasta dos backups',
   'backups.manual': 'feito por você',
 
+  'cache.titulo': 'Cache e espaço',
+  'cache.explicacao':
+    'Shaders e pipelines que o jogo guarda para abrir mais rápido. Limpar resolve um cache corrompido; o jogo refaz tudo na próxima partida.',
+  'cache.total': 'Total: {tamanho}',
+  'cache.medindo': 'Medindo…',
+  'cache.medirDeNovo': 'Medir de novo',
+  'cache.medidoEm': 'medido às {hora}',
+  'cache.arquivo': '1 arquivo',
+  'cache.arquivos': '{n} arquivos',
+  'cache.naoExiste': 'ainda não existe (o jogo cria na primeira partida)',
+  'cache.fora': 'fora da instalação',
+  'cache.foraDica': 'Fica fora da pasta da instalação e continua no disco depois de desinstalar.',
+  'cache.compartilhado': 'compartilhado',
+  'cache.compartilhadoDica':
+    'Também é usado por outro programa (o launcher do próprio projeto ou o larp original).',
+  'cache.abrir': 'Abrir pasta',
+  'cache.limpar': 'Limpar',
+  'cache.limpando': 'Limpando…',
+  'cache.confirma':
+    'Limpar {rotulo} ({tamanho})? A próxima partida vai demorar mais para abrir, porque os shaders são recompilados. Os saves não são apagados.',
+  'cache.confirmaCompartilhado':
+    'Esta pasta também é usada fora do LauncherVI: lá a próxima partida também vai demorar mais.',
+  'cache.limpo': '{tamanho} liberados.',
+  'cache.nadaALimpar': 'Não havia nada para limpar.',
+  'cache.anterior': 'Versão {tag} guardada como volta: {tamanho}',
+  'cache.anteriorDica': 'Fica no disco para voltar de versão sem baixar de novo.',
+  'cache.bloqueadoJogo': 'Feche o jogo para limpar o cache.',
+  'cache.bloqueadoOperacao': 'Espere a operação em andamento terminar.',
+  'cache.rotulo.shaders': 'Shaders e pipelines',
+  'cache.rotulo.larp': 'Cache do larp',
+  'cache.rotulo.bandaid': 'Cache do Bandaid',
+  'cache.rotulo.vodka': 'Cache do VODKA',
+
   'downloads.titulo': 'Downloads',
   'downloads.explicacao':
     'Instalações, atualizações e reparos desta sessão, um por projeto. Um download pausado continua de onde parou, mesmo depois de fechar o launcher.',

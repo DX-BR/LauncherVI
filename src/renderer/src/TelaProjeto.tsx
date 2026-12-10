@@ -8,13 +8,14 @@ import { ProgressoDownload } from './Download'
 import { useI18n } from './i18n'
 import { PainelInstalacao } from './PainelInstalacao'
 import { SecaoBackups } from './SecaoBackups'
+import { SecaoCache } from './SecaoCache'
 import { SecaoVersoes } from './SecaoVersoes'
 import { Capa } from './visual/Capa'
 import { Estrelas } from './visual/Estrelas'
 import { IconeVoltar } from './visual/Icones'
 import { estiloTema, temaDe } from './visual/temas'
 
-/** Página do projeto: sobre, instalação e jogo, versões e backups. */
+/** Página do projeto: sobre, instalação e jogo, versões, backups e cache. */
 export function TelaProjeto({
   projeto: p,
   voltar,
@@ -124,6 +125,13 @@ export function TelaProjeto({
         instalacao={inst}
         bloqueado={ativo || rodando}
         versao={`${inst?.tag}:${download?.fase}:${mensagens.length}`}
+      />
+
+      <SecaoCache
+        projeto={p}
+        instalacao={inst}
+        bloqueio={rodando ? 'jogo' : ativo ? 'operacao' : null}
+        versao={`${inst?.pasta}:${inst?.tag}:${download?.fase}:${sessao?.fase}`}
       />
     </div>
   )

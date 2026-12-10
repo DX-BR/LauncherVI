@@ -143,6 +143,39 @@ export const en: Record<Chave, string> = {
   'backups.abrirTodos': 'Open backups folder',
   'backups.manual': 'made by you',
 
+  'cache.titulo': 'Cache and disk space',
+  'cache.explicacao':
+    'Shaders and pipelines the game keeps to start faster. Clearing fixes a corrupted cache; the game rebuilds it on the next run.',
+  'cache.total': 'Total: {tamanho}',
+  'cache.medindo': 'Measuring…',
+  'cache.medirDeNovo': 'Measure again',
+  'cache.medidoEm': 'measured at {hora}',
+  'cache.arquivo': '1 file',
+  'cache.arquivos': '{n} files',
+  'cache.naoExiste': 'does not exist yet (the game creates it on the first run)',
+  'cache.fora': 'outside the install',
+  'cache.foraDica': 'Lives outside the install folder and stays on disk after uninstalling.',
+  'cache.compartilhado': 'shared',
+  'cache.compartilhadoDica':
+    "Also used by another program (the project's own launcher or the original larp).",
+  'cache.abrir': 'Open folder',
+  'cache.limpar': 'Clear',
+  'cache.limpando': 'Clearing…',
+  'cache.confirma':
+    'Clear {rotulo} ({tamanho})? The next run will take longer to start, because the shaders are recompiled. Saves are not deleted.',
+  'cache.confirmaCompartilhado':
+    'This folder is also used outside LauncherVI: the next run there will take longer too.',
+  'cache.limpo': '{tamanho} freed.',
+  'cache.nadaALimpar': 'There was nothing to clear.',
+  'cache.anterior': 'Version {tag} kept as a fallback: {tamanho}',
+  'cache.anteriorDica': 'Stays on disk so you can go back without downloading again.',
+  'cache.bloqueadoJogo': 'Close the game to clear the cache.',
+  'cache.bloqueadoOperacao': 'Wait for the current operation to finish.',
+  'cache.rotulo.shaders': 'Shaders and pipelines',
+  'cache.rotulo.larp': 'larp cache',
+  'cache.rotulo.bandaid': 'Bandaid cache',
+  'cache.rotulo.vodka': 'VODKA cache',
+
   'downloads.titulo': 'Downloads',
   'downloads.explicacao':
     'Installs, updates and repairs from this session, one per project. A paused download resumes where it stopped, even after closing the launcher.',

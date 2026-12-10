@@ -93,7 +93,11 @@ Pronto quando: `getCacheInfo` devolve os tamanhos certos para um projeto instala
 
 Pronto quando: limpar o cache de um projeto de teste libera o espaço, mantém a pasta vazia e não toca em saves.
 
-### Etapa 4 — Seção "Cache e espaço" na página do projeto
+### Etapa 4 — Seção "Cache e espaço" na página do projeto — ✅ feita em 10/12/2026
+
+**Feito:** `SecaoCache.tsx` na `TelaProjeto`, depois dos backups (só com o projeto instalado e a pasta no disco). Mostra o total, cada pasta (rótulo traduzido, caminho, tamanho e quantidade de arquivos, selos "fora da instalação" e "compartilhado" com dica), a versão anterior com o tamanho e o botão **Medir de novo** (a hora da medição fica na dica). **Limpar** pede confirmação com o aviso dos shaders e dos saves; numa pasta compartilhada, avisa que fora do LauncherVI a próxima partida também vai demorar. Depois mostra o espaço liberado, os avisos de arquivos em uso e mede de novo. Botão desabilitado, com dica, com o jogo aberto pelo launcher ou com download/operação em andamento; o jogo aberto por fora é recusado pelo main e a mensagem aparece na seção. Novo IPC `openCacheFolder` (só abre pastas declaradas pelo adaptador). Textos em `pt.ts` e `en.ts`. No app empacotado (10/12/2026, `LOCALAPPDATA` isolado): LarpCity com 329 MB de cache e a v1.2.0 guardada (1,3 GB) apareceram certos; limpar liberou 329 MB, a pasta e o save ficaram e a seção passou a mostrar 0 KB; no Bandaid com `cache_dir = default`, os dois selos e o aviso de compartilhada apareceram, e com `larp.exe` aberto na pasta a limpeza foi recusada com a mensagem na tela. O inglês não foi visto no app (trocar o idioma grava nas preferências reais); o `en.ts` é `Record<Chave, string>`, então o typecheck garante que não falta texto.
+
+**Falta:** nada
 
 - Novo componente `SecaoCache.tsx`, na `TelaProjeto` depois de `SecaoBackups` (só aparece com o projeto instalado).
 - Mostra o total e cada pasta (rótulo, tamanho, selo "fora da instalação" quando for externa), com os botões **Abrir pasta** e **Limpar**.

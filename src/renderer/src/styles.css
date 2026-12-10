@@ -878,6 +878,59 @@ details summary {
   font-variant-numeric: tabular-nums;
 }
 
+/* ---- cache e espaço ---- */
+
+.lista-cache {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lista-cache li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 12px;
+  align-items: center;
+  padding: 8px 0;
+  font-size: 13px;
+  border-top: 1px solid var(--borda);
+}
+
+.nome-cache {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  align-items: center;
+  min-width: 0;
+}
+
+.caminho-cache {
+  flex-basis: 100%;
+  overflow: hidden;
+  font-size: 11px;
+  color: var(--texto-suave);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tamanho-cache {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  font-variant-numeric: tabular-nums;
+}
+
+.cache .titulo-secao .botoes {
+  align-items: center;
+}
+
+.tamanho-cache .suave,
+.total-cache {
+  font-size: 12px;
+}
+
 /* ---- pasta do jogo e PC ---- */
 
 .pasta {
