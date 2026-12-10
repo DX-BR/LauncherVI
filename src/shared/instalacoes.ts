@@ -48,11 +48,18 @@ export const COPIA_DE: Partial<Record<Adaptador, string>> = { neo: 'larpcity' }
 export interface OpcoesDesinstalar {
   /** Apaga também os saves (inclusive os backups); sem isso eles ficam no backup. */
   apagarSaves: boolean
+  /**
+   * Apaga também o cache fora da instalação (VODKA, Bandaid), menos o que outro programa de fora do
+   * LauncherVI usa. Sem isso, ele fica no disco.
+   */
+  apagarCache?: boolean
 }
 
 export interface ResultadoDesinstalar {
   /** Pasta do backup dos saves, quando eles foram mantidos. */
   backup?: string
+  /** Espaço liberado ao apagar o cache fora da instalação. */
+  cacheApagadoBytes?: number
   avisos: string[]
 }
 

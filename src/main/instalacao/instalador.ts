@@ -14,10 +14,23 @@ import type {
 } from '@shared/instalacoes'
 import { COPIA_DE } from '@shared/instalacoes'
 import type { ResumoProjeto } from '@shared/releases'
-import type { Adapter, ContextoAdaptador, PlanoAtualizacao, VersaoNova } from '../adaptadores/tipos'
+import type {
+  Adapter,
+  ContextoAdaptador,
+  PastaCache,
+  PlanoAtualizacao,
+  SavesExternos,
+  VersaoNova
+} from '../adaptadores/tipos'
 import type { ContextoFinalizar, GerenciadorDownloads } from '../download/gerenciador'
-import { fazerBackup, listarBackups, restaurarUltimo, type ItemBackup } from './backup'
-import { limparPastasCache } from './cache'
+import {
+  fazerBackup,
+  listarBackups,
+  restaurarExternos,
+  restaurarUltimo,
+  type ItemBackup
+} from './backup'
+import { dentroDe, limparPastasCache, type LimitesCache } from './cache'
 import type { ArmazemEstado } from './estado'
 import { apagarPasta, copiarSeExistir, existe, mesclarPasta, nomeDePasta, vazia } from './pastas'
 import type { Executor } from './processos'
@@ -127,6 +140,11 @@ export class Instalador {
             }
             await ad.install(ctx, destino)
             await ad.configure(ctx, destino)
+            const externos = await restaurarExternos(
+              this.pastaBackups(projeto.id),
+              (await ad.savesExternos?.(destino)) ?? []
+            )
+            if (externos.length) f.avisar(`Saves restaurados do backup em ${externos.join(', ')}.`)
             const agora = this.agora().toISOString()
             await this.op.estado.salvar({
               projetoId: projeto.id,
@@ -227,7 +245,7 @@ export class Instalador {
       await this.conferirParado(projeto, [inst.pasta])
       const backup = await fazerBackup(
         this.pastaBackups(projeto.id),
-        [this.itemBackup(ad, 'atual', inst.tag, inst.pasta)],
+        await this.itensBackup(ad, inst, false),
         `antes de reparar ${inst.tag}`,
         this.agora()
       )
@@ -268,7 +286,7 @@ export class Instalador {
       pasta: b.pasta,
       criadoEm: b.manifesto.criadoEm,
       motivo: b.manifesto.motivo,
-      versoes: b.manifesto.pastas.map((p) => p.tag)
+      versoes: b.manifesto.pastas.filter((p) => p.papel !== 'externo').map((p) => p.tag)
     }))
   }
 
@@ -279,10 +297,12 @@ export class Instalador {
       const pastas = [inst.pasta, ...(inst.anterior ? [inst.anterior.pasta] : [])]
       await this.conferirParado(projeto, pastas)
       const ad = this.op.adaptador(projeto)
-      const itens = [this.itemBackup(ad, 'atual', inst.tag, inst.pasta)]
-      if (inst.anterior)
-        itens.push(this.itemBackup(ad, 'anterior', inst.anterior.tag, inst.anterior.pasta))
-      const backup = await fazerBackup(this.pastaBackups(projeto.id), itens, 'manual', this.agora())
+      const backup = await fazerBackup(
+        this.pastaBackups(projeto.id),
+        await this.itensBackup(ad, inst, true),
+        'manual',
+        this.agora()
+      )
       if (!backup) throw new ErroInstalacao('Ainda não há saves nem configurações para guardar.')
       return backup
     })
@@ -305,7 +325,7 @@ export class Instalador {
 
     const backup = await fazerBackup(
       this.pastaBackups(projeto.id),
-      [this.itemBackup(ad, 'atual', inst.tag, inst.pasta)],
+      await this.itensBackup(ad, inst, false),
       `antes de ${operacao === 'atualizar' ? 'atualizar' : 'trocar'} de ${inst.tag} para ${nova.versao.tag}`,
       this.agora()
     )
@@ -394,16 +414,16 @@ export class Instalador {
       await this.conferirParado(projeto, pastas)
       const ad = this.op.adaptador(projeto)
       const resultado: ResultadoDesinstalar = { avisos: [] }
+      // Antes do uninstall do adaptador, que muda a configuração de fora (VODKA).
+      const caches = opcoes.apagarCache ? await this.cachesExternos(ad, inst) : []
+      const saves = (await ad.savesExternos?.(inst.pasta)) ?? []
 
       if (opcoes.apagarSaves) {
         await apagarPasta(this.pastaBackups(projeto.id))
       } else {
-        const itens = [this.itemBackup(ad, 'atual', inst.tag, inst.pasta)]
-        if (inst.anterior)
-          itens.push(this.itemBackup(ad, 'anterior', inst.anterior.tag, inst.anterior.pasta))
         const backup = await fazerBackup(
           this.pastaBackups(projeto.id),
-          itens,
+          await this.itensBackup(ad, inst, true),
           'desinstalação',
           this.agora()
         )
@@ -426,6 +446,51 @@ export class Instalador {
         }
       }
       await apagarPasta(join(this.op.pastaLocal, 'downloads', projeto.id)).catch(() => undefined)
+
+      const externasApagadas: string[] = []
+      if (opcoes.apagarSaves) {
+        for (const s of saves) {
+          if (!s.doLauncher) {
+            resultado.avisos.push(
+              `Os saves em ${s.caminho} ficaram (pasta escolhida na configuração do projeto).`
+            )
+            continue
+          }
+          try {
+            await apagarPasta(s.caminho)
+            externasApagadas.push(s.caminho)
+          } catch (e) {
+            resultado.avisos.push(
+              `Não deu para apagar os saves em ${s.caminho} (${e instanceof Error ? e.message : String(e)}).`
+            )
+          }
+        }
+      }
+      for (const c of caches) if (c.fica) resultado.avisos.push(c.fica)
+      const sair = caches.filter((c) => !c.fica).map((c) => c.cache)
+      if (sair.length) {
+        try {
+          // Mesmas conferências de limpar o cache; depois a pasta vazia também sai.
+          const r = await limparPastasCache({
+            declaradas: sair,
+            limites: await this.limitesCache(inst)
+          })
+          resultado.cacheApagadoBytes = r.liberadoBytes
+          resultado.avisos.push(...r.avisos)
+          for (const c of sair) {
+            await rmdir(c.caminho).catch(() => undefined)
+            if (!(await existe(c.caminho))) externasApagadas.push(c.caminho)
+          }
+        } catch (e) {
+          resultado.avisos.push(
+            `O cache fora da instalação ficou (${e instanceof Error ? e.message : String(e)}).`
+          )
+        }
+      }
+      this.registrarDesinstalacao(projeto, inst, caches, saves, opcoes, resultado)
+      // Pastas de dados do launcher que ficaram vazias (ex.: dados\bandaid\).
+      for (const pai of new Set(externasApagadas.map((p) => dirname(p))))
+        if (dentroDe(pai, this.op.pastaLocal)) await rmdir(pai).catch(() => undefined)
       // A pasta do projeto só sai se ficou vazia (as pastas podem estar em lugares diferentes, se a
       // pasta de instalação mudou depois).
       for (const pai of new Set(pastas.map((p) => dirname(p))))
@@ -452,27 +517,10 @@ export class Instalador {
         ...(inst.anterior ? [inst.anterior.pasta] : [])
       ])
       const ad = this.op.adaptador(projeto)
-      const pastaJogo = await this.op.pastaJogo()
-      const env = (nome: string): string[] => (process.env[nome] ? [process.env[nome]!] : [])
       const r = await limparPastasCache({
         declaradas: await ad.pastasCache(inst.pasta),
         ...(caminhos && { caminhos }),
-        limites: {
-          instalacao: inst.pasta,
-          protegidas: [
-            this.op.pastaLocal,
-            dirname(inst.pasta),
-            homedir(),
-            ...env('USERPROFILE'),
-            ...env('LOCALAPPDATA'),
-            ...env('APPDATA')
-          ],
-          foraDe: [
-            join(this.op.pastaLocal, 'backups'),
-            ...(pastaJogo ? [pastaJogo] : []),
-            ...(inst.anterior && inst.anterior.pasta !== inst.pasta ? [inst.anterior.pasta] : [])
-          ]
-        }
+        limites: await this.limitesCache(inst)
       }).catch((e: unknown) => {
         throw new ErroInstalacao(e instanceof Error ? e.message : String(e))
       })
@@ -604,6 +652,84 @@ export class Instalador {
 
   private pastaDownload(projeto: Projeto, tag: string): string {
     return join(this.op.pastaLocal, 'downloads', projeto.id, nomeDePasta(tag))
+  }
+
+  /** Onde limpar ou apagar o cache pode mexer. */
+  private async limitesCache(inst: Instalacao): Promise<LimitesCache> {
+    const pastaJogo = await this.op.pastaJogo()
+    const env = (nome: string): string[] => (process.env[nome] ? [process.env[nome]!] : [])
+    return {
+      instalacao: inst.pasta,
+      protegidas: [
+        this.op.pastaLocal,
+        dirname(inst.pasta),
+        homedir(),
+        ...env('USERPROFILE'),
+        ...env('LOCALAPPDATA'),
+        ...env('APPDATA')
+      ],
+      foraDe: [
+        join(this.op.pastaLocal, 'backups'),
+        ...(pastaJogo ? [pastaJogo] : []),
+        ...(inst.anterior && inst.anterior.pasta !== inst.pasta ? [inst.anterior.pasta] : [])
+      ]
+    }
+  }
+
+  /** Caches fora da instalação e, para cada um, por que ele fica no disco ao desinstalar. */
+  private async cachesExternos(
+    ad: Adapter,
+    inst: Instalacao
+  ): Promise<{ cache: PastaCache; fica: string | null }[]> {
+    const pastas = [inst.pasta, ...(inst.anterior ? [inst.anterior.pasta] : [])]
+    const lista = []
+    for (const cache of (await ad.pastasCache(inst.pasta)).filter((c) => c.externa))
+      lista.push({ cache, fica: (await ad.cacheFicaAoDesinstalar?.(cache, pastas)) ?? null })
+    return lista
+  }
+
+  private registrarDesinstalacao(
+    projeto: Projeto,
+    inst: Instalacao,
+    caches: { cache: PastaCache; fica: string | null }[],
+    saves: SavesExternos[],
+    opcoes: OpcoesDesinstalar,
+    r: ResultadoDesinstalar
+  ): void {
+    const mb = (b: number): string => `${(b / 1024 / 1024).toFixed(1)} MB`
+    const partes = [`${projeto.nome} (${inst.tag}) desinstalado.`]
+    if (opcoes.apagarCache)
+      partes.push(
+        caches.length
+          ? `Cache fora da instalação: ${caches.map((c) => `${c.cache.caminho} ${c.fica ? 'ficou' : 'apagado'}`).join('; ')} (${mb(r.cacheApagadoBytes ?? 0)} liberados).`
+          : 'Sem cache fora da instalação.'
+      )
+    if (saves.length)
+      partes.push(
+        `Saves fora da instalação: ${saves.map((s) => s.caminho).join('; ')} ${opcoes.apagarSaves ? '(apagados os do launcher)' : '(mantidos, com backup)'}.`
+      )
+    if (r.avisos.length) partes.push(`Avisos: ${r.avisos.join(' ')}`)
+    this.op.registrar?.(partes.join(' '))
+  }
+
+  /** Saves e configurações da instalação (e da anterior, se `comAnterior`) e os saves externos. */
+  private async itensBackup(
+    ad: Adapter,
+    inst: Instalacao,
+    comAnterior: boolean
+  ): Promise<ItemBackup[]> {
+    const itens = [this.itemBackup(ad, 'atual', inst.tag, inst.pasta)]
+    if (comAnterior && inst.anterior)
+      itens.push(this.itemBackup(ad, 'anterior', inst.anterior.tag, inst.anterior.pasta))
+    for (const s of (await ad.savesExternos?.(inst.pasta)) ?? [])
+      itens.push({
+        papel: 'externo',
+        tag: inst.tag,
+        pasta: s.caminho,
+        caminhos: ['.'],
+        nome: s.nome
+      })
+    return itens
   }
 
   private itemBackup(

@@ -286,13 +286,16 @@ async function registerIpc(): Promise<void> {
     instalador.atualizar(projetoPorId(id))
   )
   ipcMain.handle(IpcChannels.uninstallProject, (_e, id: unknown, opcoes: unknown) => {
-    const apagarSaves =
-      typeof opcoes === 'object' && opcoes !== null && 'apagarSaves' in opcoes
-        ? opcoes.apagarSaves === true
-        : false
+    const marcada = (chave: string): boolean =>
+      typeof opcoes === 'object' &&
+      opcoes !== null &&
+      (opcoes as Record<string, unknown>)[chave] === true
     const projeto = projetoPorId(id)
     return instalador
-      .desinstalar(projeto, { apagarSaves })
+      .desinstalar(projeto, {
+        apagarSaves: marcada('apagarSaves'),
+        apagarCache: marcada('apagarCache')
+      })
       .finally(() => medidorCache.invalidar(projeto.id))
   })
   ipcMain.handle(IpcChannels.openInstallFolder, async (_e, id: unknown) => {

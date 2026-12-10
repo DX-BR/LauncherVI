@@ -43,7 +43,7 @@ export class MedidorCache {
 
   info(
     inst: Instalacao,
-    ad: Pick<Adapter, 'pastasCache'>,
+    ad: Pick<Adapter, 'pastasCache' | 'cacheFicaAoDesinstalar'>,
     opcoes: { forcar?: boolean } = {}
   ): Promise<InfoCache> {
     const chave = chaveDe(inst)
@@ -63,16 +63,22 @@ export class MedidorCache {
     this.guardados.delete(projetoId)
   }
 
-  private async medirTudo(inst: Instalacao, ad: Pick<Adapter, 'pastasCache'>): Promise<InfoCache> {
+  private async medirTudo(
+    inst: Instalacao,
+    ad: Pick<Adapter, 'pastasCache' | 'cacheFicaAoDesinstalar'>
+  ): Promise<InfoCache> {
     const declaradas = await ad.pastasCache(inst.pasta)
+    const daInstalacao = [inst.pasta, ...(inst.anterior ? [inst.anterior.pasta] : [])]
     const pastas: InfoPastaCache[] = []
     for (const p of declaradas) {
       const m = await this.medir(p.caminho)
+      const fica = p.externa && !!(await ad.cacheFicaAoDesinstalar?.(p, daInstalacao))
       pastas.push({
         caminho: p.caminho,
         rotulo: p.rotulo,
         externa: p.externa,
         ...(p.compartilhada && { compartilhada: true }),
+        ...(fica && { ficaAoDesinstalar: true }),
         bytes: m?.bytes ?? 0,
         arquivos: m?.arquivos ?? 0,
         existe: m !== null
@@ -114,7 +120,7 @@ const comparavel = (p: string): string => {
 }
 const igual = (a: string, b: string): boolean => comparavel(a) === comparavel(b)
 /** `filho` fica dentro de `pai` (e não é a própria). */
-const dentroDe = (filho: string, pai: string): boolean => {
+export const dentroDe = (filho: string, pai: string): boolean => {
   const p = comparavel(pai)
   return comparavel(filho).startsWith(p.endsWith(sep) ? p : p + sep)
 }

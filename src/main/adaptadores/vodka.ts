@@ -1,11 +1,11 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
-import { join, relative, resolve } from 'node:path'
+import { isAbsolute, join, relative, resolve } from 'node:path'
 import { COMPONENTES_VODKA, COMPONENTES_VODKA_BASE } from '@shared/instalacoes'
 import { existe } from '../instalacao/pastas'
 import { lerTexto, porCimaComCompleto } from './comum'
-import type { Adapter, ContextoAdaptador } from './tipos'
+import type { Adapter, ContextoAdaptador, PastaCache } from './tipos'
 
 /** Lista final de componentes: D3D12 e SDL3 sempre, mais os extras válidos escolhidos. */
 export function componentesVodka(extras: readonly string[] = []): string[] {
@@ -173,11 +173,7 @@ export const vodka: Adapter = {
     const cfg = lerConfigVodka(await lerTexto(arquivo))
     const exe = cfg?.paths?.larpExe
     if (!cfg || !exe) return
-    const dentro = pastas.some((p) => {
-      const r = relative(p, exe)
-      return r !== '' && !r.startsWith('..') && !/^[A-Za-z]:/.test(r)
-    })
-    if (!dentro) return
+    if (!dentroDeAlguma(exe, pastas)) return
     await writeFile(
       arquivo,
       `${JSON.stringify({ ...cfg, paths: { ...cfg.paths, larpExe: '' } }, null, 2)}\n`
@@ -192,5 +188,29 @@ export const vodka: Adapter = {
       externa: true,
       compartilhada: true
     }
-  ]
+  ],
+  cacheFicaAoDesinstalar: (cache, pastas) => cacheVodkaFica(cache, pastas)
+}
+
+const dentroDeAlguma = (arquivo: string, pastas: string[]): boolean =>
+  pastas.some((p) => {
+    const r = relative(p, arquivo)
+    return r !== '' && !r.startsWith('..') && !isAbsolute(r)
+  })
+
+/**
+ * O cache do VODKA (global, em %APPDATA%\app.skuza.vodka) fica se o vodka-launcher estiver
+ * apontando para um vodka.exe de outra instalação, fora das pastas que vão sair. Na dúvida
+ * (launcher-config.json ilegível), fica também.
+ */
+export async function cacheVodkaFica(cache: PastaCache, pastas: string[]): Promise<string | null> {
+  const texto = await lerTexto(join(pastaConfigVodka(), 'launcher-config.json'))
+  if (texto === null) return null
+  const cfg = lerConfigVodka(texto)
+  if (!cfg)
+    return `${cache.caminho} ficou: não deu para ler o launcher-config.json do vodka-launcher para saber se outra instalação usa esse cache.`
+  const exe = cfg.paths?.larpExe
+  if (exe && !dentroDeAlguma(resolve(exe), pastas) && existsSync(exe))
+    return `${cache.caminho} ficou: o vodka-launcher está usando outra instalação (${exe}).`
+  return null
 }

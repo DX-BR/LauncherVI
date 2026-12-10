@@ -68,6 +68,9 @@ export const en: Record<Chave, string> = {
   'instalacao.apagarSaves': 'Also delete the saves (including backups)',
   'instalacao.savesVoltam':
     'Saves go to the backup and come back automatically if you install the project again.',
+  'instalacao.apagarCache': 'Also delete the cache outside the installation ({tamanho})',
+  'instalacao.cacheFica': 'The cache in {pasta} stays on disk: it is also used outside LauncherVI.',
+  'instalacao.cacheApagado': 'Cache outside the installation deleted ({tamanho} freed).',
   'instalacao.desinstalado': 'Uninstalled.',
   'instalacao.desinstaladoBackup': 'Uninstalled. Saves kept in {pasta}.',
 

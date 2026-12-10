@@ -645,4 +645,127 @@ describe('Instalador', () => {
     expect(await existe(join(outra, 'clancy'))).toBe(false)
     expect(await existe(outra)).toBe(true)
   })
+
+  describe('caches e saves fora da instalação', () => {
+    const env = { LOCALAPPDATA: process.env['LOCALAPPDATA'], APPDATA: process.env['APPDATA'] }
+    beforeEach(() => {
+      // pastaDadosBandaid() fica em raiz\LauncherVI\dados\bandaid, dentro da pasta do launcher.
+      process.env['LOCALAPPDATA'] = raiz
+      process.env['APPDATA'] = join(raiz, 'roaming')
+    })
+    afterEach(() => {
+      for (const [k, v] of Object.entries(env)) {
+        if (v === undefined) delete process.env[k]
+        else process.env[k] = v
+      }
+    })
+
+    const zipBandaid: EntradaZip[] = [
+      { nome: 'bandaid/' },
+      { nome: 'bandaid/bandaid-launcher.exe', dados: 'MZ' },
+      { nome: 'bandaid/options.ini', dados: 'data_dir = default\ncache_dir = default\n' }
+    ]
+    const escrever = async (arquivo: string, dados: string) => {
+      await mkdir(join(arquivo, '..'), { recursive: true })
+      await writeFile(arquivo, dados)
+    }
+
+    it('Bandaid: saves externos no backup e restaurados; cache e saves apagados conforme as caixas', async () => {
+      const p = projeto('bandaid')
+      const m = await montar(p, [{ tag: 'v1', zip: zipBandaid }])
+      const dados = join(raiz, 'LauncherVI', 'dados', 'bandaid')
+      await m.instalador.instalar(p, 'padrao')
+      await m.esperar()
+      await escrever(join(dados, 'data', 'save.dat'), 'meu save')
+      await escrever(join(dados, 'cache', 'shaders', 'a.bin'), '12345')
+
+      // Backup manual leva os saves externos (e não o cache).
+      const manual = await m.instalador.backupAgora(p)
+      expect(await ler(manual, 'bandaid-data', 'save.dat')).toBe('meu save')
+      expect((await m.instalador.backups(p.id))[0]?.versoes).toEqual(['v1'])
+
+      // Desinstalar com o cache marcado e os saves mantidos.
+      const r1 = await m.instalador.desinstalar(p, { apagarSaves: false, apagarCache: true })
+      expect(r1.cacheApagadoBytes).toBe(5)
+      expect(await existe(join(dados, 'cache'))).toBe(false)
+      expect(await ler(dados, 'data', 'save.dat')).toBe('meu save')
+      expect(await ler(r1.backup!, 'bandaid-data', 'save.dat')).toBe('meu save')
+
+      // Saves externos sumiram: reinstalar traz do backup.
+      await rm(join(dados, 'data'), { recursive: true })
+      await m.instalador.instalar(p, 'padrao')
+      const re = await m.esperar()
+      expect(await ler(dados, 'data', 'save.dat')).toBe('meu save')
+      expect(re.avisos?.some((a) => a.includes(join(dados, 'data')))).toBe(true)
+
+      // Saves apagados, cache desmarcado: o cache fica.
+      await escrever(join(dados, 'cache', 'b.bin'), 'x')
+      const r2 = await m.instalador.desinstalar(p, { apagarSaves: true, apagarCache: false })
+      expect(r2.cacheApagadoBytes).toBeUndefined()
+      expect(await existe(join(dados, 'data'))).toBe(false)
+      expect(await existe(join(dados, 'cache', 'b.bin'))).toBe(true)
+      expect(await existe(join(raiz, 'backups', 'bandaid'))).toBe(false)
+
+      // As duas caixas: nada do Bandaid fica em dados\.
+      await m.instalador.instalar(p, 'padrao')
+      await m.esperar()
+      await escrever(join(dados, 'data', 'save.dat'), 'outro')
+      await m.instalador.desinstalar(p, { apagarSaves: true, apagarCache: true })
+      expect(await existe(dados)).toBe(false)
+    })
+
+    it('Bandaid com o cache do larp (cache_dir = default): o cache fica e avisa', async () => {
+      const p = projeto('bandaid')
+      const m = await montar(p, [{ tag: 'v1', zip: zipBandaid }])
+      await m.instalador.instalar(p, 'padrao')
+      const pasta = (await m.esperar()).pasta!
+      await writeFile(join(pasta, 'options.ini'), 'data_dir = default\ncache_dir = default\n')
+      const larp = join(raiz, 'larp', 'cache')
+      await escrever(join(larp, 'a.bin'), 'x')
+      const r = await m.instalador.desinstalar(p, { apagarSaves: true, apagarCache: true })
+      expect(await existe(join(larp, 'a.bin'))).toBe(true)
+      expect(r.cacheApagadoBytes).toBeUndefined()
+      expect(r.avisos.some((a) => a.includes('larp original'))).toBe(true)
+    })
+
+    it('VODKA: apaga o cache global só quando nenhuma outra instalação o usa', async () => {
+      const p = projeto('vodka')
+      const zip: EntradaZip[] = [{ nome: 'scripts/get-runtimes.ps1', dados: '#' }]
+      const m = await montar(p, [{ tag: 'v1', zip }])
+      const config = join(raiz, 'roaming', 'app.skuza.vodka')
+      const cache = join(config, 'cache')
+      const gravarConfig = (larpExe: string) =>
+        escrever(join(config, 'launcher-config.json'), JSON.stringify({ paths: { larpExe } }))
+
+      // O vodka-launcher passou a usar outra instalação, fora do LauncherVI: o cache fica.
+      const outro = join(raiz, 'outro-vodka', 'vodka.exe')
+      await escrever(outro, 'MZ')
+      await gravarConfig(outro)
+      await m.instalador.instalar(p, 'padrao')
+      await m.esperar()
+      // O configure aponta o vodka-launcher para a instalação nova; o usuário trocou depois.
+      await gravarConfig(outro)
+      await escrever(join(cache, 'a.bin'), '123')
+      const r1 = await m.instalador.desinstalar(p, { apagarSaves: false, apagarCache: true })
+      expect(await existe(join(cache, 'a.bin'))).toBe(true)
+      expect(r1.avisos.some((a) => a.includes(outro))).toBe(true)
+
+      // launcher-config.json ilegível: na dúvida, fica.
+      await m.instalador.instalar(p, 'padrao')
+      await m.esperar()
+      await writeFile(join(config, 'launcher-config.json'), '{quebrado')
+      const r2 = await m.instalador.desinstalar(p, { apagarSaves: false, apagarCache: true })
+      expect(await existe(join(cache, 'a.bin'))).toBe(true)
+      expect(r2.avisos.some((a) => a.includes('launcher-config.json'))).toBe(true)
+
+      // Apontando para esta instalação: sai.
+      await m.instalador.instalar(p, 'padrao')
+      const pasta = (await m.esperar()).pasta!
+      await gravarConfig(join(pasta, 'vodka.exe'))
+      const r3 = await m.instalador.desinstalar(p, { apagarSaves: false, apagarCache: true })
+      expect(r3.cacheApagadoBytes).toBe(3)
+      expect(await existe(cache)).toBe(false)
+      expect(await existe(join(config, 'launcher-config.json'))).toBe(true)
+    })
+  })
 })

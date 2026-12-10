@@ -1,12 +1,13 @@
 import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { basename, join, relative, sep } from 'node:path'
 import { z } from 'zod'
-import { apagarPasta, copiarSeExistir, existe } from './pastas'
+import { apagarPasta, copiarSeExistir, existe, vazia } from './pastas'
 
 /** Quantos backups guardar por projeto (os mais velhos saem). */
 export const MAX_BACKUPS = 10
 
-export type PapelPasta = 'atual' | 'anterior'
+/** `externo`: saves fora da instalação (ex.: dados\bandaid\data). */
+export type PapelPasta = 'atual' | 'anterior' | 'externo'
 
 export interface ItemBackup {
   papel: PapelPasta
@@ -14,13 +15,15 @@ export interface ItemBackup {
   pasta: string
   /** Caminhos relativos dos saves e configurações (o `dataPaths` do adaptador). */
   caminhos: string[]
+  /** Nome da pasta dentro do backup; sem ele, o nome da pasta copiada. */
+  nome?: string
 }
 
 const manifestoSchema = z.object({
   criadoEm: z.string(),
   motivo: z.string(),
   pastas: z.array(
-    z.object({ papel: z.enum(['atual', 'anterior']), tag: z.string(), nome: z.string() })
+    z.object({ papel: z.enum(['atual', 'anterior', 'externo']), tag: z.string(), nome: z.string() })
   )
 })
 type Manifesto = z.infer<typeof manifestoSchema>
@@ -59,7 +62,7 @@ export async function fazerBackup(
   const manifesto: Manifesto = { criadoEm: agora.toISOString(), motivo, pastas: [] }
   try {
     for (const item of itens) {
-      const nome = basename(item.pasta)
+      const nome = item.nome ?? basename(item.pasta)
       let algum = false
       for (const rel of item.caminhos) {
         const de = join(item.pasta, rel)
@@ -124,10 +127,30 @@ async function podarBackups(base: string): Promise<void> {
 export async function restaurarUltimo(base: string, destino: string): Promise<string | null> {
   const [ultimo] = await listarBackups(base)
   if (!ultimo) return null
-  const pastas = ultimo.manifesto.pastas
+  const pastas = ultimo.manifesto.pastas.filter((p) => p.papel !== 'externo')
   const escolhida = pastas.find((p) => p.papel === 'atual') ?? pastas[0]
   if (!escolhida) return null
   await mkdir(destino, { recursive: true })
   await copiarSeExistir(join(ultimo.pasta, escolhida.nome), destino)
   return ultimo.manifesto.criadoEm
+}
+
+/**
+ * Traz de volta, do backup mais recente, os saves externos cuja pasta está vazia ou faltando (os
+ * que continuam no disco ficam como estão). Devolve os caminhos restaurados.
+ */
+export async function restaurarExternos(
+  base: string,
+  externos: { nome: string; caminho: string }[]
+): Promise<string[]> {
+  const [ultimo] = await listarBackups(base)
+  if (!ultimo) return []
+  const restaurados: string[] = []
+  for (const p of ultimo.manifesto.pastas) {
+    const alvo = p.papel === 'externo' && externos.find((e) => e.nome === p.nome)
+    if (!alvo || !(await vazia(alvo.caminho))) continue
+    if (await copiarSeExistir(join(ultimo.pasta, p.nome), alvo.caminho))
+      restaurados.push(alvo.caminho)
+  }
+  return restaurados
 }

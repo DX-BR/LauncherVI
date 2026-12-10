@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import type { InfoCache } from '@shared/cache'
 import { downloadAtivo, type EstadoDownload } from '@shared/downloads'
 import type { InfoInstalacao } from '@shared/instalacoes'
 import type { SessaoJogo } from '@shared/jogo'
@@ -30,6 +31,25 @@ export function PainelInstalacao({
   const [ocupado, setOcupado] = useState(false)
   const [confirmando, setConfirmando] = useState<'desinstalar' | 'reparar' | null>(null)
   const [apagarSaves, setApagarSaves] = useState(false)
+  const [apagarCache, setApagarCache] = useState(true)
+  /** Medição do cache, para mostrar o cache fora da instalação ao desinstalar. */
+  const [cache, setCache] = useState<InfoCache | null>(null)
+
+  useEffect(() => {
+    if (confirmando !== 'desinstalar') return
+    let vivo = true
+    window.launcher
+      .getCacheInfo(inst.projetoId)
+      .then((i) => vivo && setCache(i))
+      .catch(() => vivo && setCache(null))
+    return () => {
+      vivo = false
+    }
+  }, [confirmando, inst.projetoId])
+
+  const externas = (cache?.pastas ?? []).filter((p) => p.externa && p.existe)
+  const cacheSai = externas.filter((p) => !p.ficaAoDesinstalar)
+  const cacheFica = externas.filter((p) => p.ficaAoDesinstalar)
 
   const nova = atualizacaoDisponivel(inst, resumo)
   const ativo = !!download && downloadAtivo(download.fase)
@@ -102,6 +122,8 @@ export function PainelInstalacao({
             disabled={ocupado || ativo || rodando}
             onClick={() => {
               setApagarSaves(false)
+              setApagarCache(true)
+              setCache(null)
               setConfirmando('desinstalar')
             }}
           >
@@ -145,6 +167,23 @@ export function PainelInstalacao({
             {t('instalacao.apagarSaves')}
           </label>
           {!apagarSaves && <p className="observacao">{t('instalacao.savesVoltam')}</p>}
+          {cacheSai.length > 0 && (
+            <label title={cacheSai.map((p) => p.caminho).join('\n')}>
+              <input
+                type="checkbox"
+                checked={apagarCache}
+                onChange={(e) => setApagarCache(e.target.checked)}
+              />
+              {t('instalacao.apagarCache', {
+                tamanho: fmt.tamanho(cacheSai.reduce((s, p) => s + p.bytes, 0))
+              })}
+            </label>
+          )}
+          {cacheFica.map((p) => (
+            <p key={p.caminho} className="observacao">
+              {t('instalacao.cacheFica', { pasta: p.caminho })}
+            </p>
+          ))}
           <div className="botoes">
             <button
               type="button"
@@ -152,12 +191,22 @@ export function PainelInstalacao({
               disabled={ocupado}
               onClick={() =>
                 agir(async () => {
-                  const r = await window.launcher.uninstallProject(inst.projetoId, { apagarSaves })
+                  const r = await window.launcher.uninstallProject(inst.projetoId, {
+                    apagarSaves,
+                    apagarCache: apagarCache && cacheSai.length > 0
+                  })
                   setConfirmando(null)
                   aoMudar([
                     r.backup
                       ? t('instalacao.desinstaladoBackup', { pasta: r.backup })
                       : t('instalacao.desinstalado'),
+                    ...(r.cacheApagadoBytes !== undefined
+                      ? [
+                          t('instalacao.cacheApagado', {
+                            tamanho: fmt.tamanho(r.cacheApagadoBytes)
+                          })
+                        ]
+                      : []),
                     ...r.avisos
                   ])
                 })

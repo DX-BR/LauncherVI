@@ -1,6 +1,6 @@
 import { writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
-import { isAbsolute, join, resolve } from 'node:path'
+import { isAbsolute, join, relative, resolve } from 'node:path'
 import { copiarSeExistir, existe } from '../instalacao/pastas'
 import {
   definirChaveIni,
@@ -11,7 +11,7 @@ import {
   nada,
   pastaNovaComCompleto
 } from './comum'
-import type { Adapter, ContextoAdaptador, PastaCache } from './tipos'
+import type { Adapter, ContextoAdaptador, PastaCache, SavesExternos } from './tipos'
 
 /**
  * Saves e cache do Bandaid fora da instalação (o options.ini não aceita uma pasta dentro dela) e
@@ -78,9 +78,8 @@ async function gravarPastasDados(pasta: string): Promise<void> {
  * compartilhado com ele. O configure grava a pasta própria em dados\bandaid\cache.
  */
 export async function cacheBandaid(pasta: string): Promise<PastaCache[]> {
-  const texto = await lerTexto(join(pasta, 'options.ini'))
-  const v = texto === null ? null : lerChaveIni(texto, 'cache_dir')?.replace(/^"(.*)"$/, '$1')
-  if (!v || v.toLowerCase() === 'default') {
+  const v = await pastaDoIni(pasta, 'cache_dir')
+  if (!v) {
     const local = process.env['LOCALAPPDATA'] ?? join(homedir(), 'AppData', 'Local')
     return [
       {
@@ -91,13 +90,39 @@ export async function cacheBandaid(pasta: string): Promise<PastaCache[]> {
       }
     ]
   }
-  return [
-    {
-      caminho: isAbsolute(v) ? resolve(v) : resolve(pasta, v),
-      rotulo: 'Cache do Bandaid',
-      externa: true
-    }
-  ]
+  return [{ caminho: v, rotulo: 'Cache do Bandaid', externa: true }]
+}
+
+/**
+ * `data_dir` ou `cache_dir` do options.ini da instalação, absoluto; null com `default` (ou sem a
+ * chave ou o arquivo), quando o larp usa a pasta padrão dele em %LOCALAPPDATA%\larp.
+ */
+async function pastaDoIni(pasta: string, chave: 'data_dir' | 'cache_dir'): Promise<string | null> {
+  const texto = await lerTexto(join(pasta, 'options.ini'))
+  const v = texto === null ? null : lerChaveIni(texto, chave)?.replace(/^"(.*)"$/, '$1')
+  if (!v || v.toLowerCase() === 'default') return null
+  return isAbsolute(v) ? resolve(v) : resolve(pasta, v)
+}
+
+/** A pasta fica dentro de dados\bandaid\ (do LauncherVI, e não escolhida pelo usuário). */
+const naPastaDoLauncher = (caminho: string): boolean => {
+  const r = relative(pastaDadosBandaid(), caminho)
+  return r !== '' && !r.startsWith('..') && !isAbsolute(r)
+}
+
+/** Saves em data_dir (o configure aponta para dados\bandaid\data). O padrão do larp não entra. */
+export async function savesBandaid(pasta: string): Promise<SavesExternos[]> {
+  const v = await pastaDoIni(pasta, 'data_dir')
+  return v ? [{ caminho: v, nome: 'bandaid-data', doLauncher: naPastaDoLauncher(v) }] : []
+}
+
+/** Só o cache em dados\bandaid\ sai ao desinstalar; o do larp e o escolhido pelo usuário ficam. */
+export async function cacheBandaidFica(cache: PastaCache): Promise<string | null> {
+  if (cache.compartilhada)
+    return `${cache.caminho} é o cache do larp original, usado também fora do LauncherVI.`
+  if (!naPastaDoLauncher(cache.caminho))
+    return `${cache.caminho} foi escolhida no options.ini (cache_dir) e fica fora da pasta de dados do LauncherVI.`
+  return null
 }
 
 /**
@@ -163,5 +188,7 @@ export const bandaid: Adapter = {
 
   uninstall: nada,
   dataPaths: () => ['options.ini', 'controls.ini', 'game-dir.txt'],
-  pastasCache: cacheBandaid
+  pastasCache: cacheBandaid,
+  cacheFicaAoDesinstalar: cacheBandaidFica,
+  savesExternos: savesBandaid
 }

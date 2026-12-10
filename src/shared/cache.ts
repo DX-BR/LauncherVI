@@ -7,6 +7,8 @@ export interface InfoPastaCache {
   externa: boolean
   /** Usada por mais de uma coisa (ex.: o vodka-launcher e o modo direto). */
   compartilhada?: boolean
+  /** Externa que fica no disco ao desinstalar (usada por um programa de fora do LauncherVI). */
+  ficaAoDesinstalar?: boolean
   /** 0 quando a pasta não existe. */
   bytes: number
   arquivos: number

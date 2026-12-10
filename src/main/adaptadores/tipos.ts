@@ -97,6 +97,19 @@ export interface PastaCache {
   compartilhada?: boolean
 }
 
+/** Pasta de saves fora da instalação. */
+export interface SavesExternos {
+  /** Caminho absoluto. */
+  caminho: string
+  /** Nome da pasta dentro do backup (único entre os saves externos do projeto). */
+  nome: string
+  /**
+   * A pasta é do LauncherVI (ex.: dados\bandaid\data) e sai quando o usuário desinstala apagando os
+   * saves. Sem isso (pasta escolhida pelo usuário), ela só entra no backup.
+   */
+  doLauncher: boolean
+}
+
 /** Lógica específica de cada projeto: o que fazer depois de extrair, ao atualizar e ao jogar. */
 export interface Adapter {
   /** Pasta de dentro do zip que vira a raiz da instalação (`'auto'`: a pasta raiz única). */
@@ -134,6 +147,14 @@ export interface Adapter {
   dataPaths(pasta: string): string[]
   /** Pastas de cache que o projeto usa (absolutas); só essas podem ser limpas. */
   pastasCache(pasta: string): Promise<PastaCache[]>
+  /**
+   * Por que uma pasta de cache externa deve ficar no disco ao desinstalar (usada por um programa
+   * de fora do LauncherVI), ou null se ela pode sair. `pastas`: as da instalação que vai sair.
+   * Ausente: todas as externas podem sair.
+   */
+  cacheFicaAoDesinstalar?(cache: PastaCache, pastas: string[]): Promise<string | null>
+  /** Saves fora da pasta da instalação (entram no backup). */
+  savesExternos?(pasta: string): Promise<SavesExternos[]>
   /** Versão que o próprio pacote diz ter (para quem se atualiza sozinho). */
   lerVersao?(pasta: string): Promise<string | null>
 }

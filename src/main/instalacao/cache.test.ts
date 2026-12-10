@@ -93,6 +93,21 @@ describe('MedidorCache', () => {
     expect(info.anterior).toEqual({ tag: 'v1.2.6', pasta: i.anterior!.pasta, bytes: 1024 })
   })
 
+  it('marca a pasta externa que o adaptador mantém ao desinstalar', async () => {
+    const i = inst({ anterior: { tag: 'v1.2.6', pasta: join(raiz, 'v1.2.6') } })
+    const recebidas: string[][] = []
+    const info = await new MedidorCache().info(i, {
+      ...ad,
+      cacheFicaAoDesinstalar: async (c, pastas) => {
+        recebidas.push(pastas)
+        return c.externa ? 'usada por fora' : null
+      }
+    })
+    expect(info.pastas.map((p) => p.ficaAoDesinstalar)).toEqual([undefined, true])
+    // Só pergunta pelas externas, com as pastas da instalação e da anterior.
+    expect(recebidas).toEqual([[i.pasta, i.anterior!.pasta]])
+  })
+
   it('versão anterior que sumiu do disco não aparece', async () => {
     const i = inst({ anterior: { tag: 'v1.2.6', pasta: join(raiz, 'sumiu') } })
     expect((await new MedidorCache().info(i, ad)).anterior).toBeUndefined()

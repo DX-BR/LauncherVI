@@ -67,6 +67,10 @@ export const pt = {
   'instalacao.apagarSaves': 'Apagar também os saves (inclusive os backups)',
   'instalacao.savesVoltam':
     'Os saves vão para o backup e voltam sozinhos se você instalar o projeto de novo.',
+  'instalacao.apagarCache': 'Apagar também o cache fora da instalação ({tamanho})',
+  'instalacao.cacheFica':
+    'O cache em {pasta} fica no disco: ele é usado também fora do LauncherVI.',
+  'instalacao.cacheApagado': 'Cache fora da instalação apagado ({tamanho} liberados).',
   'instalacao.desinstalado': 'Desinstalado.',
   'instalacao.desinstaladoBackup': 'Desinstalado. Saves guardados em {pasta}.',
 
