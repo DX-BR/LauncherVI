@@ -22,6 +22,7 @@ import { ClienteGitHub } from './github/cliente'
 import { ClienteEspelho } from './github/espelho'
 import { detectarHardware } from './hardware/detectar'
 import { ArmazemEstado } from './instalacao/estado'
+import { MedidorCache } from './instalacao/cache'
 import { Instalador } from './instalacao/instalador'
 import { criarExecutor, processosNaPasta } from './instalacao/processos'
 import { Jogador } from './jogo/jogador'
@@ -218,6 +219,8 @@ async function registerIpc(): Promise<void> {
     processosNaPasta
   })
 
+  const medidorCache = new MedidorCache()
+
   const jogador = new Jogador({
     pastaLocal: pastaLocal(),
     adaptador: (p) => adaptadorDe(p.adaptador),
@@ -282,7 +285,10 @@ async function registerIpc(): Promise<void> {
       typeof opcoes === 'object' && opcoes !== null && 'apagarSaves' in opcoes
         ? opcoes.apagarSaves === true
         : false
-    return instalador.desinstalar(projetoPorId(id), { apagarSaves })
+    const projeto = projetoPorId(id)
+    return instalador
+      .desinstalar(projeto, { apagarSaves })
+      .finally(() => medidorCache.invalidar(projeto.id))
   })
   ipcMain.handle(IpcChannels.openInstallFolder, async (_e, id: unknown) => {
     const inst = (await instalador.listar(carregarCatalogo().projetos)).find(
@@ -337,6 +343,16 @@ async function registerIpc(): Promise<void> {
     if (!alvo) throw new Error('Backup não encontrado.')
     const erro = await shell.openPath(alvo)
     if (erro) throw new Error(erro)
+  })
+
+  // ---- cache e espaço ----
+  ipcMain.handle(IpcChannels.getCacheInfo, async (_e, id: unknown, opcoes: unknown) => {
+    const projeto = projetoPorId(id)
+    const forcar =
+      typeof opcoes === 'object' && opcoes !== null && 'forcar' in opcoes && opcoes.forcar === true
+    const inst = await instalador.obter(projeto.id)
+    if (!inst) throw new Error('Este projeto não está instalado.')
+    return medidorCache.info(inst, adaptadorDe(projeto.adaptador), { forcar })
   })
 
   // ---- configurações ----

@@ -63,7 +63,11 @@ Confirmar onde cada projeto guarda o cache e descrever isso no `Adapter`.
 
 Pronto quando: cada adaptador devolve as pastas de cache certas e os testes passam.
 
-### Etapa 2 — Medir o espaço (main + IPC)
+### Etapa 2 — Medir o espaço (main + IPC) — ✅ feita em 10/12/2026
+
+**Feito:** `medirPasta` em `pastas.ts` (assíncrona, não segue links nem junções de dentro, ignora o que não dá para ler); `MedidorCache` em `src/main/instalacao/cache.ts` guarda a medição por 5 min, junta pedidos simultâneos, mede de novo quando a instalação muda (pasta, tag, variante ou versão anterior) e tem `invalidar` (chamado ao desinstalar; a etapa 3 chama depois de limpar). `InfoCache` ganhou `medidoEm`. `getCacheInfo` na API, no preload e no main. No app empacotado (10/12/2026), os 6 projetos instalados foram medidos; o maior, o VODKA (6,8 GB, 147 mil arquivos), levou 4,4 s, e a interface respondeu em até 59 ms durante a medição. O cache do Clancy (5,07 GB, 95 mil arquivos) bate byte a byte com o `Get-ChildItem` do PowerShell.
+
+**Falta:** nada
 
 - Função `medirPasta(caminho)` em `src/main/instalacao/pastas.ts`: soma o tamanho e a quantidade de arquivos, de forma assíncrona e sem seguir links/junções. Ignora arquivos sem permissão e devolve `null` se a pasta não existir.
 - Medir em segundo plano, sem travar o main. Guardar o resultado por alguns minutos e medir de novo depois de limpar, atualizar ou desinstalar.

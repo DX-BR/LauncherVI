@@ -22,6 +22,8 @@ const api: LauncherApi = {
   uninstallProject: (projetoId, opcoes) =>
     ipcRenderer.invoke(IpcChannels.uninstallProject, projetoId, opcoes),
   openInstallFolder: (projetoId) => ipcRenderer.invoke(IpcChannels.openInstallFolder, projetoId),
+  getCacheInfo: (projetoId, opcoes) =>
+    ipcRenderer.invoke(IpcChannels.getCacheInfo, projetoId, opcoes),
   pauseDownload: (id) => ipcRenderer.invoke(IpcChannels.pauseDownload, id),
   resumeDownload: (id) => ipcRenderer.invoke(IpcChannels.resumeDownload, id),
   cancelDownload: (id) => ipcRenderer.invoke(IpcChannels.cancelDownload, id),

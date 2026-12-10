@@ -1,4 +1,4 @@
-import { access, cp, mkdir, readdir, rename, rm, stat } from 'node:fs/promises'
+import { access, cp, lstat, mkdir, readdir, rename, rm, stat } from 'node:fs/promises'
 import { dirname, join, relative, sep } from 'node:path'
 
 export function existe(caminho: string): Promise<boolean> {
@@ -92,4 +92,48 @@ export async function vazia(pasta: string): Promise<boolean> {
 export function nomeDePasta(texto: string): string {
   // eslint-disable-next-line no-control-regex
   return texto.replace(/[<>:"/\\|?*\x00-\x1f]/g, '_').replace(/[. ]+$/, '_')
+}
+
+export interface Medida {
+  bytes: number
+  arquivos: number
+}
+
+/**
+ * Soma o tamanho e a quantidade de arquivos de uma pasta, sem seguir links nem junções de dentro
+ * dela (no Windows, a junção aparece como link). Arquivo ou subpasta sem permissão fica de fora.
+ * null se a pasta não existe (ou não é uma pasta). Tudo assíncrono: o main não trava.
+ */
+export async function medirPasta(caminho: string): Promise<Medida | null> {
+  if (!(await ehPasta(caminho))) return null
+  const total: Medida = { bytes: 0, arquivos: 0 }
+  const percorrer = async (pasta: string): Promise<void> => {
+    let entradas
+    try {
+      entradas = await readdir(pasta, { withFileTypes: true })
+    } catch {
+      return
+    }
+    const subpastas: string[] = []
+    await Promise.all(
+      entradas.map(async (e) => {
+        if (e.isSymbolicLink()) return
+        const p = join(pasta, e.name)
+        if (e.isDirectory()) subpastas.push(p)
+        else if (e.isFile()) {
+          try {
+            const st = await lstat(p)
+            if (!st.isFile()) return
+            total.bytes += st.size
+            total.arquivos++
+          } catch {
+            // sem permissão ou apagado no meio do caminho
+          }
+        }
+      })
+    )
+    for (const sub of subpastas) await percorrer(sub)
+  }
+  await percorrer(caminho)
+  return total
 }

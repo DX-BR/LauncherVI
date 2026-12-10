@@ -1,6 +1,7 @@
 // Contrato entre o processo main e o renderer.
 // O renderer só acessa o sistema por esta API, exposta pelo preload em `window.launcher`.
 import type { EstadoAtualizacao } from './atualizacao'
+import type { InfoCache } from './cache'
 import type { Projeto } from './catalog'
 import type { Configuracoes, Idioma, ResultadoToken, VisualProjetos } from './configuracoes'
 import type { EstadoDownload } from './downloads'
@@ -75,6 +76,11 @@ export interface LauncherApi {
   uninstallProject(projetoId: string, opcoes: OpcoesDesinstalar): Promise<ResultadoDesinstalar>
   /** Abre no Explorer a pasta da instalação. */
   openInstallFolder(projetoId: string): Promise<void>
+  /**
+   * Tamanho das pastas de cache do projeto e da versão anterior guardada. A medição vale alguns
+   * minutos; `forcar` mede de novo.
+   */
+  getCacheInfo(projetoId: string, opcoes?: { forcar?: boolean }): Promise<InfoCache>
   pauseDownload(id: string): Promise<EstadoDownload>
   resumeDownload(id: string): Promise<EstadoDownload>
   /** Para o download e apaga o que já foi baixado. */
@@ -163,6 +169,7 @@ export const IpcChannels = {
   listBackups: 'backups:list',
   backupNow: 'backups:now',
   openBackupFolder: 'backups:open',
+  getCacheInfo: 'cache:info',
   getSettings: 'settings:get',
   setLanguage: 'settings:language',
   setProjectsView: 'settings:projects-view',
