@@ -13,15 +13,19 @@ Launcher para Windows que instala, atualiza e inicia os projetos baseados no `la
 ## Telas / Screenshots
 
 <p align="center">
-  <img src="docs/prints/inicio.png" alt="Tela inicial com o projeto em destaque e os cards dos projetos" width="900">
+  <img src="docs/prints/inicio.png" alt="Tela inicial com o projeto em destaque e os cards dos projetos" width="100%">
+  <br><sub>Tela inicial · Home screen</sub>
 </p>
 
 <p align="center">
-  <img src="docs/prints/projeto.png" alt="Página do LarpCity com a variante recomendada para a placa e as versões" width="445">
-  <img src="docs/prints/lista.png" alt="Projetos no visual em lista, com a versão mais nova de cada um" width="445">
+  <img src="docs/prints/projeto.png" alt="Página do LarpCity com a variante recomendada para a placa e as versões" width="100%">
+  <br><sub>Página do projeto com a variante certa para a sua placa · Project page with the right variant for your GPU</sub>
 </p>
 
-<p align="center"><sub>Tela inicial · Página do projeto com a variante certa para a sua placa · Visual em lista</sub></p>
+<p align="center">
+  <img src="docs/prints/lista.png" alt="Projetos no visual em lista, com a versão mais nova de cada um" width="100%">
+  <br><sub>Visual em lista · List view</sub>
+</p>
 
 ## Aviso / Disclaimer
 
