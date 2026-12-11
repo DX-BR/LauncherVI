@@ -19,4 +19,8 @@ export interface Configuracoes {
   preReleasePadrao: boolean
   /** Há uma imagem de fundo escolhida pelo usuário (senão, o fundo desenhado do app). */
   temFundo: boolean
+  /** Contador de jogadores online ligado. */
+  contadorOnline: boolean
+  /** O launcher tem um servidor de contador configurado (senão a opção não aparece). */
+  contadorDisponivel: boolean
 }

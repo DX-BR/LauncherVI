@@ -13,6 +13,7 @@ import {
 } from '@shared/configuracoes'
 import type { EscolhaPastaJogo, InfoHardware } from '@shared/hardware'
 import { carregarCatalogo } from './catalog'
+import { Contador, URL_CONTADOR } from './contador'
 import type { OpcoesInstalar } from '@shared/instalacoes'
 import { adaptadorDe } from './adaptadores'
 import { Atualizador } from './atualizador'
@@ -69,6 +70,9 @@ function createWindow(): void {
     void win.loadFile(join(__dirname, '../renderer/index.html'))
   }
 }
+
+/** Contador de online (criado no registerIpc); ao fechar, manda "saí" antes de sair. */
+let contador: Contador | null = null
 
 async function registerIpc(): Promise<void> {
   ipcMain.handle(IpcChannels.getAppInfo, (): AppInfo => ({
@@ -216,6 +220,20 @@ async function registerIpc(): Promise<void> {
 
   const medidorCache = new MedidorCache()
 
+  // ---- contador de jogadores online ----
+  contador = new Contador({
+    url: URL_CONTADOR,
+    id: await prefs.idContador(),
+    fetch: buscarNaRede,
+    notificar: (conta) => {
+      for (const w of BrowserWindow.getAllWindows()) {
+        w.webContents.send(IpcChannels.onlineUpdate, conta)
+      }
+    }
+  })
+  if (await prefs.contadorOnline()) contador.ligar()
+  ipcMain.handle(IpcChannels.getOnlineCount, () => contador?.conta() ?? null)
+
   const jogador = new Jogador({
     pastaLocal: pastaLocal(),
     adaptador: (p) => adaptadorDe(p.adaptador),
@@ -233,6 +251,7 @@ async function registerIpc(): Promise<void> {
     notificar: (sessao) => {
       // A partida mexe no cache: a próxima medição não pode vir de antes dela.
       medidorCache.invalidar(sessao.projetoId)
+      contador?.definirJogo(jogador.listar().find((s) => s.fase === 'rodando')?.projetoId ?? null)
       for (const w of BrowserWindow.getAllWindows()) {
         w.webContents.send(IpcChannels.playUpdate, sessao)
       }
@@ -406,7 +425,9 @@ async function registerIpc(): Promise<void> {
       pastaInstalacao: dados.pastaInstalacao ?? pastaAppsPadrao,
       pastaInstalacaoPadrao: !dados.pastaInstalacao,
       preReleasePadrao: dados.preReleasePadrao,
-      temFundo: !!dados.fundo
+      temFundo: !!dados.fundo,
+      contadorOnline: dados.contadorOnline ?? true,
+      contadorDisponivel: !!URL_CONTADOR
     }
   }
   ipcMain.handle(IpcChannels.getSettings, configuracoes)
@@ -424,6 +445,13 @@ async function registerIpc(): Promise<void> {
   ipcMain.handle(IpcChannels.setPreReleaseAll, async (_e, ativo: unknown) => {
     if (typeof ativo !== 'boolean') throw new Error('Valor inválido para versões de teste.')
     await prefs.definirPreReleasePadrao(ativo)
+    return configuracoes()
+  })
+  ipcMain.handle(IpcChannels.setOnlineCounter, async (_e, ativo: unknown) => {
+    if (typeof ativo !== 'boolean') throw new Error('Valor inválido para o contador online.')
+    await prefs.definirContadorOnline(ativo)
+    if (ativo) contador?.ligar()
+    else await contador?.desligar()
     return configuracoes()
   })
   ipcMain.handle(IpcChannels.chooseInstallFolder, async (e) => {
@@ -616,6 +644,9 @@ if (!app.requestSingleInstanceLock()) {
   })
 
   app.on('window-all-closed', () => {
-    if (process.platform !== 'darwin') app.quit()
+    if (process.platform === 'darwin') return
+    // Manda "saí" ao contador (no máximo 1,5 s) para sair da conta na hora.
+    const saida = contador?.desligar() ?? Promise.resolve()
+    void Promise.race([saida, new Promise((r) => setTimeout(r, 1500))]).finally(() => app.quit())
   })
 }

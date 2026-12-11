@@ -2,6 +2,7 @@ import { contextBridge, ipcRenderer } from 'electron'
 import { IpcChannels, type LauncherApi } from '@shared/api'
 import type { EstadoAtualizacao } from '@shared/atualizacao'
 import type { EstadoDownload } from '@shared/downloads'
+import type { ContaOnline } from '@shared/contador'
 import type { SessaoJogo } from '@shared/jogo'
 
 const api: LauncherApi = {
@@ -69,6 +70,14 @@ const api: LauncherApi = {
   setLanguage: (idioma) => ipcRenderer.invoke(IpcChannels.setLanguage, idioma),
   setProjectsView: (visual) => ipcRenderer.invoke(IpcChannels.setProjectsView, visual),
   setPreReleaseAll: (ativo) => ipcRenderer.invoke(IpcChannels.setPreReleaseAll, ativo),
+  setOnlineCounter: (ativo) => ipcRenderer.invoke(IpcChannels.setOnlineCounter, ativo),
+  getOnlineCount: () => ipcRenderer.invoke(IpcChannels.getOnlineCount),
+  onOnlineUpdate: (callback) => {
+    const ouvinte = (_e: Electron.IpcRendererEvent, conta: ContaOnline | null): void =>
+      callback(conta)
+    ipcRenderer.on(IpcChannels.onlineUpdate, ouvinte)
+    return () => ipcRenderer.removeListener(IpcChannels.onlineUpdate, ouvinte)
+  },
   chooseInstallFolder: () => ipcRenderer.invoke(IpcChannels.chooseInstallFolder),
   resetInstallFolder: () => ipcRenderer.invoke(IpcChannels.resetInstallFolder),
   getBackground: () => ipcRenderer.invoke(IpcChannels.getBackground),

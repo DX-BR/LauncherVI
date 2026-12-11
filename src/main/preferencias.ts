@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto'
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { dirname } from 'node:path'
 import { z } from 'zod'
@@ -18,6 +19,13 @@ const preferenciasSchema = z.object({
   fundo: z.string().optional(),
   /** Pasta do jogo (a que tem o game_scarlett_master.exe), comum a todos os projetos. */
   pastaJogo: z.string().optional(),
+  /** Contador de jogadores online ligado (ausente: ligado). */
+  contadorOnline: z.boolean().optional(),
+  /** Código anônimo deste PC no contador (sorteado na primeira vez). */
+  idContador: z
+    .string()
+    .regex(/^[a-f0-9]{32}$/)
+    .optional(),
   /** Por projeto: console e modo escolhidos da última vez em Jogar. */
   jogo: z
     .record(
@@ -125,6 +133,26 @@ export class ArmazemPreferencias {
     const dados = await this.obter()
     dados.jogo[projetoId] = { ...dados.jogo[projetoId], ...op }
     await this.salvar(dados)
+  }
+
+  async contadorOnline(): Promise<boolean> {
+    return (await this.obter()).contadorOnline ?? true
+  }
+
+  async definirContadorOnline(ativo: boolean): Promise<void> {
+    const dados = await this.obter()
+    dados.contadorOnline = ativo
+    await this.salvar(dados)
+  }
+
+  /** Código anônimo do contador; sorteia e salva na primeira vez. */
+  async idContador(): Promise<string> {
+    const dados = await this.obter()
+    if (!dados.idContador) {
+      dados.idContador = randomBytes(16).toString('hex')
+      await this.salvar(dados)
+    }
+    return dados.idContador
   }
 
   private async salvar(dados: Preferencias): Promise<void> {

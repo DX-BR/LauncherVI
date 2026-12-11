@@ -294,6 +294,12 @@ export const en: Record<Chave, string> = {
   'notif.agora': 'now',
   'notif.fechar': 'Dismiss',
   'nav.marca': 'Launcher',
+  'nav.online': '{n} online',
+  'nav.jogando': '{n} playing',
+  'nav.onlineNinguem': 'Nobody playing right now',
+  'config.contador': 'Show how many are online',
+  'config.contadorNota':
+    'The launcher tells a server it is open, with an anonymous code and the project running (no name or PC data). When off, it sends nothing.',
   'visual.titulo': 'Projects layout',
   'visual.explicacao': 'How the home screen shows the projects. You can also switch it there.',
   'visual.grade': 'Card grid',

@@ -140,6 +140,23 @@ function Preferencias({
         {t('config.testeTodos')}
       </label>
       <p className="observacao">{t('config.testeTodosNota')}</p>
+      {config.contadorDisponivel && (
+        <>
+          <label className="marcar">
+            <input
+              type="checkbox"
+              checked={config.contadorOnline}
+              disabled={ocupado}
+              onChange={(e) => {
+                const ativo = e.target.checked
+                agir(async () => definir(await window.launcher.setOnlineCounter(ativo)))
+              }}
+            />
+            {t('config.contador')}
+          </label>
+          <p className="observacao">{t('config.contadorNota')}</p>
+        </>
+      )}
       <Retorno erro={erro} ok={null} />
     </section>
   )

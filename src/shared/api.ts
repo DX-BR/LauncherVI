@@ -4,6 +4,7 @@ import type { EstadoAtualizacao } from './atualizacao'
 import type { InfoArmazenamento, InfoCache, ResultadoLiberar, ResultadoLimparCache } from './cache'
 import type { Projeto } from './catalog'
 import type { Configuracoes, Idioma, VisualProjetos } from './configuracoes'
+import type { ContaOnline } from './contador'
 import type { EstadoDownload } from './downloads'
 import type { EscolhaPastaJogo, InfoHardware, ResultadoPastaJogo } from './hardware'
 import type {
@@ -127,6 +128,12 @@ export interface LauncherApi {
   setProjectsView(visual: VisualProjetos): Promise<Configuracoes>
   /** Versões de teste em todos os projetos (desfaz as escolhas por projeto). */
   setPreReleaseAll(ativo: boolean): Promise<Configuracoes>
+  /** Liga/desliga o contador de jogadores online (desligado, o launcher não manda nada). */
+  setOnlineCounter(ativo: boolean): Promise<Configuracoes>
+  /** Última conta do contador; null se desligado ou sem resposta do servidor. */
+  getOnlineCount(): Promise<ContaOnline | null>
+  /** Recebe cada conta nova; devolve a função que cancela a inscrição. */
+  onOnlineUpdate(callback: (conta: ContaOnline | null) => void): () => void
   /** Abre o seletor da pasta de instalação; recusa pastas inválidas com a explicação. */
   chooseInstallFolder(): Promise<{ cancelado: boolean; configuracoes: Configuracoes }>
   /** Volta a pasta de instalação para a padrão. */
@@ -189,6 +196,9 @@ export const IpcChannels = {
   deletePreviousVersion: 'storage:delete-previous',
   openLauncherFolder: 'storage:open',
   getSettings: 'settings:get',
+  setOnlineCounter: 'settings:online-counter',
+  getOnlineCount: 'online:get',
+  onlineUpdate: 'online:update',
   setLanguage: 'settings:language',
   setProjectsView: 'settings:projects-view',
   setPreReleaseAll: 'settings:pre-release-all',

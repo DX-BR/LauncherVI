@@ -1,4 +1,5 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import type { ContaOnline } from '@shared/contador'
 import { downloadAtivo } from '@shared/downloads'
 import { FaixaAtualizacao } from './AtualizacaoLauncher'
 import { CartaoProjeto } from './CartaoProjeto'
@@ -78,6 +79,13 @@ function Conteudo(): React.JSX.Element {
   const { t } = useI18n()
   const { projetos, downloads, erro, fundo } = useDados()
   const [tela, setTela] = useState<Tela>({ tipo: 'inicio' })
+  const [versao, setVersao] = useState<string>()
+  const [online, setOnline] = useState<ContaOnline | null>(null)
+  useEffect(() => {
+    void window.launcher.getAppInfo().then((info) => setVersao(info.version))
+    void window.launcher.getOnlineCount().then(setOnline)
+    return window.launcher.onOnlineUpdate(setOnline)
+  }, [])
   const conteudo = useRef<HTMLElement>(null)
   // O conteúdo rola dentro do painel: cada tela nova começa do topo.
   useLayoutEffect(() => {
@@ -125,6 +133,22 @@ function Conteudo(): React.JSX.Element {
           ativos > 0 && <span className="contador">{ativos}</span>
         )}
         {aba('config', <IconeConfig />, t('nav.configuracoes'))}
+        <div className="rodape-lateral">
+          {online && (
+            <span
+              className="online"
+              title={
+                Object.entries(online.projetos)
+                  .map(([id, n]) => `${projetos?.find((p) => p.id === id)?.nome ?? id}: ${n}`)
+                  .join('\n') || t('nav.onlineNinguem')
+              }
+            >
+              <span className="online-ponto" aria-hidden="true" />
+              {t('nav.online', { n: online.online })} · {t('nav.jogando', { n: online.jogando })}
+            </span>
+          )}
+          {versao && <span className="versao-app">v{versao}</span>}
+        </div>
       </nav>
       <main className="conteudo" ref={conteudo}>
         <FaixaAtualizacao />

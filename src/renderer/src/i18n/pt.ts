@@ -294,6 +294,12 @@ export const pt = {
   'notif.agora': 'agora',
   'notif.fechar': 'Fechar aviso',
   'nav.marca': 'Launcher',
+  'nav.online': '{n} online',
+  'nav.jogando': '{n} jogando',
+  'nav.onlineNinguem': 'Ninguém jogando agora',
+  'config.contador': 'Mostrar quantos estão online',
+  'config.contadorNota':
+    'O launcher avisa um servidor que está aberto, com um código anônimo e o projeto que está rodando (sem nome nem dados do PC). Desligado, não manda nada.',
   'visual.titulo': 'Visual dos projetos',
   'visual.explicacao': 'Como a tela inicial mostra os projetos. Também dá para trocar por lá.',
   'visual.grade': 'Cards em grade',
