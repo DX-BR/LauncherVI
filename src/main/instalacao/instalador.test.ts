@@ -40,6 +40,8 @@ interface Publicacao {
   update?: EntradaZip[]
   /** Índice da variante no catálogo (padrão: a primeira). */
   variante?: number
+  /** Pacote que não é zip (ex.: MiniXS.exe), publicado no lugar do zip. */
+  solto?: { nome: string; dados: string }
 }
 
 async function montar(
@@ -50,8 +52,8 @@ async function montar(
 ) {
   const rotas = new Map<string, string>()
   const assets = new Map<string, { nome: string; tamanho: number; url: string; sha256: string }>()
-  const publicar = async (tag: string, nome: string, entradas: EntradaZip[]) => {
-    const zip = criarZip(entradas)
+  const publicar = async (tag: string, nome: string, entradas: EntradaZip[] | Buffer) => {
+    const zip = Buffer.isBuffer(entradas) ? entradas : criarZip(entradas)
     const s = await servidorArquivo(zip)
     servidores.push(s)
     const url = `https://github.com/${p.repo}/releases/download/${tag}/${nome}`
@@ -68,7 +70,9 @@ async function montar(
   const porTag = new Map<string, ResumoProjeto['variantes']>()
   for (const [i, pub] of publicacoes.entries()) {
     const v = p.variantes[pub.variante ?? 0]!
-    const asset = await publicar(pub.tag, `${p.id}-${v.id}-${pub.tag}-FULL.zip`, pub.zip)
+    const asset = pub.solto
+      ? await publicar(pub.tag, pub.solto.nome, Buffer.from(pub.solto.dados))
+      : await publicar(pub.tag, `${p.id}-${v.id}-${pub.tag}-FULL.zip`, pub.zip)
     const upd =
       pub.update && (await publicar(pub.tag, `${p.id}-${v.id}-${pub.tag}-UPDATE.zip`, pub.update))
     const lista = porTag.get(pub.tag) ?? []
@@ -106,8 +110,13 @@ async function montar(
     espacoLivre: () => Promise.resolve(null)
   })
   const executados: { arquivo: string; args: string[] }[] = []
-  const executar: Executor = async (arquivo, args) => {
+  const executar: Executor = async (arquivo, args, op) => {
     executados.push({ arquivo, args })
+    // Como o MiniXS.exe get-d3d12 de verdade: o Agility SDK em D3D12\ ao lado do exe.
+    if (args[0] === 'get-d3d12') {
+      await mkdir(join(op.cwd, 'D3D12'), { recursive: true })
+      await writeFile(join(op.cwd, 'D3D12', 'D3D12Core.dll'), 'dll')
+    }
     return { codigo: 0, log: 'log', final: '' }
   }
   const estado = new ArmazemEstado(join(raiz, 'state.json'))
@@ -197,6 +206,52 @@ describe('Instalador', () => {
 
     await m.instalador.desinstalar(p, { apagarSaves: true })
     expect(await existe(join(raiz, 'backups', 'clancy'))).toBe(false)
+  })
+
+  it('MiniXS: instala o exe solto com o Agility SDK e atualiza trocando só o exe', async () => {
+    // Saves e cache vão para %LOCALAPPDATA%\\LauncherVI\\dados\\minixs: dentro da pasta do teste.
+    vi.stubEnv('LOCALAPPDATA', join(raiz, 'Local'))
+    try {
+      const p = projeto('minixs')
+      const m = await montar(p, [
+        { tag: 'v2.1.0', zip: [], solto: { nome: 'MiniXS.exe', dados: 'exe v1' } },
+        { tag: 'v2.1.1', zip: [], solto: { nome: 'MiniXS.exe', dados: 'exe v2' } }
+      ])
+      await m.instalador.instalar(p, 'padrao')
+      const ini = await m.esperar()
+      const pasta = join(raiz, 'apps', 'minixs', 'v2.1.0')
+      expect(ini.pasta).toBe(pasta)
+      expect(await ler(pasta, 'MiniXS.exe')).toBe('exe v1')
+      expect(await ler(pasta, 'D3D12', 'D3D12Core.dll')).toBe('dll')
+      expect(m.executados).toEqual([{ arquivo: join(pasta, 'MiniXS.exe'), args: ['get-d3d12'] }])
+      await writeFile(join(pasta, 'controls.ini'), 'meus controles')
+
+      m.publicarNova('v2.1.1')
+      await m.instalador.atualizar(p)
+      const fim = await m.esperar()
+      expect(fim.pasta).toBe(pasta)
+      expect(await ler(pasta, 'MiniXS.exe')).toBe('exe v2')
+      expect(await ler(pasta, 'controls.ini')).toBe('meus controles')
+      expect(await ler(pasta, 'D3D12', 'D3D12Core.dll')).toBe('dll')
+      expect(m.executados).toHaveLength(2)
+      expect((await m.instalador.listar([p]))[0]).toMatchObject({ tag: 'v2.1.1', pasta })
+
+      // Saves fora da instalação: entram no backup e saem com "apagar saves".
+      const saves = join(raiz, 'Local', 'LauncherVI', 'dados', 'minixs', 'data')
+      await mkdir(saves, { recursive: true })
+      await writeFile(join(saves, 'save.dat'), 'meu save')
+      const r = await m.instalador.desinstalar(p, { apagarSaves: false })
+      expect(await existe(pasta)).toBe(false)
+      expect(await existe(join(saves, 'save.dat'))).toBe(true)
+      expect(r.backup).toBeDefined()
+
+      await m.instalador.instalar(p, 'padrao')
+      await m.esperar()
+      await m.instalador.desinstalar(p, { apagarSaves: true })
+      expect(await existe(saves)).toBe(false)
+    } finally {
+      vi.unstubAllEnvs()
+    }
   })
 
   it('DropItLikeItsHot: pasta nova por versão, copia os saves e guarda só a anterior', async () => {

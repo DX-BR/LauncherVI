@@ -1,4 +1,4 @@
-import { access, mkdir, rename, rm } from 'node:fs/promises'
+import { access, copyFile, mkdir, rename, rm } from 'node:fs/promises'
 import { basename, dirname, join } from 'node:path'
 import { downloadAtivo, type EstadoDownload, type OperacaoDownload } from '@shared/downloads'
 import type { InfoAsset } from '@shared/releases'
@@ -45,6 +45,11 @@ export interface OpcoesGerenciador {
   esperar?: (ms: number) => Promise<void>
   agora?: () => number
   espacoLivre?: (pasta: string) => Promise<number | null>
+}
+
+/** O pacote é um zip a extrair; os outros (um .exe solto) são copiados como estão. */
+export function pacoteZip(nome: string): boolean {
+  return /\.zip$/i.test(nome)
 }
 
 const INTERVALO_PROGRESSO_MS = 250
@@ -273,34 +278,43 @@ export class GerenciadorDownloads {
         )
       }
     } else {
-      this.avisar(t, 'Esta versão não publica SHA-256: o arquivo foi conferido só pelo CRC do zip.')
+      this.avisar(
+        t,
+        pacoteZip(alvo.asset.nome)
+          ? 'Esta versão não publica SHA-256: o arquivo foi conferido só pelo CRC do zip.'
+          : 'Esta versão não publica SHA-256: o arquivo não pôde ser conferido.'
+      )
     }
 
-    // 3. Extração numa pasta temporária, que só vira a definitiva no fim.
+    // 3. Extração numa pasta temporária, que só vira a definitiva no fim. Um pacote que não é
+    // zip (ex.: o MiniXS.exe) é só copiado para lá.
     const temp = this.temporaria(alvo)
     await rm(temp, { recursive: true, force: true })
     let ultimo = 0
     try {
-      await extrairZip(zip, temp, {
-        signal,
-        ...(alvo.subpasta && { subpasta: alvo.subpasta }),
-        antesDeExtrair: async (bytes) => {
-          await mkdir(dirname(temp), { recursive: true })
-          const livre = await this.espaco(dirname(temp))
-          if (livre !== null && livre < bytes + FOLGA_DISCO) {
-            throw new ErroGerenciador(
-              `Espaço insuficiente em disco: a extração precisa de ${tamanho(bytes)} e há ${tamanho(livre)} livres.`
-            )
+      if (!pacoteZip(alvo.asset.nome)) {
+        await this.copiarSolto(t, zip, temp, signal)
+      } else
+        await extrairZip(zip, temp, {
+          signal,
+          ...(alvo.subpasta && { subpasta: alvo.subpasta }),
+          antesDeExtrair: async (bytes) => {
+            await mkdir(dirname(temp), { recursive: true })
+            const livre = await this.espaco(dirname(temp))
+            if (livre !== null && livre < bytes + FOLGA_DISCO) {
+              throw new ErroGerenciador(
+                `Espaço insuficiente em disco: a extração precisa de ${tamanho(bytes)} e há ${tamanho(livre)} livres.`
+              )
+            }
+            this.mudar(t, { fase: 'extraindo', feito: 0, total: bytes })
+          },
+          onProgresso: (feito, total) => {
+            const agora = this.agora()
+            if (agora - ultimo < INTERVALO_PROGRESSO_MS && feito < total) return
+            ultimo = agora
+            this.mudar(t, { feito, total })
           }
-          this.mudar(t, { fase: 'extraindo', feito: 0, total: bytes })
-        },
-        onProgresso: (feito, total) => {
-          const agora = this.agora()
-          if (agora - ultimo < INTERVALO_PROGRESSO_MS && feito < total) return
-          ultimo = agora
-          this.mudar(t, { feito, total })
-        }
-      })
+        })
       if (!alvo.finalizar) {
         if (await existe(alvo.destino)) {
           throw new ErroGerenciador(`Esta versão já foi extraída em ${alvo.destino}.`)
@@ -331,6 +345,28 @@ export class GerenciadorDownloads {
     // O zip só sai depois do passo final: se ele falhar, a nova tentativa não baixa tudo de novo.
     await rm(zip, { force: true })
     this.mudar(t, { fase: 'concluido', pasta, etapa: undefined })
+  }
+
+  /** Copia um pacote que não é zip para a pasta temporária, como se fosse a extração dele. */
+  private async copiarSolto(
+    t: Tarefa,
+    arquivo: string,
+    temp: string,
+    signal: AbortSignal
+  ): Promise<void> {
+    const bytes = t.alvo.asset.tamanho
+    await mkdir(dirname(temp), { recursive: true })
+    const livre = await this.espaco(dirname(temp))
+    if (livre !== null && livre < bytes + FOLGA_DISCO) {
+      throw new ErroGerenciador(
+        `Espaço insuficiente em disco: a instalação precisa de ${tamanho(bytes)} e há ${tamanho(livre)} livres.`
+      )
+    }
+    signal.throwIfAborted()
+    this.mudar(t, { fase: 'extraindo', feito: 0, total: bytes })
+    await mkdir(temp, { recursive: true })
+    await copyFile(arquivo, join(temp, basename(arquivo)))
+    this.mudar(t, { feito: bytes, total: bytes })
   }
 
   private avisar(t: Tarefa, texto: string): void {

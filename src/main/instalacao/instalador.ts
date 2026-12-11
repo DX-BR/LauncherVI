@@ -2,7 +2,7 @@ import { rename, rmdir } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { basename, dirname, isAbsolute, join, normalize } from 'node:path'
 import type { InfoArmazenamento, ResultadoLimparCache, ResultadoLiberar } from '@shared/cache'
-import type { Projeto } from '@shared/catalog'
+import type { FabricanteGpu, Projeto } from '@shared/catalog'
 import { downloadAtivo, type EstadoDownload } from '@shared/downloads'
 import type {
   InfoBackup,
@@ -56,6 +56,8 @@ export interface OpcoesInstalador {
   /** Versões do projeto: a mais nova do canal escolhido, ou a da `tag`. */
   resumir: (projeto: Projeto, tag?: string) => Promise<ResumoProjeto>
   pastaJogo: () => Promise<string | null>
+  /** Fabricante da placa de vídeo principal (para o adaptador escolher o que baixar). */
+  gpu?: () => Promise<FabricanteGpu | 'outro' | null>
   executar: Executor
   processosNaPasta: (pasta: string) => Promise<string[]>
   /** O jogo do projeto foi aberto pelo launcher e ainda está rodando. */
@@ -873,6 +875,7 @@ export class Instalador {
     return {
       projeto,
       pastaJogo: (await this.op.pastaJogo()) ?? null,
+      gpu: (await this.op.gpu?.().catch(() => null)) ?? null,
       executar: this.op.executar,
       etapa: f.etapa,
       avisar: f.avisar,

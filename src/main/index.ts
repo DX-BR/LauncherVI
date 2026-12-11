@@ -206,6 +206,7 @@ async function registerIpc(): Promise<void> {
       const pasta = await prefs.pastaJogo()
       return pasta && (await validarPastaJogo(pasta)).valida ? pasta : null
     },
+    gpu: async () => (await obterHardware()).gpuPrincipal?.fabricante ?? null,
     executar: criarExecutor(join(pastaLocal(), 'logs')),
     processosNaPasta,
     jogoAberto: (id): boolean =>

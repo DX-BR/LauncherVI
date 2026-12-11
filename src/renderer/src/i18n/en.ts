@@ -226,6 +226,7 @@ export const en: Record<Chave, string> = {
   'fase.pausado': 'Paused',
   'fase.verificando': 'Checking SHA-256',
   'fase.extraindo': 'Extracting',
+  'fase.copiando': 'Copying',
   'fase.instalando': 'Installing',
   'fase.concluido': 'Done',
   'fase.erro': 'Failed',

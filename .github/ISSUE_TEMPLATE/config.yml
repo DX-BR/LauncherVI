@@ -24,3 +24,6 @@ contact_links:
   - name: Problema no Bandaid
     url: https://github.com/dasidk/bandaid/issues
     about: Problemas dentro do Bandaid vão para o repositório dele.
+  - name: Problema no MiniXS
+    url: https://github.com/Androtim/MiniXS/issues
+    about: Problemas dentro do MiniXS vão para o repositório dele.

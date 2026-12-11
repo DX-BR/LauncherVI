@@ -63,6 +63,7 @@ describe('outros adaptadores', () => {
     expect(modo('clancy')).toBe('por-cima')
     expect(modo('dilih')).toBe('pasta-nova')
     expect(modo('neo')).toBe('pasta-nova')
+    expect(modo('minixs')).toBe('por-cima')
   })
   it('VODKA usa as pastas de saves do vodka-launcher (%APPDATA%\\app.skuza.vodka)', () => {
     const c = adaptadorDe('vodka').launch(join('apps', 'vodka'), {
@@ -394,4 +395,128 @@ describe('comandoPowerShell', () => {
       "try { & 'C:\\a b\\get-runtimes.ps1' -Destination 'C:\\o''k' -Components D3D12,SDL3; if ($LASTEXITCODE) { exit $LASTEXITCODE } } catch { $_ | Out-String | Write-Host; exit 1 }"
     )
   })
+})
+
+describe('MiniXS', () => {
+  const ad = adaptadorDe('minixs')
+
+  async function comRaiz<T>(fn: (raiz: string) => Promise<T>): Promise<T> {
+    const raiz = await mkdtemp(join(tmpdir(), 'lvi-minixs-'))
+    vi.stubEnv('LOCALAPPDATA', join(raiz, 'Local'))
+    try {
+      return await fn(raiz)
+    } finally {
+      vi.unstubAllEnvs()
+      await rm(raiz, { recursive: true, force: true })
+    }
+  }
+
+  /** Executor falso: o get-d3d12 cria D3D12\D3D12Core.dll como o de verdade. */
+  function contexto(
+    gpu: 'nvidia' | 'amd' | 'intel' | null,
+    saida: (args: string[]) => number = () => 0
+  ) {
+    const chamadas: { arquivo: string; args: string[]; env?: Record<string, string> }[] = []
+    const ctx = {
+      projeto: {} as never,
+      pastaJogo: null,
+      gpu,
+      etapa: vi.fn(),
+      avisar: vi.fn(),
+      executar: vi.fn(
+        async (
+          arquivo: string,
+          args: string[],
+          op: { cwd: string; env?: Record<string, string> }
+        ) => {
+          chamadas.push({ arquivo, args, ...(op.env && { env: op.env }) })
+          const codigo = saida(args)
+          if (codigo === 0 && args[0] === 'get-d3d12') {
+            await mkdir(join(op.cwd, 'D3D12'), { recursive: true })
+            await writeFile(join(op.cwd, 'D3D12', 'D3D12Core.dll'), 'dll')
+          }
+          return { codigo, log: 'x.log', final: codigo ? 'falhou\nlinha final' : '' }
+        }
+      )
+    }
+    return { ctx, chamadas }
+  }
+
+  it('instala o Agility SDK e o DLSS numa placa NVIDIA', () =>
+    comRaiz(async (raiz) => {
+      const pasta = join(raiz, 'apps', 'minixs')
+      await mkdir(pasta, { recursive: true })
+      const { ctx, chamadas } = contexto('nvidia')
+      await ad.install(ctx, pasta)
+      expect(chamadas.map((c) => c.args)).toEqual([
+        ['get-d3d12'],
+        ['get-dlss', '--dir', join(pasta, 'dlss')]
+      ])
+      expect(chamadas[0]!.arquivo).toBe(join(pasta, 'MiniXS.exe'))
+      expect(chamadas[0]!.env).toMatchObject({
+        LARP_DATA_DIR: join(raiz, 'Local', 'LauncherVI', 'dados', 'minixs', 'data'),
+        VICTORY_HOME: pasta
+      })
+      expect(ctx.avisar).not.toHaveBeenCalled()
+    }))
+
+  it('placa AMD baixa o FSR; Intel ou desconhecida só o Agility SDK', () =>
+    comRaiz(async (raiz) => {
+      const pasta = join(raiz, 'apps', 'minixs')
+      await mkdir(pasta, { recursive: true })
+      const amd = contexto('amd')
+      await ad.install(amd.ctx, pasta)
+      expect(amd.chamadas.map((c) => c.args[0])).toEqual(['get-d3d12', 'get-fsr'])
+      expect(amd.chamadas[1]!.args).toEqual(['get-fsr', '--dir', join(pasta, 'fsr')])
+      for (const gpu of ['intel', null] as const) {
+        const c = contexto(gpu)
+        await ad.update(c.ctx, { pasta, modo: 'por-cima' })
+        expect(c.chamadas.map((x) => x.args[0])).toEqual(['get-d3d12'])
+      }
+    }))
+
+  it('sem o Agility SDK a instalação falha; DLSS que falha vira aviso', () =>
+    comRaiz(async (raiz) => {
+      const pasta = join(raiz, 'apps', 'minixs')
+      await mkdir(pasta, { recursive: true })
+      const semD3d = contexto('nvidia', (a) => (a[0] === 'get-d3d12' ? 1 : 0))
+      await expect(ad.install(semD3d.ctx, pasta)).rejects.toThrow(/Agility SDK.*saída 1/)
+      expect(semD3d.chamadas).toHaveLength(1)
+
+      const semDlss = contexto('nvidia', (a) => (a[0] === 'get-dlss' ? 2 : 0))
+      await ad.install(semDlss.ctx, pasta)
+      expect(semDlss.ctx.avisar).toHaveBeenCalledWith(expect.stringMatching(/DLSS não foi baixado/))
+    }))
+
+  it('joga com play, o exe do jogo e as pastas próprias', () =>
+    comRaiz(async (raiz) => {
+      const pasta = join('apps', 'minixs')
+      const dados = join(raiz, 'Local', 'LauncherVI', 'dados', 'minixs')
+      const s = ad.launch(pasta, { console: 'series-s', modo: 'launcher', pastaJogo: 'D:\\Jogo' })
+      expect(s).toEqual({
+        arquivo: join(pasta, 'MiniXS.exe'),
+        args: ['play', join('D:\\Jogo', 'game_scarlett_master.exe'), '--series-s'],
+        cwd: pasta,
+        env: {
+          LARP_DATA_DIR: join(dados, 'data'),
+          LARP_CACHE_DIR: join(dados, 'cache'),
+          VICTORY_HOME: pasta
+        },
+        descricao: 'MiniXS.exe play --series-s',
+        codigoDoJogo: true
+      })
+      const x = ad.launch(pasta, { console: 'series-x', modo: 'launcher', pastaJogo: 'D:\\Jogo' })
+      expect(x.args).toEqual(['play', join('D:\\Jogo', 'game_scarlett_master.exe')])
+      expect(ad.precisaPastaJogo('launcher')).toBe(true)
+      expect(ad.consoles).toEqual(['series-x', 'series-s'])
+      expect(ad.ferramenta?.exe).toBe('MiniXS.exe')
+      expect(ad.ferramenta?.ambiente?.(pasta)).toEqual(s.env)
+      expect(await ad.pastasCache(pasta)).toEqual([
+        { caminho: join(dados, 'cache'), rotulo: 'Shaders e pipelines', externa: true }
+      ])
+      expect(await ad.savesExternos?.(pasta)).toEqual([
+        { caminho: join(dados, 'data'), nome: 'minixs-data', doLauncher: true }
+      ])
+      expect(ad.pastasLogs(pasta)).toEqual([join(pasta, 'logs')])
+    }))
 })

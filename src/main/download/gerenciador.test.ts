@@ -174,4 +174,86 @@ describe('GerenciadorDownloads', () => {
     expect(fim.erro).toMatch(/Espaço insuficiente/)
     expect(servidor.requisicoes).toHaveLength(0)
   })
+
+  describe('pacote que não é zip (exe solto)', () => {
+    const exe = Buffer.concat([Buffer.from('MZ'), randomBytes(80_000)])
+    const shaExe = createHash('sha256').update(exe).digest('hex')
+
+    function alvoExe(url: string, sha256: string | null = shaExe): AlvoDownload {
+      return {
+        projetoId: 'minixs',
+        varianteId: 'padrao',
+        tag: 'v2.1.1',
+        asset: { nome: 'MiniXS.exe', tamanho: exe.length, url, sha256, fonteHash: 'api' },
+        pastaDownload: join(pasta, 'downloads', 'minixs', 'v2.1.1'),
+        destino: join(pasta, 'apps', 'minixs', 'v2.1.1')
+      }
+    }
+
+    it('confere o hash e copia o arquivo para a pasta da instalação', async () => {
+      servidor = await servidorArquivo(exe)
+      const estados: EstadoDownload[] = []
+      const g = novo(estados)
+      const a = alvoExe(servidor.url)
+      await g.iniciar(a)
+      const fim = await g.aguardar('minixs')
+      expect(fim).toMatchObject({ fase: 'concluido', pasta: a.destino })
+      expect(fim.avisos).toBeUndefined()
+      expect(await readdir(a.destino)).toEqual(['MiniXS.exe'])
+      expect(await readFile(join(a.destino, 'MiniXS.exe')).then((b) => b.equals(exe))).toBe(true)
+      expect(await readdir(a.pastaDownload)).toEqual([])
+      const fases = [...new Set(estados.map((e) => e.fase))]
+      expect(fases).toEqual(['baixando', 'verificando', 'extraindo', 'concluido'])
+    })
+
+    it('recusa e apaga o arquivo quando o SHA-256 não confere', async () => {
+      servidor = await servidorArquivo(exe)
+      const g = novo()
+      const a = alvoExe(servidor.url, '0'.repeat(64))
+      await g.iniciar(a)
+      const fim = await g.aguardar('minixs')
+      expect(fim.erro).toMatch(/não confere com o SHA-256/)
+      expect(await existe(a.destino)).toBe(false)
+      expect(await readdir(a.pastaDownload)).toEqual([])
+    })
+
+    it('sem hash publicado conclui com aviso de que não foi conferido', async () => {
+      servidor = await servidorArquivo(exe)
+      const g = novo()
+      await g.iniciar(alvoExe(servidor.url, null))
+      const fim = await g.aguardar('minixs')
+      expect(fim.fase).toBe('concluido')
+      expect(fim.avisos).toEqual([expect.stringMatching(/não pôde ser conferido/)])
+    })
+
+    it('passa a pasta com o exe para o passo final', async () => {
+      servidor = await servidorArquivo(exe)
+      const g = novo()
+      const a = alvoExe(servidor.url)
+      let visto: string[] = []
+      a.finalizar = async (extraida) => {
+        visto = await readdir(extraida)
+        return a.destino
+      }
+      await g.iniciar(a)
+      const fim = await g.aguardar('minixs')
+      expect(fim.fase).toBe('concluido')
+      expect(visto).toEqual(['MiniXS.exe'])
+      expect(await existe(join(pasta, 'apps', 'minixs', '.v2.1.1.parcial'))).toBe(false)
+    })
+
+    it('recusa sem espaço para a cópia', async () => {
+      servidor = await servidorArquivo(exe)
+      let chamadas = 0
+      // Há espaço para o download, mas não para a cópia.
+      const g = new GerenciadorDownloads({
+        espacoLivre: () => Promise.resolve(chamadas++ === 0 ? null : 1000)
+      })
+      const a = alvoExe(servidor.url)
+      await g.iniciar(a)
+      const fim = await g.aguardar('minixs')
+      expect(fim.erro).toMatch(/Espaço insuficiente.*instalação precisa/)
+      expect(await existe(a.destino)).toBe(false)
+    })
+  })
 })

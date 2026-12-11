@@ -226,6 +226,7 @@ export const pt = {
   'fase.pausado': 'Pausado',
   'fase.verificando': 'Conferindo SHA-256',
   'fase.extraindo': 'Extraindo',
+  'fase.copiando': 'Copiando',
   'fase.instalando': 'Instalando',
   'fase.concluido': 'Pronto',
   'fase.erro': 'Falhou',

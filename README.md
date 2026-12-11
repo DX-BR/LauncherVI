@@ -5,7 +5,7 @@
 Launcher para Windows que instala, atualiza e inicia os projetos baseados no `larp`.
 
 > **In English:** LauncherVI is a Windows launcher that installs, updates and starts the community
-> projects built on `larp` (LarpCity, Delusion, DropItLikeItsHot, VODKA, Clancy, Bandaid and LarpCity Neo).
+> projects built on `larp` (LarpCity, Delusion, DropItLikeItsHot, VODKA, Clancy, Bandaid, LarpCity Neo and MiniXS).
 > It downloads each project's public GitHub release, checks its SHA-256 and points it at the game folder you
 > already have. It does not ship any game files. Download the installer from
 > [Releases](https://github.com/DX-BR/LauncherVI/releases/latest); the app is available in Portuguese and English.
@@ -69,6 +69,7 @@ para o repositório dele.
 | Clancy           | [ka1qux/clancy-larp](https://github.com/ka1qux/clancy-larp)               | GPL-3.0          |
 | Bandaid          | [dasidk/bandaid](https://github.com/dasidk/bandaid)                       | GPL-3.0          |
 | LarpCity Neo     | [larpcity/larpcity-neo](https://github.com/larpcity/larpcity-neo)         | GPL-3.0-or-later |
+| MiniXS           | [Androtim/MiniXS](https://github.com/Androtim/MiniXS)                     | GPL-3.0-or-later |
 
 Todos derivam do `larp`, a camada de compatibilidade Xbox Series → Windows D3D12. As fotos das capas têm
 os créditos em [`src/renderer/src/assets/fotos/CREDITOS.md`](src/renderer/src/assets/fotos/CREDITOS.md).
@@ -81,6 +82,7 @@ O LauncherVI também é GPL-3.0-or-later.
 | `%LOCALAPPDATA%\LauncherVI\apps\<projeto>\`    | Instalações (uma subpasta por versão; a versão anterior fica como volta). A pasta de instalação pode ser trocada nas Configurações.                 |
 | `<instalação>\cache\`                          | Cache de shaders e pipelines de LarpCity, LarpCity Neo, Delusion, DropItLikeItsHot e Clancy. Sai junto com a instalação.                            |
 | `%LOCALAPPDATA%\LauncherVI\dados\bandaid\`     | Saves (`data\`) e cache (`cache\`) do Bandaid, que não aceita pasta dentro da instalação.                                                           |
+| `%LOCALAPPDATA%\LauncherVI\dados\minixs\`      | Saves (`data\`), cache (`cache\`) e logs (`logs\`) do MiniXS, separados das pastas do MiniXS-Launcher e de outros forks.                            |
 | `%APPDATA%\app.skuza.vodka\`                   | Saves, cache e configuração do VODKA (do vodka-launcher, compartilhados com uma instalação dele fora do LauncherVI).                                |
 | `%LOCALAPPDATA%\LauncherVI\backups\<projeto>\` | Backups dos saves (os 10 mais novos de cada projeto), feitos antes de atualizar, reparar, trocar de versão, apagar a versão anterior e desinstalar. |
 | `%LOCALAPPDATA%\LauncherVI\downloads\`         | Downloads em andamento (`.part`). O zip sai depois de instalado.                                                                                    |
@@ -92,7 +94,7 @@ O espaço de cada item aparece em **Configurações → Armazenamento**, que tam
 apaga a versão anterior guardada (com backup dos saves dela antes) e apaga downloads abandonados. A página de
 cada projeto tem a seção **Cache e espaço**, com cada pasta de cache. Limpar o cache apaga só o conteúdo
 (a pasta fica), nunca os saves, e é recusado com o jogo aberto; a próxima partida demora mais para abrir,
-porque os shaders são recompilados. Ao desinstalar, o cache fora da instalação (Bandaid e VODKA) sai junto se a
+porque os shaders são recompilados. Ao desinstalar, o cache fora da instalação (Bandaid, MiniXS e VODKA) sai junto se a
 caixa ficar marcada; o do VODKA fica quando outra instalação do vodka-launcher ainda o usa.
 
 ## Desenvolvimento

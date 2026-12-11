@@ -19,6 +19,12 @@ const ROTULO_FASE: Record<FaseDownload, Chave> = {
   cancelado: 'fase.cancelado'
 }
 
+/** Rótulo da fase; um pacote que não é zip (ex.: MiniXS.exe) é copiado, não extraído. */
+function rotuloFase(d: EstadoDownload): Chave {
+  if (d.fase === 'extraindo' && !/\.zip$/i.test(d.arquivo)) return 'fase.copiando'
+  return ROTULO_FASE[d.fase]
+}
+
 const ROTULO_OPERACAO: Record<OperacaoDownload, Chave> = {
   instalar: 'operacao.instalar',
   atualizar: 'operacao.atualizar',
@@ -46,7 +52,7 @@ export function MiniProgresso({ download: d }: { download: EstadoDownload }): Re
     <div className="download mini">
       <div className="linha-download">
         <span className="fase">
-          {t(ROTULO_FASE[d.fase])} {d.tag}
+          {t(rotuloFase(d))} {d.tag}
         </span>
         {d.fase !== 'instalando' && <span className="detalhe">{pct(d)}%</span>}
       </div>
@@ -77,7 +83,7 @@ export function ProgressoDownload({ download }: { download: EstadoDownload }): R
         <>
           <div className="linha-download">
             <span className="fase">
-              {operacao} {d.tag}: {t(ROTULO_FASE[d.fase])}
+              {operacao} {d.tag}: {t(rotuloFase(d))}
             </span>
             <span className="detalhe">{detalhe(d, t, fmt)}</span>
           </div>

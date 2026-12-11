@@ -4,6 +4,7 @@ import { clancy } from './clancy'
 import { delusion } from './delusion'
 import { dilih } from './dilih'
 import { larpcity } from './larpcity'
+import { minixs } from './minixs'
 import { neo } from './neo'
 import type { Adapter } from './tipos'
 import { vodka } from './vodka'
@@ -15,7 +16,8 @@ const ADAPTADORES: Record<NomeAdaptador, Adapter> = {
   vodka,
   clancy,
   bandaid,
-  neo
+  neo,
+  minixs
 }
 
 export function adaptadorDe(nome: NomeAdaptador): Adapter {

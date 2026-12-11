@@ -1,5 +1,5 @@
-import { mkdir, readdir, rm, stat } from 'node:fs/promises'
-import { join } from 'node:path'
+import { copyFile, mkdir, readdir, rename, rm, stat } from 'node:fs/promises'
+import { basename, isAbsolute, join, relative } from 'node:path'
 import type { Projeto } from '@shared/catalog'
 import type { InfoHardware } from '@shared/hardware'
 import type { Instalacao } from '@shared/instalacoes'
@@ -276,8 +276,11 @@ export class Jogador {
       cwd: inst.pasta,
       rotulo: `${projeto.id}-zip-logs`,
       timeoutMs: 5 * 60_000,
-      // Os scripts do projeto rodam o jogo com estes; o zip-logs procura os logs neles.
-      env: { LARP_DATA_DIR: join(inst.pasta, 'data'), LARP_CACHE_DIR: join(inst.pasta, 'cache') }
+      // O projeto roda o jogo com estes; o zip-logs procura os logs neles.
+      env: ad.ferramenta.ambiente?.(inst.pasta) ?? {
+        LARP_DATA_DIR: join(inst.pasta, 'data'),
+        LARP_CACHE_DIR: join(inst.pasta, 'cache')
+      }
     })
     const citado = /([A-Za-z]:\\[^\r\n"]*?\.zip)/i.exec(await lerFim(r.log, 20_000))?.[1]
     const zip =
@@ -292,7 +295,35 @@ export class Jogador {
         mensagem: `O zip-logs falhou (saída ${r.codigo ?? 'tempo esgotado'}).${r.final ? ` ${ultimasLinhas(r.final, 3)}` : ''}`,
         caminho: r.log
       }
-    return { ok: true, mensagem: 'Zip de logs gerado.', caminho: zip }
+    return {
+      ok: true,
+      mensagem: 'Zip de logs gerado.',
+      caminho: await this.paraPastaLogs(zip, inst, ad)
+    }
+  }
+
+  /**
+   * O zip-logs grava na pasta acima do exe (ele supõe o `bin\larp.exe`). Quando isso cai fora da
+   * instalação (o MiniXS.exe fica na raiz dela), o zip vai para a pasta de logs do projeto.
+   */
+  private async paraPastaLogs(zip: string, inst: Instalacao, ad: Adapter): Promise<string> {
+    const dentro = (pasta: string): boolean => {
+      const r = relative(pasta, zip)
+      return r !== '' && !r.startsWith('..') && !isAbsolute(r)
+    }
+    const logs = ad.pastasLogs(inst.pasta)
+    if (dentro(inst.pasta) || logs.some(dentro)) return zip
+    const destino = join(logs[0] ?? join(inst.pasta, 'logs'), basename(zip))
+    try {
+      await mkdir(join(destino, '..'), { recursive: true })
+      await rename(zip, destino).catch(async () => {
+        await copyFile(zip, destino)
+        await rm(zip, { force: true })
+      })
+      return destino
+    } catch {
+      return zip
+    }
   }
 
   /** Primeira pasta de logs que existe (senão, a pasta da instalação). */

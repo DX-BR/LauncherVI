@@ -36,7 +36,9 @@ const ASSETS_REAIS: Record<string, string[]> = {
     'larpcity-neo-t5-windows-nvidia-FULL.zip',
     'sha256-amd.txt',
     'sha256.txt'
-  ]
+  ],
+  // Coletados em 10/12/2026: todas as releases (estáveis, rc e test) trazem só estes dois.
+  minixs: ['MiniXS.exe', 'MiniXS.exe.sha256']
 }
 
 // Qual asset cada variante deve escolher (pacote completo e, se houver, atualização).
@@ -74,7 +76,8 @@ const ESPERADO: Record<string, Record<string, { completo: string[]; atualizacao?
       ]
     },
     amd: { completo: ['larpcity-neo-t5-windows-amd-FULL.zip'] }
-  }
+  },
+  minixs: { padrao: { completo: ['MiniXS.exe'] } }
 }
 
 const casam = (regex: string, nomes: string[]): string[] =>
@@ -83,7 +86,7 @@ const casam = (regex: string, nomes: string[]): string[] =>
 describe('catálogo embutido', () => {
   const catalogo = carregarCatalogo()
 
-  it('é válido e tem os 7 projetos', () => {
+  it('é válido e tem os 8 projetos', () => {
     expect(catalogo.projetos.map((p) => p.id)).toEqual([
       'larpcity',
       'delusion',
@@ -91,7 +94,8 @@ describe('catálogo embutido', () => {
       'vodka',
       'clancy',
       'bandaid',
-      'larpcity-neo'
+      'larpcity-neo',
+      'minixs'
     ])
     expect(catalogo.projetos.filter((p) => p.experimental).map((p) => p.id)).toEqual([
       'larpcity-neo'

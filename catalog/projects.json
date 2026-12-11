@@ -219,6 +219,30 @@
         "repo": "https://github.com/larpcity/larpcity-neo",
         "releases": "https://github.com/larpcity/larpcity-neo/releases"
       }
+    },
+    {
+      "id": "minixs",
+      "nome": "MiniXS",
+      "descricao": "Versão do larp feita para gastar pouca memória de vídeo e RAM, com mais FPS e menos travadas em placas de 8 a 16 GB. Tem DLSS (com Frame Generation) e FSR; o LauncherVI baixa o Agility SDK do DirectX 12 e o DLSS ou o FSR da sua placa.",
+      "repo": "Androtim/MiniXS",
+      "licenca": "GPL-3.0-or-later",
+      "adaptador": "minixs",
+      "requisitos": {
+        "gpu": ["nvidia", "amd"],
+        "observacao": "Sem suporte a Intel Arc. Em placas de 8 GB, prefira o Series S."
+      },
+      "variantes": [
+        {
+          "id": "padrao",
+          "nome": "Windows (NVIDIA e AMD)",
+          "asset": "^MiniXS\\.exe$"
+        }
+      ],
+      "checksum": { "arquivo": "^MiniXS\\.exe\\.sha256$" },
+      "links": {
+        "repo": "https://github.com/Androtim/MiniXS",
+        "releases": "https://github.com/Androtim/MiniXS/releases"
+      }
     }
   ]
 }

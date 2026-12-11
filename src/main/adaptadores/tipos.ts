@@ -1,4 +1,4 @@
-import type { Projeto } from '@shared/catalog'
+import type { FabricanteGpu, Projeto } from '@shared/catalog'
 import type { Instalacao } from '@shared/instalacoes'
 import type { InfoAsset, ResumoVariante } from '@shared/releases'
 import type { ConsoleJogo, ModoJogo } from '@shared/jogo'
@@ -12,6 +12,8 @@ export interface ContextoAdaptador {
   executar: Executor
   etapa(texto: string): void
   avisar(texto: string): void
+  /** Fabricante da placa de vídeo principal (null se não deu para detectar). */
+  gpu?: FabricanteGpu | 'outro' | null
   /** Componentes extras escolhidos (VODKA). */
   componentes?: string[]
   /**
@@ -83,6 +85,11 @@ export interface Ferramenta {
   nvProfile: boolean
   /** Aceita `zip-logs`. */
   zipLogs: boolean
+  /**
+   * Ambiente com que o projeto roda o jogo (o `zip-logs` procura os logs nele). Ausente: o dos
+   * scripts do larp, `data\` e `cache\` na instalação.
+   */
+  ambiente?(pasta: string): Record<string, string>
 }
 
 /** Pasta de cache de um projeto (shaders, pipelines etc.): pode ser limpa sem perder saves. */
