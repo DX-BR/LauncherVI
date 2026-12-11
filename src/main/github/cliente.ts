@@ -6,10 +6,18 @@ import type { Espelho } from '@shared/catalog'
 import type { OrigemDados, ReleaseGh } from '@shared/releases'
 import { servidorEspelho, type ClienteEspelho } from './espelho'
 import { lerArquivoHashes } from './hashes'
+import { releasesPelasPaginas, tamanhoPeloServidor } from './paginas'
 
 const API = 'https://api.github.com'
-/** Dentro deste prazo o cache é usado sem consultar a API (limite de 60 consultas/h sem token). */
-export const VALIDADE_CACHE_MS = 5 * 60 * 1000
+/**
+ * Dentro deste prazo o cache é usado sem consultar a API (limite de 60 consultas/h por IP sem token, e
+ * o app consulta todos os projetos ao abrir). O botão "Verificar" (`forcar`) ignora o prazo.
+ */
+export const VALIDADE_CACHE_MS = 30 * 60 * 1000
+/** Bloqueio sem `x-ratelimit-reset`: quanto esperar antes de tentar a API de novo. */
+const BLOQUEIO_PADRAO_MS = 10 * 60 * 1000
+/** Bloqueio mais longo aceito (a cota do GitHub volta em até 1 hora). */
+const BLOQUEIO_MAXIMO_MS = 60 * 60 * 1000
 const LIMITE_ARQUIVO_HASH = 64 * 1024
 
 // Só os campos que o launcher usa; o resto da resposta é descartado.
@@ -31,6 +39,11 @@ const releaseApiSchema = z.object({
     })
   )
 })
+
+const arquivoLimiteSchema = z.object({ ate: z.string() })
+
+const motivoLimite = (ate: number): string =>
+  `Limite de consultas ao GitHub atingido; libera às ${horario(ate)}.`
 
 const arquivoCacheSchema = z.object({
   versao: z.literal(1),
@@ -58,6 +71,11 @@ export interface OpcoesCliente {
   espelho?: ClienteEspelho
   fetch?: typeof fetch
   token?: string
+  /**
+   * Endereço do `releases.php` do servidor do launcher: a mesma lista da API, consultada pelo
+   * servidor com token e guardada para todos. Usado quando a API falha, antes do espelho.
+   */
+  intermediario?: string
   agora?: () => number
 }
 
@@ -100,8 +118,8 @@ export function completarComGitHub(espelho: ReleaseGh[], github: ReleaseGh[]): R
   })
 }
 
-function horario(epochSeg: number): string {
-  return new Date(epochSeg * 1000).toLocaleTimeString('pt-BR', {
+function horario(epochMs: number): string {
+  return new Date(epochMs).toLocaleTimeString('pt-BR', {
     hour: '2-digit',
     minute: '2-digit'
   })
@@ -114,6 +132,8 @@ export class ClienteGitHub {
   private readonly emAndamento = new Map<string, Promise<ResultadoReleases>>()
 
   private token: string | undefined
+  /** Até quando a API está no limite (epoch ms); `undefined` = ainda não lido do disco. */
+  private bloqueadoAte: number | null | undefined
 
   constructor(private readonly opcoes: OpcoesCliente) {
     this.fetch = opcoes.fetch ?? globalThis.fetch
@@ -169,6 +189,12 @@ export class ClienteGitHub {
       return { releases: cache.releases, origem: 'cache', buscadoEm: cache.buscadoEm }
     }
 
+    // Cota esgotada: nem pergunta à API até ela voltar (cada tentativa só atrasaria a tela).
+    const bloqueio = await this.lerBloqueio()
+    if (bloqueio !== null && this.agora() < bloqueio) {
+      return this.tentarEspelho(repo, cache, motivoLimite(bloqueio), espelho, forcar)
+    }
+
     const headers: Record<string, string> = {
       Accept: 'application/vnd.github+json',
       'X-GitHub-Api-Version': '2022-11-28',
@@ -182,7 +208,8 @@ export class ClienteGitHub {
       resp = await this.fetch(`${API}/repos/${repo}/releases?per_page=100`, { headers })
     } catch (e) {
       const motivo = `Sem conexão com o GitHub (${(e as Error).message}).`
-      return this.tentarEspelho(cache, motivo, espelho, forcar)
+      // Sem conexão com a API, as páginas do github.com também não respondem.
+      return this.tentarEspelho(repo, cache, motivo, espelho, forcar, false)
     }
 
     const buscadoEm = new Date(this.agora()).toISOString()
@@ -195,16 +222,17 @@ export class ClienteGitHub {
 
     if (!resp.ok) {
       const restante = resp.headers.get('x-ratelimit-remaining')
-      const reset = Number(resp.headers.get('x-ratelimit-reset'))
       let motivo = `O GitHub respondeu HTTP ${resp.status}.`
       const limite = resp.status === 429 || (resp.status === 403 && restante === '0')
       if (limite) {
-        motivo = `Limite de consultas ao GitHub atingido${reset ? `; libera às ${horario(reset)}` : ''}.`
+        const reset = Number(resp.headers.get('x-ratelimit-reset')) * 1000
+        motivo = motivoLimite(await this.anotarBloqueio(reset))
       } else if (resp.status === 404) {
         motivo = `Repositório ${repo} não encontrado no GitHub.`
       }
       // O espelho serve para o GitHub fora do ar ou no limite, não para um repo que sumiu.
-      if (limite || resp.status >= 500) return this.tentarEspelho(cache, motivo, espelho, forcar)
+      if (limite || resp.status >= 500)
+        return this.tentarEspelho(repo, cache, motivo, espelho, forcar)
       return this.usarCacheOuFalhar(cache, motivo)
     }
 
@@ -225,14 +253,22 @@ export class ClienteGitHub {
     return { releases, origem: 'rede', buscadoEm }
   }
 
-  /** O GitHub falhou: tenta o espelho; se ele também falhar, o cache do GitHub. */
+  /**
+   * O GitHub falhou: tenta o intermediário do servidor do launcher, depois o espelho; se os dois
+   * falharem, o cache do GitHub ou as páginas do github.com.
+   */
   private async tentarEspelho(
+    repo: string,
     cache: ArquivoCache | null,
     motivo: string,
     espelho: Espelho | undefined,
-    forcar: boolean
+    forcar: boolean,
+    paginas = true
   ): Promise<ResultadoReleases> {
-    if (!espelho || !this.opcoes.espelho) return this.usarCacheOuFalhar(cache, motivo)
+    const doIntermediario = await this.tentarIntermediario(repo, cache)
+    if (doIntermediario) return doIntermediario
+    if (!espelho || !this.opcoes.espelho)
+      return this.usarCacheOuPaginas(repo, cache, motivo, paginas)
     const servidor = servidorEspelho(espelho)
     let falhaEspelho: string
     try {
@@ -254,7 +290,78 @@ export class ClienteGitHub {
     } catch (e) {
       falhaEspelho = (e as Error).message
     }
-    return this.usarCacheOuFalhar(cache, `${motivo} ${falhaEspelho}`)
+    return this.usarCacheOuPaginas(repo, cache, `${motivo} ${falhaEspelho}`, paginas)
+  }
+
+  /**
+   * A lista pelo `releases.php` do servidor do launcher (mesmo formato da API). Vai para o cache
+   * (sem ETag) como se viesse da API. `null` = sem intermediário, sem resposta dele ou resposta
+   * mais velha que o cache.
+   */
+  private async tentarIntermediario(
+    repo: string,
+    cache: ArquivoCache | null
+  ): Promise<ResultadoReleases | null> {
+    const base = this.opcoes.intermediario
+    if (!base) return null
+    try {
+      const resp = await this.fetch(`${base}?repo=${encodeURIComponent(repo)}`, {
+        headers: { 'User-Agent': 'LauncherVI' },
+        signal: AbortSignal.timeout(20_000)
+      })
+      // Sem o cabeçalho, a resposta não veio do releases.php (ex.: página de erro da hospedagem).
+      if (!resp.ok || resp.headers.get('x-launchervi-releases') !== '1') return null
+      const corpo = z.array(releaseApiSchema).safeParse(await resp.json())
+      if (!corpo.success) return null
+      const doServidor = Date.parse(resp.headers.get('x-buscado-em') ?? '')
+      const buscadoEm = new Date(
+        Number.isFinite(doServidor) ? doServidor : this.agora()
+      ).toISOString()
+      if (cache && Date.parse(cache.buscadoEm) > Date.parse(buscadoEm)) return null
+      const releases = corpo.data.filter((r) => !r.draft).map(converterRelease)
+      await this.salvarCache(repo, {
+        versao: 1,
+        repo,
+        etag: null,
+        buscadoEm,
+        releases,
+        hashes: cache?.hashes ?? {}
+      })
+      return { releases, origem: 'rede', buscadoEm }
+    } catch {
+      return null
+    }
+  }
+
+  /**
+   * Sem API e sem espelho: o cache; sem cache, a lista montada pelas páginas do github.com (não
+   * gastam a cota). Essa lista não vai para o cache: a da API, quando vier, é mais completa.
+   */
+  private async usarCacheOuPaginas(
+    repo: string,
+    cache: ArquivoCache | null,
+    motivo: string,
+    paginas: boolean
+  ): Promise<ResultadoReleases> {
+    if (cache || !paginas) return this.usarCacheOuFalhar(cache, motivo)
+    let releases: ReleaseGh[]
+    try {
+      releases = await releasesPelasPaginas(this.fetch, repo)
+    } catch {
+      throw new ErroGitHub(motivo)
+    }
+    if (releases.length === 0) throw new ErroGitHub(motivo)
+    return {
+      releases,
+      origem: 'rede',
+      buscadoEm: new Date(this.agora()).toISOString(),
+      aviso: `${motivo} Mostrando as versões mais recentes pela página do GitHub (sem as notas).`
+    }
+  }
+
+  /** Tamanho exato de um asset que veio das páginas do github.com (lá ele não aparece). */
+  tamanhoDoAsset(url: string): Promise<number> {
+    return tamanhoPeloServidor(this.fetch, url)
   }
 
   private usarCacheOuFalhar(cache: ArquivoCache | null, motivo: string): ResultadoReleases {
@@ -265,6 +372,41 @@ export class ClienteGitHub {
       buscadoEm: cache.buscadoEm,
       aviso: `${motivo} Mostrando dados salvos.`
     }
+  }
+
+  /** Hora em que a cota da API volta (epoch ms), ou `null` se não está bloqueada. */
+  private async lerBloqueio(): Promise<number | null> {
+    if (this.bloqueadoAte === undefined) {
+      try {
+        const dados = arquivoLimiteSchema.safeParse(
+          JSON.parse(await readFile(this.arquivoLimite(), 'utf8'))
+        )
+        const ate = dados.success ? Date.parse(dados.data.ate) : NaN
+        this.bloqueadoAte = Number.isFinite(ate) ? ate : null
+      } catch {
+        this.bloqueadoAte = null
+      }
+    }
+    return this.bloqueadoAte
+  }
+
+  /** Guarda até quando não consultar a API (vale entre aberturas do app). Devolve essa hora. */
+  private async anotarBloqueio(resetMs: number): Promise<number> {
+    const agora = this.agora()
+    const alvo = resetMs > agora ? resetMs : agora + BLOQUEIO_PADRAO_MS
+    const ate = Math.min(alvo, agora + BLOQUEIO_MAXIMO_MS)
+    this.bloqueadoAte = ate
+    try {
+      await mkdir(this.opcoes.pastaCache, { recursive: true })
+      await writeFile(this.arquivoLimite(), JSON.stringify({ ate: new Date(ate).toISOString() }))
+    } catch {
+      // Sem disco: o bloqueio vale só até fechar o app.
+    }
+    return ate
+  }
+
+  private arquivoLimite(): string {
+    return join(this.opcoes.pastaCache, 'limite.json')
   }
 
   private arquivo(repo: string): string {

@@ -225,6 +225,8 @@ describe('ClienteGitHub com espelho', () => {
       'git.exemplo.org'
     )
 
+    // Sem x-ratelimit-reset útil, a API fica bloqueada por 10 minutos.
+    agora += 10 * 60_000 + 1
     rotear(() => Promise.resolve(json({}, 503)), [releaseGitea('v1', ['a.zip'])])
     const r = await novo().listarReleases(REPO, { espelho: ESPELHO, forcar: true })
     expect(r.aviso).toMatch(/HTTP 503/)

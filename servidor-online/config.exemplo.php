@@ -15,4 +15,8 @@ return [
 
     // Texto aleatório longo, usado só no hash do IP para o limite de avisos.
     'sal' => 'TROQUE_POR_UM_TEXTO_ALEATORIO_LONGO',
+
+    // releases.php: token do GitHub (fine-grained, "Public repositories (read-only)", sem nenhuma
+    // permissão a mais). Com ele, 5.000 consultas por hora; vazio, 60 por hora para o servidor todo.
+    'github_token' => '',
 ];

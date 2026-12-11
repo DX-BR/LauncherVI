@@ -13,7 +13,7 @@ import {
 } from '@shared/configuracoes'
 import type { EscolhaPastaJogo, InfoHardware } from '@shared/hardware'
 import { carregarCatalogo } from './catalog'
-import { Contador, URL_CONTADOR } from './contador'
+import { Contador, URL_CONTADOR, URL_RELEASES } from './contador'
 import type { OpcoesInstalar } from '@shared/instalacoes'
 import { adaptadorDe } from './adaptadores'
 import { Atualizador } from './atualizador'
@@ -96,6 +96,7 @@ async function registerIpc(): Promise<void> {
       pastaCache: join(pastaLocal(), 'cache', 'espelho'),
       fetch: buscarNaRede
     }),
+    ...(URL_RELEASES && { intermediario: URL_RELEASES }),
     ...(tokenDaVariavel && { token: tokenDaVariavel })
   })
   const pastaAppsPadrao = join(pastaLocal(), 'apps')

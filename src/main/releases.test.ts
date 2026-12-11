@@ -51,6 +51,17 @@ describe('resumirProjeto', () => {
     )
   })
 
+  it('asset sem tamanho (lista das páginas do github.com) pergunta o tamanho ao servidor', async () => {
+    const r0 = release('v0.4.13', '2026-12-09T19:17:35Z', false, [])
+    r0.assets = [{ ...asset('vodka-win64.zip', `sha256:${'f'.repeat(64)}`), tamanho: 0 }]
+    const cliente = Object.assign(clienteFalso([r0]), {
+      tamanhoDoAsset: vi.fn().mockResolvedValue(17181336)
+    })
+    const r = await resumirProjeto(cliente, projeto('vodka'), false)
+    expect(r.variantes[0]?.asset?.tamanho).toBe(17181336)
+    expect(cliente.tamanhoDoAsset).toHaveBeenCalledWith(expect.stringMatching(/vodka-win64\.zip$/))
+  })
+
   it('LarpCity pelo GitHub: baixa do GitHub e tem o espelho como reserva', async () => {
     const cliente = clienteFalso(RELEASES_LARPCITY)
     const r = await resumirProjeto(cliente, projeto('larpcity'), false)

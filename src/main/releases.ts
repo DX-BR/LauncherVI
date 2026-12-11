@@ -65,7 +65,8 @@ export async function resumirProjeto(
     const [url, reserva] = r.espelho ? [esp!, gh] : [gh, esp]
     return {
       nome: asset.nome,
-      tamanho: asset.tamanho,
+      // Tamanho 0: a lista veio das páginas do github.com, que não mostram o tamanho exato.
+      tamanho: asset.tamanho || (await cliente.tamanhoDoAsset(gh)),
       url,
       // Sem hash do GitHub não há segunda opção: o espelho nunca é usado sem ele.
       ...(reserva && hash.sha256 && { urlReserva: reserva }),

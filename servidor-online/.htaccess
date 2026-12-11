@@ -1,5 +1,5 @@
-# Só o online.php fica acessível: config, banco e exemplos não.
-<FilesMatch "^(config\.php|config\.exemplo\.php|README\.md)$|\.(sqlite|sqlite-wal|sqlite-shm)$">
+# Só o online.php e o releases.php ficam acessíveis: config, banco, travas e exemplos não.
+<FilesMatch "^(config\.php|config\.exemplo\.php|README\.md)$|\.(sqlite|sqlite-wal|sqlite-shm|lock|tmp|json)$">
     <IfModule mod_authz_core.c>
         Require all denied
     </IfModule>

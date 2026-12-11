@@ -8,6 +8,14 @@ import type { ContaOnline } from '@shared/contador'
 export const URL_CONTADOR =
   process.env['LAUNCHERVI_CONTADOR_URL'] ?? 'https://daniloreis.dev/LauncherVI/online.php'
 
+/**
+ * Endereço do releases.php (intermediário da API de releases do GitHub), na mesma pasta do
+ * online.php. Vazio: sem intermediário. A variável troca o servidor (testes no dev).
+ */
+export const URL_RELEASES =
+  process.env['LAUNCHERVI_RELEASES_URL'] ??
+  (URL_CONTADOR ? URL_CONTADOR.replace(/[^/]*$/, 'releases.php') : '')
+
 const INTERVALO_MS = 30_000
 const TEMPO_LIMITE_MS = 8_000
 

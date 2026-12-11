@@ -13,3 +13,4 @@ docs/logos/
 CLAUDE.md
 docs/*.md
 servidor-online/config.php
+servidor-online/releases-cache/
