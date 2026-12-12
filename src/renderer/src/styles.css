@@ -28,6 +28,13 @@
 
 body {
   margin: 0;
+  user-select: none;
+}
+
+input,
+textarea,
+[contenteditable='true'] {
+  user-select: text;
 }
 
 h1 {
@@ -132,7 +139,6 @@ code {
 
 .versao-app {
   opacity: 0.7;
-  user-select: text;
 }
 
 .marca {
