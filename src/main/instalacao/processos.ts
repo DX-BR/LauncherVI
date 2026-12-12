@@ -98,12 +98,19 @@ export function criarExecutor(pastaLogs: string): Executor {
   }
 }
 
-/** Nomes dos processos rodando a partir de dentro de `pasta` (ex.: o jogo aberto). */
-export async function processosNaPasta(pasta: string): Promise<string[]> {
+/** Nome do processo do jogo, aberto pelos launchers dos projetos (de qualquer pasta). */
+export const PROCESSO_JOGO = 'game_scarlett_master'
+
+/**
+ * Nomes dos processos rodando a partir de dentro de `pasta` (ex.: o jogo aberto). Com
+ * `comJogo`, entra também o processo do jogo onde quer que ele esteja (o Clancy pode usar outra
+ * cópia, e o caminho de um processo como administrador não é visível).
+ */
+export async function processosNaPasta(pasta: string, comJogo = false): Promise<string[]> {
   if (process.platform !== 'win32') return []
   const script =
     "$p = $env:LVI_PASTA.TrimEnd('\\') + '\\'; " +
-    'Get-Process | Where-Object { $_.Path -and $_.Path.StartsWith($p, [StringComparison]::OrdinalIgnoreCase) } | ' +
+    'Get-Process | Where-Object { ($_.Path -and $_.Path.StartsWith($p, [StringComparison]::OrdinalIgnoreCase)) -or ($env:LVI_JOGO -and $_.ProcessName -eq $env:LVI_JOGO) } | ' +
     "ForEach-Object { $_.ProcessName + '.exe' } | Sort-Object -Unique"
   const codificado = Buffer.from(script, 'utf16le').toString('base64')
   return new Promise((resolve) => {
@@ -114,7 +121,7 @@ export async function processosNaPasta(pasta: string): Promise<string[]> {
       {
         windowsHide: true,
         stdio: ['ignore', 'pipe', 'ignore'],
-        env: { ...process.env, LVI_PASTA: pasta }
+        env: { ...process.env, LVI_PASTA: pasta, LVI_JOGO: comJogo ? PROCESSO_JOGO : '' }
       }
     )
     filho.stdout.on('data', (b: Buffer) => (texto += b.toString('utf8')))

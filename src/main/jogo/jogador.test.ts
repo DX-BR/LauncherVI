@@ -78,6 +78,7 @@ function montar(
     processosNaPasta: async () => [],
     executar,
     notificar: (s) => sessoes.push(s),
+    intervaloJogoMs: 1,
     iniciar: async (c, log) => {
       comandos.push(c)
       await writeFile(log, '> cmd x\n  (em y)\n\nsaída do jogo\nexit 1\n')
@@ -125,6 +126,41 @@ describe('Jogador', () => {
     await esperar(() => b.sessoes.at(-1)?.fase === 'encerrado')
     expect(b.sessoes.at(-1)?.codigo).toBe(-1073741819)
     expect(b.sessoes.at(-1)?.diagnostico).toBeUndefined()
+  })
+
+  it('launcher do projeto fechado com o jogo aberto: a partida segue até o jogo fechar', async () => {
+    let olhadas = 0
+    let jogoAberto = true
+    const pedidos: [string, boolean | undefined][] = []
+    const c = montar('clancy', {
+      processosNaPasta: async (pasta, comJogo) => {
+        pedidos.push([pasta, comJogo])
+        // A checagem de antes de jogar não pede o jogo de outras pastas.
+        if (!comJogo) return []
+        olhadas++
+        return jogoAberto ? ['game_scarlett_master.exe'] : []
+      }
+    })
+    await c.jogador.jogar(projeto('clancy'))
+    c.sair(0)
+    await esperar(() => olhadas >= 3)
+    expect(c.sessoes.at(-1)?.fase).toBe('rodando')
+    expect(c.jogador.listar()[0]?.fase).toBe('rodando')
+    await expect(c.jogador.jogar(projeto('clancy'))).rejects.toThrow(/já está rodando/)
+    jogoAberto = false
+    await esperar(() => c.sessoes.at(-1)?.fase === 'encerrado')
+    expect(pedidos.at(-1)).toEqual([pastaInst, true])
+
+    // O LarpCity roda o jogo direto: o fim do processo já é o fim da partida, sem olhar mais nada.
+    const l = montar('larpcity', {
+      processosNaPasta: async (_p, comJogo) => {
+        if (comJogo) throw new Error('não devia olhar')
+        return []
+      }
+    })
+    await l.jogador.jogar(projeto('larpcity'))
+    l.sair(0)
+    await esperar(() => l.sessoes.at(-1)?.fase === 'encerrado')
   })
 
   it('console padrão pela VRAM: Series S até 12 GB, Series X acima', async () => {

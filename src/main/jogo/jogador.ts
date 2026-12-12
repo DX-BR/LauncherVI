@@ -36,7 +36,8 @@ export interface OpcoesJogador {
   hardware: () => Promise<InfoHardware>
   opcoesSalvas: (projetoId: string) => Promise<OpcoesJogar>
   salvarOpcoes: (projetoId: string, op: OpcoesJogar) => Promise<void>
-  processosNaPasta: (pasta: string) => Promise<string[]>
+  /** `comJogo`: inclui o processo do jogo aberto de qualquer pasta. */
+  processosNaPasta: (pasta: string, comJogo?: boolean) => Promise<string[]>
   executar: Executor
   notificar: (sessao: SessaoJogo) => void
   // Pontos de troca para os testes.
@@ -44,6 +45,8 @@ export interface OpcoesJogador {
   terminal?: (script: string, conteudo: string) => Promise<void>
   elevado?: (exe: string, args: string[], cwd: string) => Promise<ResultadoElevado>
   agora?: () => Date
+  /** Intervalo entre as olhadas no jogo depois que o launcher do projeto fecha. */
+  intervaloJogoMs?: number
 }
 
 export class ErroJogo extends Error {}
@@ -56,6 +59,10 @@ const VRAM_SERIES_S = 12.5
 /** Logs de jogo guardados por projeto (%LOCALAPPDATA%\LauncherVI\logs\jogo-<projeto>-*.log). */
 const LOGS_POR_PROJETO = 10
 const VRAM_HEAP_GRANDE = 7.5
+/** De quanto em quanto tempo olhar se o jogo segue aberto depois que o launcher do projeto fecha. */
+const INTERVALO_JOGO_MS = 10_000
+/** Olhadas seguidas sem o jogo para encerrar (o launcher pode fechar logo antes de o jogo abrir). */
+const OLHADAS_SEM_JOGO = 2
 
 /** Jogar, configurar e as ferramentas (ajuste NVIDIA, logs) de cada projeto instalado. */
 export class Jogador {
@@ -170,8 +177,25 @@ export class Jogador {
       return falha
     }
     this.publicar(sessao)
-    void proc.fim.then((codigo) => this.encerrar(projeto, inst, comando, sessao, inicio, codigo))
+    void proc.fim
+      .then(async (codigo) => {
+        // Launcher do projeto (VODKA, Clancy, larp, Bandaid): fechá-lo não fecha o jogo. A
+        // partida segue até não sobrar o jogo nem processo da instalação.
+        if (!comando.codigoDoJogo) await this.esperarJogoFechar(inst.pasta)
+        return codigo
+      })
+      .then((codigo) => this.encerrar(projeto, inst, comando, sessao, inicio, codigo))
     return sessao
+  }
+
+  private async esperarJogoFechar(pasta: string): Promise<void> {
+    const intervalo = this.op.intervaloJogoMs ?? INTERVALO_JOGO_MS
+    let semJogo = 0
+    while (semJogo < OLHADAS_SEM_JOGO) {
+      await new Promise((r) => setTimeout(r, intervalo))
+      const abertos = await this.op.processosNaPasta(pasta, true).catch(() => [])
+      semJogo = abertos.length ? 0 : semJogo + 1
+    }
   }
 
   private async encerrar(
