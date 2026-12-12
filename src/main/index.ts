@@ -14,6 +14,7 @@ import {
 import type { EscolhaPastaJogo, InfoHardware } from '@shared/hardware'
 import { carregarCatalogo } from './catalog'
 import { Contador, URL_CONTADOR, URL_RELEASES } from './contador'
+import { ObservacoesPlaca, pastaD3DSCache, pastasCachePlaca } from './instalacao/cacheGpu'
 import type { OpcoesInstalar } from '@shared/instalacoes'
 import { adaptadorDe } from './adaptadores'
 import { Atualizador } from './atualizador'
@@ -216,10 +217,18 @@ async function registerIpc(): Promise<void> {
     processosNaPasta,
     jogoAberto: (id): boolean =>
       jogador.listar().some((s) => s.projetoId === id && s.fase === 'rodando'),
-    registrar: (linha) => logLauncher.info(linha)
+    registrar: (linha) => logLauncher.info(linha),
+    cachesGpu: {
+      d3d: pastaD3DSCache(),
+      placa: pastasCachePlaca(),
+      observacoes: new ObservacoesPlaca(join(pastaLocal(), 'cache-placa.json'))
+    }
   })
+  // Cache do DirectX de versões que já não existem (de antes desta limpeza existir, ou que ficou
+  // em uso): uma passada ao abrir, sem atrasar a janela.
+  void instalador.limparCachesGpuOrfaos(carregarCatalogo().projetos.map((p) => p.id))
 
-  const medidorCache = new MedidorCache()
+  const medidorCache = new MedidorCache({ gpu: (inst) => instalador.cacheGpu(inst) })
 
   // ---- contador de jogadores online ----
   contador = new Contador({
@@ -252,6 +261,15 @@ async function registerIpc(): Promise<void> {
     notificar: (sessao) => {
       // A partida mexe no cache: a próxima medição não pode vir de antes dela.
       medidorCache.invalidar(sessao.projetoId)
+      // Fim da partida: anota os grupos do cache da placa (AMD/Intel) que ela alterou.
+      if (sessao.fase !== 'rodando' && sessao.encerradoEm)
+        void instalador
+          .observarPartida(
+            sessao.projetoId,
+            Date.parse(sessao.iniciadoEm),
+            Date.parse(sessao.encerradoEm)
+          )
+          .then(() => medidorCache.invalidar(sessao.projetoId))
       contador?.definirJogo(jogador.listar().find((s) => s.fase === 'rodando')?.projetoId ?? null)
       for (const w of BrowserWindow.getAllWindows()) {
         w.webContents.send(IpcChannels.playUpdate, sessao)
@@ -377,6 +395,11 @@ async function registerIpc(): Promise<void> {
       .limparCache(projeto, caminhos as string[] | undefined)
       .finally(() => medidorCache.invalidar(projeto.id))
   })
+  ipcMain.handle(IpcChannels.clearGpuCache, async (_e, id: unknown, tipo: unknown) => {
+    const projeto = projetoPorId(id)
+    if (tipo !== 'directx' && tipo !== 'placa') throw new Error('Cache inválido.')
+    return instalador.limparCacheGpu(projeto, tipo).finally(() => medidorCache.invalidarTodos())
+  })
   ipcMain.handle(IpcChannels.openCacheFolder, async (_e, id: unknown, caminho: unknown) => {
     const projeto = projetoPorId(id)
     const inst = await instalador.obter(projeto.id)
@@ -402,7 +425,9 @@ async function registerIpc(): Promise<void> {
     if (!inst) throw new Error('Este projeto não está instalado.')
     return medidorCache.info(inst, adaptadorDe(projeto.adaptador), { forcar })
   })
-  ipcMain.handle(IpcChannels.getStorageInfo, () => instalador.armazenamento())
+  ipcMain.handle(IpcChannels.getStorageInfo, () =>
+    instalador.armazenamento(carregarCatalogo().projetos.map((p) => p.id))
+  )
   ipcMain.handle(IpcChannels.deleteAbandonedDownloads, () =>
     instalador.apagarDownloadsAbandonados()
   )

@@ -24,9 +24,32 @@ export interface InfoCache {
   totalBytes: number
   /** Versão anterior guardada como volta (a pasta inteira), quando ela ainda está no disco. */
   anterior?: { tag: string; pasta: string; bytes: number }
+  /** Caches de shaders fora da instalação (Windows e placa de vídeo); fora do `totalBytes`. */
+  gpu?: InfoCacheGpu
   /** Quando foi medido (ISO). */
   medidoEm: string
 }
+
+/**
+ * Caches de shaders que o jogo deixa fora da instalação: o do DirectX do Windows
+ * (%LOCALAPPDATA%\D3DSCache, separado pelo caminho do exe) e o do driver da placa de vídeo
+ * (NVIDIA\DXCache, separado só pelo nome do exe).
+ */
+export interface InfoCacheGpu {
+  directx: { caminho: string; bytes: number; pastas: number }
+  placa: {
+    fabricante: 'nvidia' | 'amd' | 'intel'
+    caminho: string
+    bytes: number
+    /** Nomes dos exes do projeto que têm cache no driver. */
+    exes: string[]
+    /** Projetos instalados com exe de mesmo nome: dividem esse cache. */
+    compartilhadoCom: string[]
+  }
+}
+
+/** Qual cache de shaders do sistema limpar: o do DirectX (Windows) ou o da placa de vídeo. */
+export type TipoCacheGpu = 'directx' | 'placa'
 
 /** Resultado de limpar o cache de um projeto. */
 export interface ResultadoLimparCache {
@@ -50,6 +73,15 @@ export interface InfoArmazenamento {
   cacheApi: { bytes: number; arquivos: number }
   /** Backups dos saves de todos os projetos (`backups\`). */
   backups: { bytes: number; quantidade: number }
+  /** Caches de shaders dos projetos fora do launcher (DirectX e placa de vídeo). */
+  cachesGpu?: {
+    /** D3DSCache de exes dos projetos (versões instaladas e as que já saíram). */
+    directxBytes: number
+    /** Parte do D3DSCache de versões que já saíram do disco (sobra que ficou em uso). */
+    directxSobraBytes: number
+    /** Cache do driver da NVIDIA dos exes dos projetos instalados. */
+    placaBytes: number
+  }
   medidoEm: string
 }
 

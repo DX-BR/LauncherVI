@@ -174,6 +174,24 @@ export const en: Record<Chave, string> = {
   'cache.anteriorDica': 'Stays on disk so you can go back without downloading again.',
   'cache.bloqueadoJogo': 'Close the game to clear the cache.',
   'cache.bloqueadoOperacao': 'Wait for the current operation to finish.',
+  'cache.gpu.directx': 'DirectX cache (Windows)',
+  'cache.gpu.directxDica':
+    "Shaders Windows compiles for this project's installed versions. Each version installed in a new folder starts a fresh cache; the cache of deleted versions is removed automatically.",
+  'cache.gpu.placa': 'Graphics card cache ({fabricante})',
+  'cache.gpu.placaDica':
+    'Shaders the graphics card driver keeps for this project. It stays valid after updating.',
+  'cache.gpu.sistema': 'system',
+  'cache.gpu.sistemaDica':
+    'Stored in a Windows or graphics driver folder, outside LauncherVI, and not counted in the total above.',
+  'cache.gpu.compartilhadoCom': 'shared with {projetos}',
+  'cache.gpu.confirma':
+    'Delete {rotulo} for this project ({tamanho})? The game will recompile its shaders and may stutter more in the first sessions.',
+  'cache.gpu.directxNaFrase': 'the DirectX cache (Windows)',
+  'cache.gpu.placaNaFrase': 'the graphics card cache ({fabricante})',
+  'cache.gpu.confirmaCompartilhado':
+    'This cache is also used by {projetos}: they will recompile their shaders too.',
+  'cache.gpu.compartilhadoDica':
+    'The driver does not separate this cache by project: these projects use an exe with the same name (NVIDIA) or also changed it while playing (AMD and Intel).',
   'cache.rotulo.shaders': 'Shaders and pipelines',
   'cache.rotulo.larp': 'larp cache',
   'cache.rotulo.bandaid': 'Bandaid cache',
@@ -207,6 +225,12 @@ export const en: Record<Chave, string> = {
   'armazenamento.confirmaDownloads':
     'Delete the incomplete or abandoned downloads ({tamanho})? If you install that version again, the download starts over from scratch.',
   'armazenamento.abrirPasta': 'Open the launcher folder',
+  'armazenamento.cachesGpu': 'Windows and graphics card shader cache',
+  'armazenamento.cachesGpuDica':
+    "Shaders the games keep outside LauncherVI. Each project's size is shown on its page.",
+  'armazenamento.cachesGpuPartes': 'DirectX {directx} · graphics card {placa}',
+  'armazenamento.cachesGpuSobra':
+    '{tamanho} from versions already removed (were in use; removed on next start)',
 
   'downloads.titulo': 'Downloads',
   'downloads.explicacao':

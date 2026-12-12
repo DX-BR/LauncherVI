@@ -1,7 +1,13 @@
 // Contrato entre o processo main e o renderer.
 // O renderer só acessa o sistema por esta API, exposta pelo preload em `window.launcher`.
 import type { EstadoAtualizacao } from './atualizacao'
-import type { InfoArmazenamento, InfoCache, ResultadoLiberar, ResultadoLimparCache } from './cache'
+import type {
+  InfoArmazenamento,
+  InfoCache,
+  ResultadoLiberar,
+  ResultadoLimparCache,
+  TipoCacheGpu
+} from './cache'
 import type { Projeto } from './catalog'
 import type { Configuracoes, Idioma, VisualProjetos } from './configuracoes'
 import type { ContaOnline } from './contador'
@@ -87,6 +93,12 @@ export interface LauncherApi {
    * `getCacheInfo`); as pastas ficam. Recusado com o jogo aberto ou com operação em andamento.
    */
   clearCache(projetoId: string, caminhos?: string[]): Promise<ResultadoLimparCache>
+  /**
+   * Apaga o cache de shaders do sistema do projeto: o do DirectX das versões instaladas, ou o da
+   * placa de vídeo dos exes dele (inclusive o compartilhado com outro projeto). Recusado com o
+   * jogo (deste projeto ou de quem compartilha) aberto ou com operação em andamento.
+   */
+  clearGpuCache(projetoId: string, tipo: TipoCacheGpu): Promise<ResultadoLiberar>
   /** Abre no Explorer uma das pastas de cache do projeto (o caminho vem do `getCacheInfo`). */
   openCacheFolder(projetoId: string, caminho: string): Promise<void>
   /** Espaço do próprio launcher: downloads abandonados, cache da API e backups. */
@@ -190,6 +202,7 @@ export const IpcChannels = {
   openBackupFolder: 'backups:open',
   getCacheInfo: 'cache:info',
   clearCache: 'cache:clear',
+  clearGpuCache: 'cache:clear-gpu',
   openCacheFolder: 'cache:open',
   getStorageInfo: 'storage:info',
   deleteAbandonedDownloads: 'storage:delete-downloads',

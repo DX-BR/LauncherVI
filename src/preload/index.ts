@@ -27,6 +27,8 @@ const api: LauncherApi = {
     ipcRenderer.invoke(IpcChannels.getCacheInfo, projetoId, opcoes),
   clearCache: (projetoId, caminhos) =>
     ipcRenderer.invoke(IpcChannels.clearCache, projetoId, caminhos),
+  clearGpuCache: (projetoId, tipo) =>
+    ipcRenderer.invoke(IpcChannels.clearGpuCache, projetoId, tipo),
   openCacheFolder: (projetoId, caminho) =>
     ipcRenderer.invoke(IpcChannels.openCacheFolder, projetoId, caminho),
   getStorageInfo: () => ipcRenderer.invoke(IpcChannels.getStorageInfo),

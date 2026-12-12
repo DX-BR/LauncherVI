@@ -1,6 +1,6 @@
 import { lstat, readdir, realpath, rmdir, unlink } from 'node:fs/promises'
 import { basename, isAbsolute, join, normalize, parse, relative, sep } from 'node:path'
-import type { InfoCache, InfoPastaCache, ResultadoLimparCache } from '@shared/cache'
+import type { InfoCache, InfoCacheGpu, InfoPastaCache, ResultadoLimparCache } from '@shared/cache'
 import type { Instalacao } from '@shared/instalacoes'
 import type { Adapter, PastaCache } from '../adaptadores/tipos'
 import { ehPasta, medirPasta, type Medida } from './pastas'
@@ -10,6 +10,8 @@ export const VALIDADE_MEDICAO_MS = 5 * 60 * 1000
 
 export interface OpcoesMedidor {
   validadeMs?: number
+  /** Caches de shaders fora da instalação (D3DSCache e placa de vídeo); sem isso, não mede. */
+  gpu?: (inst: Instalacao) => Promise<InfoCacheGpu | null>
   agora?: () => number
   medir?: (caminho: string) => Promise<Medida | null>
 }
@@ -34,11 +36,13 @@ export class MedidorCache {
   private readonly validadeMs: number
   private readonly agora: () => number
   private readonly medir: (caminho: string) => Promise<Medida | null>
+  private readonly gpu: OpcoesMedidor['gpu']
 
   constructor(op: OpcoesMedidor = {}) {
     this.validadeMs = op.validadeMs ?? VALIDADE_MEDICAO_MS
     this.agora = op.agora ?? Date.now
     this.medir = op.medir ?? medirPasta
+    this.gpu = op.gpu
   }
 
   info(
@@ -61,6 +65,11 @@ export class MedidorCache {
 
   invalidar(projetoId: string): void {
     this.guardados.delete(projetoId)
+  }
+
+  /** Depois de limpar um cache que pode ser de mais de um projeto (placa de vídeo). */
+  invalidarTodos(): void {
+    this.guardados.clear()
   }
 
   private async medirTudo(
@@ -100,6 +109,8 @@ export class MedidorCache {
       const m = await this.medir(inst.anterior.pasta)
       if (m) info.anterior = { tag: inst.anterior.tag, pasta: inst.anterior.pasta, bytes: m.bytes }
     }
+    const gpu = await this.gpu?.(inst).catch(() => null)
+    if (gpu) info.gpu = gpu
     return info
   }
 }

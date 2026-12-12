@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto'
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { DatabaseSync } from 'node:sqlite'
+import { mkdir, mkdtemp, readFile, rm, utimes, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -15,7 +16,8 @@ import {
 } from '../download/fixtures'
 import { GerenciadorDownloads } from '../download/gerenciador'
 import { ArmazemEstado } from './estado'
-import { Instalador } from './instalador'
+import { INDICE_D3D, ObservacoesPlaca } from './cacheGpu'
+import { Instalador, type OpcoesInstalador } from './instalador'
 import { existe } from './pastas'
 import type { Executor } from './processos'
 
@@ -48,7 +50,8 @@ async function montar(
   p: Projeto,
   publicacoes: Publicacao[],
   pastaInstalacao?: string,
-  ajustar: (r: ResumoProjeto) => ResumoProjeto = (r) => r
+  ajustar: (r: ResumoProjeto) => ResumoProjeto = (r) => r,
+  cachesGpu?: Pick<NonNullable<OpcoesInstalador['cachesGpu']>, 'd3d' | 'placa' | 'observacoes'>
 ) {
   const rotas = new Map<string, string>()
   const assets = new Map<string, { nome: string; tamanho: number; url: string; sha256: string }>()
@@ -120,6 +123,7 @@ async function montar(
     return { codigo: 0, log: 'log', final: '' }
   }
   const estado = new ArmazemEstado(join(raiz, 'state.json'))
+  let jogoAberto: (id: string) => boolean = () => false
   const instalador = new Instalador({
     pastaLocal: raiz,
     ...(pastaInstalacao && { pastaInstalacao: async () => pastaInstalacao }),
@@ -130,6 +134,8 @@ async function montar(
     pastaJogo: async () => 'D:\\Jogo',
     executar,
     processosNaPasta: async () => [],
+    ...(cachesGpu && { cachesGpu }),
+    jogoAberto: (id) => jogoAberto(id),
     agora: (() => {
       let n = 0
       return () => new Date(2026, 11, 9, 12, n++, 0)
@@ -145,7 +151,8 @@ async function montar(
     estado,
     executados,
     esperar,
-    publicarNova: (tag: string) => (atual = tag)
+    publicarNova: (tag: string) => (atual = tag),
+    definirJogosAbertos: (f: (id: string) => boolean) => (jogoAberto = f)
   }
 }
 
@@ -819,6 +826,251 @@ describe('Instalador', () => {
       const depois = await m.instalador.armazenamento()
       expect(depois.backups.quantidade).toBe(1)
       expect(depois.backups.bytes).toBeGreaterThan(0)
+    })
+  })
+
+  describe('cache de shaders do DirectX e da placa de vídeo', () => {
+    const gpu = () => ({
+      d3d: join(raiz, 'D3DSCache'),
+      nvidia: join(raiz, 'NVIDIA', 'DXCache'),
+      placa: [
+        { fabricante: 'nvidia' as const, pasta: join(raiz, 'NVIDIA', 'DXCache') },
+        { fabricante: 'amd' as const, pasta: join(raiz, 'AMD', 'DxcCache') }
+      ],
+      observacoes: new ObservacoesPlaca(join(raiz, 'cache-placa.json'))
+    })
+    async function cacheD3D(nome: string, exe: string): Promise<string> {
+      const pasta = join(gpu().d3d, nome)
+      await mkdir(pasta, { recursive: true })
+      const db = new DatabaseSync(join(pasta, INDICE_D3D))
+      db.exec('CREATE TABLE app_id (id INTEGER, exe_path TEXT)')
+      db.prepare('INSERT INTO app_id VALUES (1, ?)').run(exe)
+      db.close()
+      await writeFile(join(pasta, 'dados.dxcache'), Buffer.alloc(2000))
+      return pasta
+    }
+    async function cacheNvidia(id: string, exe: string): Promise<string[]> {
+      await mkdir(gpu().nvidia, { recursive: true })
+      const indice = join(gpu().nvidia, `ed01a9d9${id}.nvph`)
+      const dados = join(gpu().nvidia, `0002a9d9${id}.nvph`)
+      await writeFile(
+        indice,
+        Buffer.concat([Buffer.from([0, 1]), Buffer.from(exe), Buffer.alloc(8)])
+      )
+      await writeFile(dados, Buffer.alloc(3000))
+      return [indice, dados]
+    }
+    const clancyV1 = [
+      {
+        tag: 'v1.0.0',
+        zip: [
+          { nome: 'Clancy Launcher.exe', dados: 'v1' },
+          { nome: 'VERSION', dados: '1.0.0' }
+        ]
+      }
+    ]
+
+    it('apaga o cache do DirectX das versões que saíram do disco e só delas', async () => {
+      const p = projeto('clancy')
+      const m = await montar(p, clancyV1, undefined, undefined, gpu())
+      await m.instalador.instalar(p, 'padrao')
+      await m.esperar()
+      const apps = join(raiz, 'apps', 'clancy')
+      const atual = await cacheD3D('atual', join(apps, 'v1.0.0', 'Clancy Launcher.exe'))
+      const velha = await cacheD3D('velha', join(apps, 'v0.9.0', 'bin', 'clancy.exe'))
+      const outroProjeto = await cacheD3D('outro', join(raiz, 'apps', 'vodka', 'v1', 'vodka.exe'))
+      const fora = await cacheD3D('fora', 'C:\\Programa\\Que\\Sumiu\\x.exe')
+
+      const r = await m.instalador.limparCachesGpuOrfaos(['clancy'])
+      expect(r?.apagados).toEqual([velha])
+      expect(r?.bytes).toBeGreaterThan(2000)
+      for (const pasta of [atual, outroProjeto, fora]) expect(await existe(pasta)).toBe(true)
+
+      // Ao abrir o launcher, todos os projetos do catálogo.
+      await m.instalador.limparCachesGpuOrfaos(['clancy', 'vodka'])
+      expect(await existe(outroProjeto)).toBe(false)
+      expect(await existe(fora)).toBe(true)
+    })
+
+    it('desinstalar apaga o cache do DirectX e, com "apagar o cache", o da placa de vídeo', async () => {
+      const p = projeto('clancy')
+      const m = await montar(p, clancyV1, undefined, undefined, gpu())
+      await m.instalador.instalar(p, 'padrao')
+      await m.esperar()
+      const d3d = await cacheD3D(
+        'atual',
+        join(raiz, 'apps', 'clancy', 'v1.0.0', 'Clancy Launcher.exe')
+      )
+      const nvClancy = await cacheNvidia('11111111', 'Clancy Launcher.exe')
+      const nvVodka = await cacheNvidia('22222222', 'vodka.exe')
+      // Outro projeto instalado com um exe de mesmo nome divide o cache da placa: ele fica.
+      const outra = join(raiz, 'apps', 'delusion', 'v1')
+      await mkdir(join(outra, 'bin'), { recursive: true })
+      await writeFile(join(outra, 'bin', 'VODKA.exe'), 'x')
+      await m.estado.salvar({
+        projetoId: 'delusion',
+        varianteId: 'padrao',
+        tag: 'v1',
+        pasta: outra,
+        instaladoEm: '2026-12-01T00:00:00Z'
+      })
+      await writeFile(join(raiz, 'apps', 'clancy', 'v1.0.0', 'vodka.exe'), 'x')
+
+      const r = await m.instalador.desinstalar(p, { apagarSaves: true, apagarCache: true })
+      expect(await existe(d3d)).toBe(false)
+      for (const f of nvClancy) expect(await existe(f)).toBe(false)
+      for (const f of nvVodka) expect(await existe(f)).toBe(true)
+      expect(r.cacheApagadoBytes).toBeGreaterThanOrEqual(3000)
+      expect(r.avisos.join(' ')).toMatch(/vodka\.exe ficou: .*delusion/)
+    })
+
+    it('mede o cache do DirectX e o da placa do projeto, e o resumo das Configurações', async () => {
+      const p = projeto('clancy')
+      const m = await montar(p, clancyV1, undefined, undefined, gpu())
+      await m.instalador.instalar(p, 'padrao')
+      await m.esperar()
+      const apps = join(raiz, 'apps', 'clancy')
+      await cacheD3D('atual', join(apps, 'v1.0.0', 'Clancy Launcher.exe'))
+      await cacheD3D('velha-em-uso', join(apps, 'v0.9.0', 'clancy.exe'))
+      await cacheD3D('chrome', 'C:\\Chrome\\chrome.exe')
+      await cacheNvidia('11111111', 'Clancy Launcher.exe')
+      await cacheNvidia('22222222', 'chrome.exe')
+
+      const inst = (await m.estado.obter('clancy'))!
+      const g = await m.instalador.cacheGpu(inst)
+      expect(g?.directx).toMatchObject({ caminho: gpu().d3d, pastas: 1 })
+      expect(g?.directx.bytes).toBeGreaterThan(2000)
+      expect(g?.placa).toMatchObject({
+        caminho: gpu().nvidia,
+        exes: ['clancy launcher.exe'],
+        compartilhadoCom: []
+      })
+      expect(g?.placa.bytes).toBeGreaterThanOrEqual(3000)
+
+      const a = await m.instalador.armazenamento(['clancy', 'vodka'])
+      expect(a.cachesGpu!.directxBytes).toBeGreaterThan(4000)
+      expect(a.cachesGpu!.directxSobraBytes).toBeGreaterThan(2000)
+      expect(a.cachesGpu!.directxSobraBytes).toBeLessThan(a.cachesGpu!.directxBytes)
+      expect(a.cachesGpu!.placaBytes).toBe(g!.placa.bytes)
+    })
+
+    it('limpa, a pedido, o cache do DirectX ou o da placa do projeto', async () => {
+      const p = projeto('clancy')
+      const m = await montar(p, clancyV1, undefined, undefined, gpu())
+      await m.instalador.instalar(p, 'padrao')
+      await m.esperar()
+      const apps = join(raiz, 'apps', 'clancy')
+      const atual = await cacheD3D('atual', join(apps, 'v1.0.0', 'Clancy Launcher.exe'))
+      const chrome = await cacheD3D('chrome', 'C:\\Chrome\\chrome.exe')
+      const nvClancy = await cacheNvidia('11111111', 'Clancy Launcher.exe')
+      const nvChrome = await cacheNvidia('22222222', 'chrome.exe')
+
+      const d = await m.instalador.limparCacheGpu(p, 'directx')
+      expect(d.liberadoBytes).toBeGreaterThan(2000)
+      expect(await existe(atual)).toBe(false)
+      expect(await existe(chrome)).toBe(true)
+      for (const f of nvClancy) expect(await existe(f)).toBe(true)
+
+      const n = await m.instalador.limparCacheGpu(p, 'placa')
+      expect(n.liberadoBytes).toBeGreaterThanOrEqual(3000)
+      for (const f of nvClancy) expect(await existe(f)).toBe(false)
+      for (const f of nvChrome) expect(await existe(f)).toBe(true)
+    })
+
+    it('recusa limpar o cache da placa com o jogo de quem compartilha aberto', async () => {
+      const p = projeto('clancy')
+      let abertos: string[] = []
+      const m = await montar(p, clancyV1, undefined, undefined, gpu())
+      await m.instalador.instalar(p, 'padrao')
+      await m.esperar()
+      const nv = await cacheNvidia('11111111', 'Clancy Launcher.exe')
+      const outra = join(raiz, 'apps', 'delusion', 'v1')
+      await mkdir(outra, { recursive: true })
+      await writeFile(join(outra, 'clancy launcher.exe'), 'x')
+      await m.estado.salvar({
+        projetoId: 'delusion',
+        varianteId: 'padrao',
+        tag: 'v1',
+        pasta: outra,
+        instaladoEm: '2026-12-01T00:00:00Z'
+      })
+      m.definirJogosAbertos((id) => abertos.includes(id))
+      abertos = ['delusion']
+      await expect(m.instalador.limparCacheGpu(p, 'placa')).rejects.toThrow(
+        /compartilhado com delusion/
+      )
+      for (const f of nv) expect(await existe(f)).toBe(true)
+      abertos = ['clancy']
+      await expect(m.instalador.limparCacheGpu(p, 'directx')).rejects.toThrow(/Feche o jogo/)
+      abertos = []
+      await m.instalador.limparCacheGpu(p, 'placa')
+      for (const f of nv) expect(await existe(f)).toBe(false)
+    })
+
+    it('AMD: o cache da placa é do projeto quando muda durante uma partida dele', async () => {
+      const p = projeto('clancy')
+      const m = await montar(p, clancyV1, undefined, undefined, gpu())
+      await m.instalador.instalar(p, 'padrao')
+      await m.esperar()
+      const amd = join(raiz, 'AMD', 'DxcCache')
+      await mkdir(amd, { recursive: true })
+      const antigo = join(amd, 'aaaa1111.8f5fc687.7deb3888.a192641d.0.parc')
+      const doJogo = [
+        join(amd, 'bbbb2222.8f5fc687.7deb3888.a192641d.0.parc'),
+        join(amd, 'bbbb2222.8f5fc687.a4a986a3.a192641d.1.parc')
+      ]
+      await writeFile(antigo, Buffer.alloc(100))
+      await utimes(antigo, new Date(2026, 0, 1), new Date(2026, 0, 1))
+      const inicio = Date.now()
+      for (const f of doJogo) await writeFile(f, Buffer.alloc(500))
+      await writeFile(join(amd, 'nao-e-cache.txt'), 'x')
+
+      const inst = (await m.estado.obter('clancy'))!
+      expect((await m.instalador.cacheGpu(inst))?.placa.bytes).toBe(0)
+      await m.instalador.observarPartida('clancy', inicio, Date.now())
+      const g = await m.instalador.cacheGpu(inst)
+      expect(g?.placa).toMatchObject({ fabricante: 'amd', caminho: amd, bytes: 1000, exes: [] })
+
+      // Outro projeto que alterou o mesmo grupo divide o cache.
+      const outra = join(raiz, 'apps', 'delusion', 'v1')
+      await mkdir(outra, { recursive: true })
+      await m.estado.salvar({
+        projetoId: 'delusion',
+        varianteId: 'padrao',
+        tag: 'v1',
+        pasta: outra,
+        instaladoEm: '2026-12-01T00:00:00Z'
+      })
+      await m.instalador.observarPartida('delusion', inicio, Date.now())
+      expect((await m.instalador.cacheGpu(inst))?.placa.compartilhadoCom).toEqual(['delusion'])
+      await m.estado.remover('delusion')
+
+      await m.instalador.limparCacheGpu(p, 'placa')
+      for (const f of doJogo) expect(await existe(f)).toBe(false)
+      expect(await existe(antigo)).toBe(true)
+
+      // Desinstalar esquece o que foi anotado para o projeto.
+      await m.instalador.desinstalar(p, { apagarSaves: true, apagarCache: true })
+      expect(await gpu().observacoes.ler()).toEqual({ delusion: expect.any(Array) })
+    })
+
+    it('sem a opção cachesGpu, não mede nada fora do launcher', async () => {
+      const p = projeto('clancy')
+      const m = await montar(p, clancyV1)
+      await m.instalador.instalar(p, 'padrao')
+      await m.esperar()
+      expect(await m.instalador.cacheGpu((await m.estado.obter('clancy'))!)).toBeNull()
+      expect((await m.instalador.armazenamento(['clancy'])).cachesGpu).toBeUndefined()
+    })
+
+    it('sem "apagar o cache", o da placa de vídeo fica', async () => {
+      const p = projeto('clancy')
+      const m = await montar(p, clancyV1, undefined, undefined, gpu())
+      await m.instalador.instalar(p, 'padrao')
+      await m.esperar()
+      const nv = await cacheNvidia('11111111', 'Clancy Launcher.exe')
+      await m.instalador.desinstalar(p, { apagarSaves: true })
+      for (const f of nv) expect(await existe(f)).toBe(true)
     })
   })
 

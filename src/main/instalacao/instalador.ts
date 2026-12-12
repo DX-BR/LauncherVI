@@ -1,7 +1,13 @@
-import { rename, rmdir } from 'node:fs/promises'
+import { rename, rm, rmdir } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { basename, dirname, isAbsolute, join, normalize } from 'node:path'
-import type { InfoArmazenamento, ResultadoLimparCache, ResultadoLiberar } from '@shared/cache'
+import type {
+  InfoArmazenamento,
+  InfoCacheGpu,
+  TipoCacheGpu,
+  ResultadoLimparCache,
+  ResultadoLiberar
+} from '@shared/cache'
 import type { FabricanteGpu, Projeto } from '@shared/catalog'
 import { downloadAtivo, type EstadoDownload } from '@shared/downloads'
 import type {
@@ -32,6 +38,25 @@ import {
 } from './backup'
 import { apagarDownloadsAbandonados, medirArmazenamento } from './armazenamento'
 import { dentroDe, limparPastasCache, type LimitesCache } from './cache'
+import {
+  apagarCachesD3DOrfaos,
+  apagarCachesNvidia,
+  cachesD3DDentroDe,
+  chaveCachePlaca,
+  exesNaPasta,
+  gruposAlteradosEntre,
+  lerCachePlaca,
+  lerD3DSCache,
+  type CacheD3D,
+  type CachePlaca,
+  type FabricantePlaca,
+  type ObservacoesPlaca,
+  type PastaCachePlaca,
+  type ResultadoLimpezaGpu
+} from './cacheGpu'
+
+/** Por quanto tempo a leitura do D3DSCache e do cache da placa vale para todos os projetos. */
+const VALIDADE_LEITURA_GPU_MS = 60_000
 import type { ArmazemEstado } from './estado'
 import {
   apagarPasta,
@@ -64,6 +89,12 @@ export interface OpcoesInstalador {
   jogoAberto?: (projetoId: string) => boolean
   /** Linha para o log do launcher. */
   registrar?: (linha: string) => void
+  /**
+   * Caches de shaders fora da instalação: o do DirectX (`D3DSCache`) e os dos drivers das placas
+   * (`pastasCachePlaca`), com as `observacoes` de quem usou cada grupo da AMD/Intel. Sem isso, o
+   * instalador não mexe neles (testes).
+   */
+  cachesGpu?: { d3d: string; placa: PastaCachePlaca[]; observacoes?: ObservacoesPlaca }
   agora?: () => Date
 }
 
@@ -74,6 +105,10 @@ const mb = (b: number): string => `${(b / 1024 / 1024).toFixed(1)} MB`
 /** Instala, atualiza e desinstala os projetos, usando o adaptador de cada um. */
 export class Instalador {
   private readonly ocupados = new Set<string>()
+  private leituraGpu: {
+    em: number
+    dados: Promise<{ d3d: CacheD3D[]; placa: CachePlaca[] }>
+  } | null = null
   private readonly agora: () => Date
 
   constructor(private readonly op: OpcoesInstalador) {
@@ -415,6 +450,7 @@ export class Instalador {
             f.avisar(`Não deu para apagar a pasta antiga ${inst.anterior!.pasta}.`)
           )
         }
+        await this.limparCachesGpuOrfaos([projeto.id])
         return destino
       }
     })
@@ -430,6 +466,11 @@ export class Instalador {
       // Antes do uninstall do adaptador, que muda a configuração de fora (VODKA).
       const caches = opcoes.apagarCache ? await this.cachesExternos(ad, inst) : []
       const saves = (await ad.savesExternos?.(inst.pasta)) ?? []
+      // O cache da placa do projeto, visto antes de a pasta sair (a NVIDIA separa pelo nome do exe).
+      const placa =
+        opcoes.apagarCache && this.op.cachesGpu
+          ? await this.placaDoProjeto(projeto.id, await lerCachePlaca(this.op.cachesGpu.placa))
+          : []
 
       if (opcoes.apagarSaves) {
         await apagarPasta(this.pastaBackups(projeto.id))
@@ -509,6 +550,9 @@ export class Instalador {
       for (const pai of new Set(pastas.map((p) => dirname(p))))
         await rmdir(pai).catch(() => undefined)
       await this.op.estado.remover(projeto.id)
+      await this.limparCachesGpuOrfaos([projeto.id])
+      if (placa.length) await this.apagarCachePlacaDoProjeto(placa, resultado)
+      await this.op.cachesGpu?.observacoes?.esquecer(projeto.id)
       return resultado
     })
   }
@@ -548,9 +592,158 @@ export class Instalador {
     })
   }
 
-  /** Espaço do próprio launcher: downloads (abandonados e em uso), cache da API e backups. */
-  armazenamento(): Promise<InfoArmazenamento> {
-    return medirArmazenamento(this.op.pastaLocal, (id) => this.emOperacao(id), this.agora())
+  /**
+   * Espaço do próprio launcher (downloads, cache da API e backups) e os caches de shaders dos
+   * projetos fora dele (`projetoIds`: os do catálogo).
+   */
+  async armazenamento(projetoIds: string[] = []): Promise<InfoArmazenamento> {
+    const info = await medirArmazenamento(
+      this.op.pastaLocal,
+      (id) => this.emOperacao(id),
+      this.agora()
+    )
+    const gpu = await this.resumoCachesGpu(projetoIds).catch(() => null)
+    if (gpu) info.cachesGpu = gpu
+    return info
+  }
+
+  /** Leitura do D3DSCache e do cache da placa, guardada por um minuto para todos os projetos. */
+  private lerCachesGpu(): Promise<{ d3d: CacheD3D[]; placa: CachePlaca[] }> | null {
+    const gpu = this.op.cachesGpu
+    if (!gpu) return null
+    const agora = Date.now()
+    if (!this.leituraGpu || agora - this.leituraGpu.em > VALIDADE_LEITURA_GPU_MS) {
+      const dados = Promise.all([lerD3DSCache(gpu.d3d), lerCachePlaca(gpu.placa)]).then(
+        ([d3d, placa]) => ({ d3d, placa })
+      )
+      this.leituraGpu = { em: agora, dados }
+      dados.catch(() => {
+        if (this.leituraGpu?.dados === dados) this.leituraGpu = null
+      })
+    }
+    return this.leituraGpu.dados
+  }
+
+  /** Pastas `<pasta de instalação>\<projeto>` onde ficam (ou ficavam) as versões dos projetos. */
+  private async pastasDosProjetos(projetoIds: string[]): Promise<string[]> {
+    const raizes = new Set([join(this.op.pastaLocal, 'apps')])
+    const escolhida = await this.op.pastaInstalacao?.()
+    if (escolhida) raizes.add(escolhida)
+    for (const inst of await this.op.estado.listar()) raizes.add(dirname(dirname(inst.pasta)))
+    return [...raizes].flatMap((r) => projetoIds.map((id) => join(r, id)))
+  }
+
+  /**
+   * Quem usa o cache da placa: cada projeto instalado com os nomes dos exes dele (NVIDIA separa
+   * por nome) e os grupos que ele alterou nas partidas (AMD e Intel, onde o nome é um hash).
+   */
+  private async usuariosDaPlaca(): Promise<
+    { projetoId: string; exes: Set<string>; grupos: Set<string> }[]
+  > {
+    const observadas = (await this.op.cachesGpu?.observacoes?.ler()) ?? {}
+    const lista = []
+    for (const inst of await this.op.estado.listar()) {
+      const pastas = [inst.pasta, ...(inst.anterior ? [inst.anterior.pasta] : [])]
+      const exes = new Set((await Promise.all(pastas.map((p) => exesNaPasta(p)))).flat())
+      lista.push({ projetoId: inst.projetoId, exes, grupos: new Set(observadas[inst.projetoId]) })
+    }
+    return lista
+  }
+
+  /** O grupo do cache da placa é do projeto: exe de mesmo nome ou alterado numa partida dele. */
+  private static usa(u: { exes: Set<string>; grupos: Set<string> }, c: CachePlaca): boolean {
+    return (c.exe !== null && u.exes.has(c.exe)) || u.grupos.has(chaveCachePlaca(c))
+  }
+
+  /** Os grupos do cache da placa do projeto e, para cada um, os outros projetos que o usam. */
+  private async placaDoProjeto(
+    projetoId: string,
+    placa: CachePlaca[]
+  ): Promise<{ cache: CachePlaca; outros: string[] }[]> {
+    const usuarios = await this.usuariosDaPlaca()
+    const meu = usuarios.find((u) => u.projetoId === projetoId)
+    if (!meu) return []
+    return placa
+      .filter((c) => Instalador.usa(meu, c))
+      .map((cache) => ({
+        cache,
+        outros: usuarios
+          .filter((u) => u.projetoId !== projetoId && Instalador.usa(u, cache))
+          .map((u) => u.projetoId)
+      }))
+  }
+
+  /**
+   * Depois de uma partida: anota os grupos do cache da placa (AMD/Intel) alterados nela como do
+   * projeto. Se outro jogo rodou junto, o grupo dele também entra; limpar esse grupo só faz o
+   * outro jogo recompilar os shaders.
+   */
+  async observarPartida(projetoId: string, desde: number, ate: number): Promise<void> {
+    const gpu = this.op.cachesGpu
+    if (!gpu?.observacoes) return
+    try {
+      const chaves = await gruposAlteradosEntre(gpu.placa, desde, ate)
+      if (chaves.length) {
+        await gpu.observacoes.anotar(projetoId, chaves)
+        this.leituraGpu = null
+      }
+    } catch (e) {
+      this.op.registrar?.(
+        `Não deu para anotar o cache da placa de ${projetoId} (${e instanceof Error ? e.message : String(e)}).`
+      )
+    }
+  }
+
+  /** Caches de shaders do projeto fora da instalação (DirectX e placa de vídeo). */
+  async cacheGpu(inst: Instalacao): Promise<InfoCacheGpu | null> {
+    const leitura = this.lerCachesGpu()
+    if (!leitura) return null
+    const gpu = this.op.cachesGpu!
+    const { d3d, placa } = await leitura
+    const pastas = [inst.pasta, ...(inst.anterior ? [inst.anterior.pasta] : [])]
+    const directx = cachesD3DDentroDe(d3d, pastas)
+    const meus = await this.placaDoProjeto(inst.projetoId, placa)
+    const fabricante = meus[0]?.cache.fabricante ?? (await this.fabricantePlaca())
+    return {
+      directx: {
+        caminho: gpu.d3d,
+        bytes: directx.reduce((s, c) => s + c.bytes, 0),
+        pastas: directx.length
+      },
+      placa: {
+        fabricante,
+        caminho:
+          meus[0]?.cache.pasta ?? gpu.placa.find((p) => p.fabricante === fabricante)?.pasta ?? '',
+        bytes: meus.reduce((s, m) => s + m.cache.bytes, 0),
+        exes: [...new Set(meus.flatMap((m) => (m.cache.exe ? [m.cache.exe] : [])))].sort(),
+        compartilhadoCom: [...new Set(meus.flatMap((m) => m.outros))]
+      }
+    }
+  }
+
+  /** Fabricante da placa principal, para o rótulo quando o projeto ainda não tem cache nela. */
+  private async fabricantePlaca(): Promise<FabricantePlaca> {
+    const f = await this.op.gpu?.().catch(() => null)
+    return f === 'amd' || f === 'intel' ? f : 'nvidia'
+  }
+
+  private async resumoCachesGpu(
+    projetoIds: string[]
+  ): Promise<NonNullable<InfoArmazenamento['cachesGpu']> | null> {
+    const leitura = this.lerCachesGpu()
+    if (!leitura) return null
+    const { d3d, placa } = await leitura
+    const directx = cachesD3DDentroDe(d3d, await this.pastasDosProjetos(projetoIds))
+    let sobra = 0
+    for (const c of directx) if (!(await existe(c.exe!))) sobra += c.bytes
+    const usuarios = await this.usuariosDaPlaca()
+    return {
+      directxBytes: directx.reduce((s, c) => s + c.bytes, 0),
+      directxSobraBytes: sobra,
+      placaBytes: placa
+        .filter((c) => usuarios.some((u) => Instalador.usa(u, c)))
+        .reduce((s, c) => s + c.bytes, 0)
+    }
   }
 
   /** Apaga de `downloads\` o que não pertence a um download em andamento ou pausado. */
@@ -606,6 +799,7 @@ export class Instalador {
         r.liberadoBytes = tamanho
       }
       await this.op.estado.salvar(semAnterior)
+      await this.limparCachesGpuOrfaos([projeto.id])
       this.op.registrar?.(
         `Versão anterior de ${projeto.nome} (${ant.tag}) apagada: ${ant.pasta}, ${mb(r.liberadoBytes)} liberados.` +
           (r.avisos.length ? ` ${r.avisos.join(' ')}` : '')
@@ -625,6 +819,122 @@ export class Instalador {
       this.ocupados.has(projetoId) ||
       this.op.downloads.listar().some((d) => d.projetoId === projetoId && downloadAtivo(d.fase))
     )
+  }
+
+  /**
+   * Apaga o cache do DirectX (D3DSCache) das versões dos projetos que já saíram do disco: o
+   * Windows separa esse cache pelo caminho completo do exe, então cada versão instalada numa pasta
+   * nova deixa o da anterior sem uso. Só olha exes dentro de `<pasta de instalação>\<projeto>`.
+   */
+  async limparCachesGpuOrfaos(projetoIds: string[]): Promise<ResultadoLimpezaGpu | null> {
+    const gpu = this.op.cachesGpu
+    if (!gpu || projetoIds.length === 0) return null
+    try {
+      const r = await apagarCachesD3DOrfaos(await this.pastasDosProjetos(projetoIds), gpu.d3d)
+      if (r.apagados.length) this.leituraGpu = null
+      if (r.apagados.length)
+        this.op.registrar?.(
+          `Cache do DirectX de versões que não existem mais: ${r.apagados.length} pasta(s) apagada(s), ${mb(r.bytes)} liberados.`
+        )
+      return r
+    } catch (e) {
+      this.op.registrar?.(
+        `Não deu para limpar o cache do DirectX antigo (${e instanceof Error ? e.message : String(e)}).`
+      )
+      return null
+    }
+  }
+
+  /**
+   * Apaga, a pedido, o cache de shaders do sistema do projeto: o do DirectX das versões
+   * instaladas (atual e anterior) ou o da placa de vídeo dos exes delas. O da placa pode ser
+   * compartilhado (exe de mesmo nome em outro projeto): a tela confirma antes, e o jogo do outro
+   * projeto também precisa estar fechado. O que estiver em uso fica, com aviso.
+   */
+  async limparCacheGpu(projeto: Projeto, tipo: TipoCacheGpu): Promise<ResultadoLiberar> {
+    return this.exclusivo(projeto.id, async () => {
+      const gpu = this.op.cachesGpu
+      if (!gpu) throw new ErroInstalacao('Este cache não está disponível.')
+      const inst = await this.instalacao(projeto)
+      if (this.op.jogoAberto?.(projeto.id))
+        throw new ErroInstalacao(
+          `${projeto.nome} está aberto. Feche o jogo antes de limpar o cache.`
+        )
+      const pastas = [inst.pasta, ...(inst.anterior ? [inst.anterior.pasta] : [])]
+      await this.conferirParado(projeto, pastas)
+      this.leituraGpu = null
+      const r: ResultadoLiberar = { liberadoBytes: 0, avisos: [] }
+
+      if (tipo === 'directx') {
+        for (const c of cachesD3DDentroDe(await lerD3DSCache(gpu.d3d), pastas)) {
+          if (!dentroDe(c.pasta, gpu.d3d)) continue
+          try {
+            await rm(c.pasta, { recursive: true, force: true })
+            r.liberadoBytes += c.bytes
+          } catch {
+            r.avisos.push(`O cache em ${c.pasta} ficou (em uso). Feche o jogo e tente de novo.`)
+          }
+        }
+      } else {
+        const meus = await this.placaDoProjeto(projeto.id, await lerCachePlaca(gpu.placa))
+        const aberto = meus.flatMap((m) => m.outros).find((id) => this.op.jogoAberto?.(id))
+        if (aberto)
+          throw new ErroInstalacao(
+            `O cache da placa de vídeo é compartilhado com ${aberto}, que está aberto. Feche o jogo antes de limpar.`
+          )
+        const caches = meus.map((m) => m.cache)
+        const apagado = await apagarCachesNvidia(
+          caches,
+          gpu.placa.map((p) => p.pasta)
+        )
+        r.liberadoBytes = apagado.bytes
+        if (apagado.emUso.length)
+          r.avisos.push(
+            `${apagado.emUso.length} arquivo(s) do cache da placa de vídeo ficaram (em uso pelo driver).`
+          )
+      }
+      this.leituraGpu = null
+      this.op.registrar?.(
+        `Cache ${tipo === 'directx' ? 'do DirectX' : 'da placa de vídeo'} de ${projeto.nome} limpo: ${mb(r.liberadoBytes)} liberados.` +
+          (r.avisos.length ? ` ${r.avisos.join(' ')}` : '')
+      )
+      return r
+    })
+  }
+
+  /**
+   * Na desinstalação com "apagar o cache": o cache da placa de vídeo do projeto. O que outro
+   * projeto instalado também usa (ex.: o larp.exe de dois forks) fica, com aviso.
+   */
+  private async apagarCachePlacaDoProjeto(
+    placa: { cache: CachePlaca; outros: string[] }[],
+    resultado: ResultadoDesinstalar
+  ): Promise<void> {
+    const gpu = this.op.cachesGpu!
+    try {
+      for (const { cache, outros } of placa.filter((m) => m.outros.length))
+        resultado.avisos.push(
+          `O cache da placa de vídeo${cache.exe ? ` de ${cache.exe}` : ''} ficou: ele é usado também por ${outros.join(', ')}.`
+        )
+      const r = await apagarCachesNvidia(
+        placa.filter((m) => !m.outros.length).map((m) => m.cache),
+        gpu.placa.map((p) => p.pasta)
+      )
+      if (r.apagados.length) this.leituraGpu = null
+      if (r.bytes) resultado.cacheApagadoBytes = (resultado.cacheApagadoBytes ?? 0) + r.bytes
+      if (r.emUso.length)
+        resultado.avisos.push(
+          `${r.emUso.length} arquivo(s) do cache da placa de vídeo ficaram (em uso); feche o jogo e tente de novo pela página do projeto.`
+        )
+      if (r.apagados.length)
+        this.op.registrar?.(
+          `Cache da placa de vídeo apagado: ${r.apagados.length} arquivo(s), ${mb(r.bytes)}.`
+        )
+    } catch (e) {
+      resultado.avisos.push(
+        `O cache da placa de vídeo ficou (${e instanceof Error ? e.message : String(e)}).`
+      )
+    }
   }
 
   // ---- auxiliares ----

@@ -99,7 +99,8 @@ export function SecaoArmazenamento(): React.JSX.Element {
       launcher.downloadsAbandonados.bytes +
       launcher.downloadsEmUsoBytes +
       launcher.cacheApi.bytes +
-      launcher.backups.bytes
+      launcher.backups.bytes +
+      (launcher.cachesGpu ? launcher.cachesGpu.directxBytes + launcher.cachesGpu.placaBytes : 0)
 
   const executar = (c: Confirmacao): void => {
     setErro(null)
@@ -291,6 +292,31 @@ export function SecaoArmazenamento(): React.JSX.Element {
               <span className="tamanho-cache">{fmt.tamanho(launcher.backups.bytes)}</span>
               <span />
             </li>
+            {launcher.cachesGpu &&
+              launcher.cachesGpu.directxBytes + launcher.cachesGpu.placaBytes > 0 && (
+                <li>
+                  <div className="nome-cache" title={t('armazenamento.cachesGpuDica')}>
+                    <strong>{t('armazenamento.cachesGpu')}</strong>
+                    <span className="suave">
+                      {t('armazenamento.cachesGpuPartes', {
+                        directx: fmt.tamanho(launcher.cachesGpu.directxBytes),
+                        placa: fmt.tamanho(launcher.cachesGpu.placaBytes)
+                      })}
+                    </span>
+                    {launcher.cachesGpu.directxSobraBytes > 0 && (
+                      <span className="suave">
+                        {t('armazenamento.cachesGpuSobra', {
+                          tamanho: fmt.tamanho(launcher.cachesGpu.directxSobraBytes)
+                        })}
+                      </span>
+                    )}
+                  </div>
+                  <span className="tamanho-cache">
+                    {fmt.tamanho(launcher.cachesGpu.directxBytes + launcher.cachesGpu.placaBytes)}
+                  </span>
+                  <span />
+                </li>
+              )}
           </>
         )}
       </ul>

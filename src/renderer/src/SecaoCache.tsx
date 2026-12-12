@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
-import type { InfoCache, InfoPastaCache } from '@shared/cache'
+import type { InfoCache, InfoPastaCache, TipoCacheGpu } from '@shared/cache'
 import type { Projeto } from '@shared/catalog'
 import type { InfoInstalacao } from '@shared/instalacoes'
+import { useDados } from './dados'
 import { mensagemErro } from './erros'
 import { useI18n, type Chave } from './i18n'
 
@@ -12,6 +13,9 @@ const ROTULOS: Record<string, Chave> = {
   'Cache do Bandaid': 'cache.rotulo.bandaid',
   'Cache do VODKA': 'cache.rotulo.vodka'
 }
+
+/** Nome do fabricante da placa nos rótulos. */
+const FABRICANTE = { nvidia: 'NVIDIA', amd: 'AMD', intel: 'Intel' } as const
 
 /** Por que limpar está bloqueado agora (null: liberado). */
 export type BloqueioCache = 'jogo' | 'operacao' | null
@@ -30,10 +34,12 @@ export function SecaoCache({
   versao: unknown
 }): React.JSX.Element | null {
   const { t, fmt } = useI18n()
+  const { projetos } = useDados()
   const [info, setInfo] = useState<InfoCache | null>(null)
   const [medindo, setMedindo] = useState(false)
   const [limpando, setLimpando] = useState(false)
   const [confirmando, setConfirmando] = useState<InfoPastaCache | null>(null)
+  const [confirmandoGpu, setConfirmandoGpu] = useState<TipoCacheGpu | null>(null)
   const [erro, setErro] = useState<string | null>(null)
   const [resultado, setResultado] = useState<{ texto: string; avisos: string[] } | null>(null)
   const instalado = !!inst && !inst.pastaAusente
@@ -90,6 +96,45 @@ export function SecaoCache({
       .catch((e: unknown) => setErro(mensagemErro(e)))
       .finally(() => setLimpando(false))
   }
+
+  const limparGpu = (tipo: TipoCacheGpu): void => {
+    setErro(null)
+    setResultado(null)
+    setLimpando(true)
+    window.launcher
+      .clearGpuCache(p.id, tipo)
+      .then((r) => {
+        setConfirmandoGpu(null)
+        setResultado({
+          texto:
+            r.liberadoBytes > 0
+              ? t('cache.limpo', { tamanho: fmt.tamanho(r.liberadoBytes) })
+              : t('cache.nadaALimpar'),
+          avisos: r.avisos
+        })
+        return medir(true)
+      })
+      .catch((e: unknown) => setErro(mensagemErro(e)))
+      .finally(() => setLimpando(false))
+  }
+  const nomesProjetos = (ids: string[]): string =>
+    ids.map((id) => projetos?.find((x) => x.id === id)?.nome ?? id).join(', ')
+  const botaoLimparGpu = (tipo: TipoCacheGpu): React.JSX.Element => (
+    <div className="botoes">
+      <button
+        type="button"
+        disabled={!!bloqueio || limpando}
+        title={dicaBloqueio}
+        onClick={() => {
+          setResultado(null)
+          setConfirmando(null)
+          setConfirmandoGpu(tipo)
+        }}
+      >
+        {t('cache.limpar')}
+      </button>
+    </div>
+  )
 
   const abrir = (pasta: InfoPastaCache): void => {
     setErro(null)
@@ -169,6 +214,7 @@ export function SecaoCache({
                   title={dicaBloqueio}
                   onClick={() => {
                     setResultado(null)
+                    setConfirmandoGpu(null)
                     setConfirmando(pasta)
                   }}
                 >
@@ -177,6 +223,41 @@ export function SecaoCache({
               </div>
             </li>
           ))}
+          {info.gpu && info.gpu.directx.bytes > 0 && (
+            <li>
+              <div className="nome-cache" title={t('cache.gpu.directxDica')}>
+                <strong>{t('cache.gpu.directx')}</strong>
+                <span className="selo-instalada" title={t('cache.gpu.sistemaDica')}>
+                  {t('cache.gpu.sistema')}
+                </span>
+                <code className="caminho-cache">{info.gpu.directx.caminho}</code>
+              </div>
+              <span className="tamanho-cache">{fmt.tamanho(info.gpu.directx.bytes)}</span>
+              {botaoLimparGpu('directx')}
+            </li>
+          )}
+          {info.gpu && info.gpu.placa.bytes > 0 && (
+            <li>
+              <div className="nome-cache" title={t('cache.gpu.placaDica')}>
+                <strong>
+                  {t('cache.gpu.placa', { fabricante: FABRICANTE[info.gpu.placa.fabricante] })}
+                </strong>
+                <span className="selo-instalada" title={t('cache.gpu.sistemaDica')}>
+                  {t('cache.gpu.sistema')}
+                </span>
+                {info.gpu.placa.compartilhadoCom.length > 0 && (
+                  <span className="selo-instalada" title={t('cache.gpu.compartilhadoDica')}>
+                    {t('cache.gpu.compartilhadoCom', {
+                      projetos: nomesProjetos(info.gpu.placa.compartilhadoCom)
+                    })}
+                  </span>
+                )}
+                <code className="caminho-cache">{info.gpu.placa.caminho}</code>
+              </div>
+              <span className="tamanho-cache">{fmt.tamanho(info.gpu.placa.bytes)}</span>
+              {botaoLimparGpu('placa')}
+            </li>
+          )}
           {info.anterior && (
             <li>
               <div className="nome-cache" title={t('cache.anteriorDica')}>
@@ -215,6 +296,45 @@ export function SecaoCache({
               {limpando ? t('cache.limpando') : t('cache.limpar')}
             </button>
             <button type="button" disabled={limpando} onClick={() => setConfirmando(null)}>
+              {t('acao.voltar')}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {confirmandoGpu && info?.gpu && (
+        <div className="confirmacao">
+          <p>
+            {t('cache.gpu.confirma', {
+              rotulo:
+                confirmandoGpu === 'directx'
+                  ? t('cache.gpu.directxNaFrase')
+                  : t('cache.gpu.placaNaFrase', {
+                      fabricante: FABRICANTE[info.gpu.placa.fabricante]
+                    }),
+              tamanho: fmt.tamanho(
+                confirmandoGpu === 'directx' ? info.gpu.directx.bytes : info.gpu.placa.bytes
+              )
+            })}
+          </p>
+          {confirmandoGpu === 'placa' && info.gpu.placa.compartilhadoCom.length > 0 && (
+            <p className="alerta">
+              {t('cache.gpu.confirmaCompartilhado', {
+                projetos: nomesProjetos(info.gpu.placa.compartilhadoCom)
+              })}
+            </p>
+          )}
+          <div className="botoes">
+            <button
+              type="button"
+              className="perigo"
+              disabled={limpando || !!bloqueio}
+              title={dicaBloqueio}
+              onClick={() => limparGpu(confirmandoGpu)}
+            >
+              {limpando ? t('cache.limpando') : t('cache.limpar')}
+            </button>
+            <button type="button" disabled={limpando} onClick={() => setConfirmandoGpu(null)}>
               {t('acao.voltar')}
             </button>
           </div>

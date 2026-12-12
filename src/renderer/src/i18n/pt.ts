@@ -174,6 +174,24 @@ export const pt = {
   'cache.anteriorDica': 'Fica no disco para voltar de versão sem baixar de novo.',
   'cache.bloqueadoJogo': 'Feche o jogo para limpar o cache.',
   'cache.bloqueadoOperacao': 'Espere a operação em andamento terminar.',
+  'cache.gpu.directx': 'Cache do DirectX (Windows)',
+  'cache.gpu.directxDica':
+    'Shaders que o Windows compila para as versões instaladas deste projeto. Cada versão instalada numa pasta nova começa um cache do zero; o das versões apagadas sai sozinho.',
+  'cache.gpu.placa': 'Cache da placa de vídeo ({fabricante})',
+  'cache.gpu.placaDica':
+    'Shaders que o driver da placa guarda para este projeto. Continua valendo depois de atualizar.',
+  'cache.gpu.sistema': 'do sistema',
+  'cache.gpu.sistemaDica':
+    'Fica numa pasta do Windows ou do driver da placa, fora do LauncherVI, e não entra no total acima.',
+  'cache.gpu.compartilhadoCom': 'compartilhado com {projetos}',
+  'cache.gpu.confirma':
+    'Apagar {rotulo} deste projeto ({tamanho})? O jogo vai recompilar os shaders e pode travar mais nas primeiras partidas.',
+  'cache.gpu.directxNaFrase': 'o cache do DirectX (Windows)',
+  'cache.gpu.placaNaFrase': 'o cache da placa de vídeo ({fabricante})',
+  'cache.gpu.confirmaCompartilhado':
+    'Este cache também é usado por {projetos}: eles também vão recompilar os shaders.',
+  'cache.gpu.compartilhadoDica':
+    'O driver não separa este cache por projeto: esses projetos usam um exe com o mesmo nome (NVIDIA) ou também o alteraram nas partidas deles (AMD e Intel).',
   'cache.rotulo.shaders': 'Shaders e pipelines',
   'cache.rotulo.larp': 'Cache do larp',
   'cache.rotulo.bandaid': 'Cache do Bandaid',
@@ -207,6 +225,12 @@ export const pt = {
   'armazenamento.confirmaDownloads':
     'Apagar os downloads incompletos ou abandonados ({tamanho})? Se você instalar essa versão de novo, o download recomeça do zero.',
   'armazenamento.abrirPasta': 'Abrir a pasta do launcher',
+  'armazenamento.cachesGpu': 'Cache de shaders do Windows e da placa de vídeo',
+  'armazenamento.cachesGpuDica':
+    'Shaders que os jogos guardam fora do LauncherVI. O tamanho de cada projeto aparece na página dele.',
+  'armazenamento.cachesGpuPartes': 'DirectX {directx} · placa de vídeo {placa}',
+  'armazenamento.cachesGpuSobra':
+    '{tamanho} de versões que já saíram (estavam em uso; saem na próxima abertura)',
 
   'downloads.titulo': 'Downloads',
   'downloads.explicacao':
