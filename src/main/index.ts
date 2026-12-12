@@ -27,7 +27,7 @@ import { ArmazemEstado } from './instalacao/estado'
 import { MedidorCache } from './instalacao/cache'
 import { Instalador } from './instalacao/instalador'
 import { ehPasta } from './instalacao/pastas'
-import { criarExecutor, processosNaPasta } from './instalacao/processos'
+import { criarExecutor, jogoAberto, processosNaPasta } from './instalacao/processos'
 import { Jogador } from './jogo/jogador'
 import type { OpcoesJogar } from '@shared/jogo'
 import { validarPastaJogo } from './pastaJogo'
@@ -257,6 +257,7 @@ async function registerIpc(): Promise<void> {
     opcoesSalvas: (id) => prefs.opcoesJogo(id),
     salvarOpcoes: (id, op) => prefs.definirOpcoesJogo(id, op),
     processosNaPasta,
+    jogoAberto,
     executar: criarExecutor(join(pastaLocal(), 'logs')),
     notificar: (sessao) => {
       // A partida mexe no cache: a próxima medição não pode vir de antes dela.
@@ -270,7 +271,11 @@ async function registerIpc(): Promise<void> {
             Date.parse(sessao.encerradoEm)
           )
           .then(() => medidorCache.invalidar(sessao.projetoId))
-      contador?.definirJogo(jogador.listar().find((s) => s.fase === 'rodando')?.projetoId ?? null)
+      // Só o launcher do projeto aberto, sem o jogo, não conta como jogando.
+      contador?.definirJogo(
+        jogador.listar().find((s) => s.fase === 'rodando' && s.noJogo !== false)?.projetoId ??
+          null
+      )
       for (const w of BrowserWindow.getAllWindows()) {
         w.webContents.send(IpcChannels.playUpdate, sessao)
       }

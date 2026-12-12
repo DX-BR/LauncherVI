@@ -76,6 +76,7 @@ function montar(
       salvas[p] = op
     },
     processosNaPasta: async () => [],
+    jogoAberto: async () => false,
     executar,
     notificar: (s) => sessoes.push(s),
     intervaloJogoMs: 1,
@@ -161,6 +162,28 @@ describe('Jogador', () => {
     await l.jogador.jogar(projeto('larpcity'))
     l.sair(0)
     await esperar(() => l.sessoes.at(-1)?.fase === 'encerrado')
+  })
+
+  it('launcher do projeto aberto sem o jogo não conta como jogando', async () => {
+    let aberto = false
+    const c = montar('clancy', { jogoAberto: async () => aberto })
+    const s = await c.jogador.jogar(projeto('clancy'))
+    expect(s.noJogo).toBe(false)
+    aberto = true
+    await esperar(() => c.sessoes.at(-1)?.noJogo === true)
+    expect(c.sessoes.at(-1)?.fase).toBe('rodando')
+    // Fechou o jogo, o launcher segue aberto: a sessão continua, mas fora do jogo.
+    aberto = false
+    await esperar(() => c.sessoes.at(-1)?.noJogo === false)
+    expect(c.sessoes.at(-1)?.fase).toBe('rodando')
+
+    // O LarpCity roda o jogo direto: a sessão já é a partida.
+    const l = montar('larpcity', {
+      jogoAberto: async () => {
+        throw new Error('não devia olhar')
+      }
+    })
+    expect((await l.jogador.jogar(projeto('larpcity'))).noJogo).toBeUndefined()
   })
 
   it('console padrão pela VRAM: Series S até 12 GB, Series X acima', async () => {

@@ -38,6 +38,8 @@ export interface OpcoesJogador {
   salvarOpcoes: (projetoId: string, op: OpcoesJogar) => Promise<void>
   /** `comJogo`: inclui o processo do jogo aberto de qualquer pasta. */
   processosNaPasta: (pasta: string, comJogo?: boolean) => Promise<string[]>
+  /** Se o processo do jogo está aberto (de qualquer pasta). */
+  jogoAberto: () => Promise<boolean>
   executar: Executor
   notificar: (sessao: SessaoJogo) => void
   // Pontos de troca para os testes.
@@ -161,7 +163,9 @@ export class Jogador {
       descricao: comando.descricao,
       fase: 'rodando',
       iniciadoEm: inicio.toISOString(),
-      log
+      log,
+      // Pelo launcher do projeto, a partida só começa quando o jogo abre.
+      ...(!comando.codigoDoJogo && { noJogo: false })
     }
     let proc: ProcessoIniciado
     try {
@@ -177,6 +181,7 @@ export class Jogador {
       return falha
     }
     this.publicar(sessao)
+    if (!comando.codigoDoJogo) void this.vigiarJogo(sessao)
     void proc.fim
       .then(async (codigo) => {
         // Launcher do projeto (VODKA, Clancy, larp, Bandaid): fechá-lo não fecha o jogo. A
@@ -186,6 +191,26 @@ export class Jogador {
       })
       .then((codigo) => this.encerrar(projeto, inst, comando, sessao, inicio, codigo))
     return sessao
+  }
+
+  /**
+   * Enquanto a sessão de um launcher de projeto roda, olha se o jogo está aberto e avisa quando
+   * isso muda (é o que o contador usa para "jogando").
+   */
+  private async vigiarJogo(inicial: SessaoJogo): Promise<void> {
+    const intervalo = this.op.intervaloJogoMs ?? INTERVALO_JOGO_MS
+    const mesma = (): SessaoJogo | null => {
+      const s = this.sessoes.get(inicial.projetoId)
+      return s?.fase === 'rodando' && s.iniciadoEm === inicial.iniciadoEm ? s : null
+    }
+    for (;;) {
+      await new Promise((r) => setTimeout(r, intervalo))
+      if (!mesma()) return
+      const aberto = await this.op.jogoAberto().catch(() => false)
+      const atual = mesma()
+      if (!atual) return
+      if (atual.noJogo !== aberto) this.publicar({ ...atual, noJogo: aberto })
+    }
   }
 
   private async esperarJogoFechar(pasta: string): Promise<void> {

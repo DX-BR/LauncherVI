@@ -102,6 +102,25 @@ export function criarExecutor(pastaLogs: string): Executor {
 export const PROCESSO_JOGO = 'game_scarlett_master'
 
 /**
+ * Se o processo do jogo está aberto (de qualquer pasta). Usa o tasklist, que vê também processos
+ * abertos como administrador. Na dúvida (erro), responde que não.
+ */
+export async function jogoAberto(): Promise<boolean> {
+  if (process.platform !== 'win32') return false
+  return new Promise((resolve) => {
+    let texto = ''
+    const filho = spawn(
+      'tasklist.exe',
+      ['/FI', `IMAGENAME eq ${PROCESSO_JOGO}.exe`, '/FO', 'CSV', '/NH'],
+      { windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'] }
+    )
+    filho.stdout.on('data', (b: Buffer) => (texto += b.toString('utf8')))
+    filho.on('error', () => resolve(false))
+    filho.on('close', () => resolve(texto.toLowerCase().includes(`"${PROCESSO_JOGO}.exe"`)))
+  })
+}
+
+/**
  * Nomes dos processos rodando a partir de dentro de `pasta` (ex.: o jogo aberto). Com
  * `comJogo`, entra também o processo do jogo onde quer que ele esteja (o Clancy pode usar outra
  * cópia, e o caminho de um processo como administrador não é visível).

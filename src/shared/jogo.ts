@@ -53,6 +53,11 @@ export interface SessaoJogo {
   log: string
   /** Mensagem quando o processo nem chegou a iniciar. */
   erro?: string
+  /**
+   * Projetos com launcher próprio: se o jogo em si está aberto. O launcher aberto sozinho (antes
+   * de jogar ou depois de fechar o jogo) não conta como jogando.
+   */
+  noJogo?: boolean
 }
 
 export interface ResultadoAcao {
