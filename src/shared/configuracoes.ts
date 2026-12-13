@@ -1,6 +1,6 @@
 // Configurações do launcher trocadas entre main e renderer.
 
-export const IDIOMAS = ['pt-BR', 'en'] as const
+export const IDIOMAS = ['pt-BR', 'en', 'es'] as const
 export type Idioma = (typeof IDIOMAS)[number]
 
 /** Como a tela inicial mostra os projetos: cards em grade ou um embaixo do outro. */

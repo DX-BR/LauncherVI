@@ -120,6 +120,7 @@ function Preferencias({
           <option value="">{t('config.idiomaSistema')}</option>
           <option value="pt-BR">Português (Brasil)</option>
           <option value="en">English</option>
+          <option value="es">Español</option>
         </select>
       </label>
       <p className="observacao">{t('config.idiomaNota')}</p>

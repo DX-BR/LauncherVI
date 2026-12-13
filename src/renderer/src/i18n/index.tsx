@@ -4,14 +4,19 @@ import { createContext, useContext, useEffect, useMemo } from 'react'
 import type { Idioma } from '@shared/configuracoes'
 import type { TextosCompat } from '@shared/compat'
 import { en, TEXTOS_COMPAT_EN } from './en'
+import { es, TEXTOS_COMPAT_ES } from './es'
 import { pt, TEXTOS_COMPAT_PT_UI, type Chave } from './pt'
 
 export type { Chave }
 export type Variaveis = Record<string, string | number>
 export type Traduzir = (chave: Chave, vars?: Variaveis) => string
 
-const DICIONARIOS: Record<Idioma, Record<Chave, string>> = { 'pt-BR': pt, en }
-const COMPAT: Record<Idioma, TextosCompat> = { 'pt-BR': TEXTOS_COMPAT_PT_UI, en: TEXTOS_COMPAT_EN }
+const DICIONARIOS: Record<Idioma, Record<Chave, string>> = { 'pt-BR': pt, en, es }
+const COMPAT: Record<Idioma, TextosCompat> = {
+  'pt-BR': TEXTOS_COMPAT_PT_UI,
+  en: TEXTOS_COMPAT_EN,
+  es: TEXTOS_COMPAT_ES
+}
 
 export interface Formatos {
   dataHora(iso: string): string
@@ -28,9 +33,12 @@ interface ContextoI18n {
   compat: TextosCompat
 }
 
-/** Idioma do Windows: português vira pt-BR; o resto, inglês. */
+/** Idioma do Windows: português vira pt-BR, espanhol vira es; o resto, inglês. */
 export function idiomaDoSistema(): Idioma {
-  return navigator.language.toLowerCase().startsWith('pt') ? 'pt-BR' : 'en'
+  const lingua = navigator.language.toLowerCase()
+  if (lingua.startsWith('pt')) return 'pt-BR'
+  if (lingua.startsWith('es')) return 'es'
+  return 'en'
 }
 
 function criar(idioma: Idioma): ContextoI18n {
