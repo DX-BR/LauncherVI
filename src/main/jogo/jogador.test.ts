@@ -76,7 +76,6 @@ function montar(
       salvas[p] = op
     },
     processosNaPasta: async () => [],
-    jogoAberto: async () => false,
     executar,
     notificar: (s) => sessoes.push(s),
     intervaloJogoMs: 1,
@@ -165,22 +164,39 @@ describe('Jogador', () => {
   })
 
   it('launcher do projeto aberto sem o jogo não conta como jogando', async () => {
-    let aberto = false
-    const c = montar('clancy', { jogoAberto: async () => aberto })
+    // O que roda da instalação (e o game_scarlett_master.exe de qualquer pasta).
+    let abertos: string[] = ['Clancy Launcher.exe']
+    const c = montar('clancy', {
+      processosNaPasta: async (_p, comJogo) => (comJogo ? abertos : [])
+    })
     const s = await c.jogador.jogar(projeto('clancy'))
     expect(s.noJogo).toBe(false)
-    aberto = true
+    // O núcleo carrega o jogo dentro dele (sem game_scarlett_master.exe): já é a partida.
+    abertos = ['Clancy Launcher.exe', 'clancy.exe']
     await esperar(() => c.sessoes.at(-1)?.noJogo === true)
     expect(c.sessoes.at(-1)?.fase).toBe('rodando')
     // Fechou o jogo, o launcher segue aberto: a sessão continua, mas fora do jogo.
-    aberto = false
+    abertos = ['clancy launcher.exe']
     await esperar(() => c.sessoes.at(-1)?.noJogo === false)
     expect(c.sessoes.at(-1)?.fase).toBe('rodando')
+    // O jogo aberto de outra pasta também conta.
+    abertos = ['Clancy Launcher.exe', 'game_scarlett_master.exe']
+    await esperar(() => c.sessoes.at(-1)?.noJogo === true)
+
+    // VODKA: o vodka.exe ao lado do vodka-launcher.exe é o jogo.
+    let vodka: string[] = ['vodka-launcher.exe']
+    const v = montar('vodka', {
+      processosNaPasta: async (_p, comJogo) => (comJogo ? vodka : [])
+    })
+    expect((await v.jogador.jogar(projeto('vodka'))).noJogo).toBe(false)
+    vodka = ['vodka-launcher.exe', 'vodka.exe']
+    await esperar(() => v.sessoes.at(-1)?.noJogo === true)
 
     // O LarpCity roda o jogo direto: a sessão já é a partida.
     const l = montar('larpcity', {
-      jogoAberto: async () => {
-        throw new Error('não devia olhar')
+      processosNaPasta: async (_p, comJogo) => {
+        if (comJogo) throw new Error('não devia olhar')
+        return []
       }
     })
     expect((await l.jogador.jogar(projeto('larpcity'))).noJogo).toBeUndefined()

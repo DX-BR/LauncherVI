@@ -38,8 +38,6 @@ export interface OpcoesJogador {
   salvarOpcoes: (projetoId: string, op: OpcoesJogar) => Promise<void>
   /** `comJogo`: inclui o processo do jogo aberto de qualquer pasta. */
   processosNaPasta: (pasta: string, comJogo?: boolean) => Promise<string[]>
-  /** Se o processo do jogo está aberto (de qualquer pasta). */
-  jogoAberto: () => Promise<boolean>
   executar: Executor
   notificar: (sessao: SessaoJogo) => void
   // Pontos de troca para os testes.
@@ -181,7 +179,7 @@ export class Jogador {
       return falha
     }
     this.publicar(sessao)
-    if (!comando.codigoDoJogo) void this.vigiarJogo(sessao)
+    if (!comando.codigoDoJogo) void this.vigiarJogo(sessao, inst.pasta, comando.arquivo)
     void proc.fim
       .then(async (codigo) => {
         // Launcher do projeto (VODKA, Clancy, larp, Bandaid): fechá-lo não fecha o jogo. A
@@ -195,9 +193,12 @@ export class Jogador {
 
   /**
    * Enquanto a sessão de um launcher de projeto roda, olha se o jogo está aberto e avisa quando
-   * isso muda (é o que o contador usa para "jogando").
+   * isso muda (é o que o contador usa para "jogando"). O jogo é qualquer processo da instalação
+   * que não seja o próprio launcher (o núcleo, como vodka.exe ou bin\larp.exe, carrega o jogo
+   * dentro dele) ou o game_scarlett_master.exe de qualquer pasta.
    */
-  private async vigiarJogo(inicial: SessaoJogo): Promise<void> {
+  private async vigiarJogo(inicial: SessaoJogo, pasta: string, launcher: string): Promise<void> {
+    const nomeLauncher = basename(launcher).toLowerCase()
     const intervalo = this.op.intervaloJogoMs ?? INTERVALO_JOGO_MS
     const mesma = (): SessaoJogo | null => {
       const s = this.sessoes.get(inicial.projetoId)
@@ -206,7 +207,8 @@ export class Jogador {
     for (;;) {
       await new Promise((r) => setTimeout(r, intervalo))
       if (!mesma()) return
-      const aberto = await this.op.jogoAberto().catch(() => false)
+      const abertos = await this.op.processosNaPasta(pasta, true).catch(() => [])
+      const aberto = abertos.some((n) => n.toLowerCase() !== nomeLauncher)
       const atual = mesma()
       if (!atual) return
       if (atual.noJogo !== aberto) this.publicar({ ...atual, noJogo: aberto })

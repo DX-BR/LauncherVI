@@ -27,7 +27,7 @@ import { ArmazemEstado } from './instalacao/estado'
 import { MedidorCache } from './instalacao/cache'
 import { Instalador } from './instalacao/instalador'
 import { ehPasta } from './instalacao/pastas'
-import { criarExecutor, jogoAberto, processosNaPasta } from './instalacao/processos'
+import { criarExecutor, processosNaPasta } from './instalacao/processos'
 import { Jogador } from './jogo/jogador'
 import type { OpcoesJogar } from '@shared/jogo'
 import { validarPastaJogo } from './pastaJogo'
@@ -257,7 +257,6 @@ async function registerIpc(): Promise<void> {
     opcoesSalvas: (id) => prefs.opcoesJogo(id),
     salvarOpcoes: (id, op) => prefs.definirOpcoesJogo(id, op),
     processosNaPasta,
-    jogoAberto,
     executar: criarExecutor(join(pastaLocal(), 'logs')),
     notificar: (sessao) => {
       // A partida mexe no cache: a próxima medição não pode vir de antes dela.
