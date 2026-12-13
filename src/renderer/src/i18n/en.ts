@@ -308,7 +308,7 @@ export const en: Record<Chave, string> = {
   'config.fundoPadraoVoltar': 'Back to default',
   'config.fundoSalvo': 'Background changed.',
   'config.creditos':
-    'Photos: Unsplash (Zoshua Colah, Denys Kostyuchenko, Santiago Avila Caro, kilarov, Marcelo Cidrack, Andre Benz, Ryan Spencer).',
+    'Photos: Unsplash (Zoshua Colah, Denys Kostyuchenko, Santiago Avila Caro, kilarov, Marcelo Cidrack, Andre Benz, Ryan Spencer, Marcos Rivas).',
   'inicio.destaque': 'Featured',
   'inicio.todos': 'All projects',
   'inicio.instalados': '{n} installed',

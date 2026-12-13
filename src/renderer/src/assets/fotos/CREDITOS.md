@@ -16,5 +16,6 @@ Todas do [Unsplash](https://unsplash.com), sob a [Licença Unsplash](https://uns
 | `stivenlvdk.jpg`   | [Eternity Now à noite, Miami Beach](https://unsplash.com/photos/eALJJploqvk)          | [Andre Benz](https://unsplash.com/@trapnation)          |
 | `vodka-rdna.jpg`   | [The Carlyle com neon verde, Ocean Drive](https://unsplash.com/photos/NzE3aKgQYSY)    | [Zoshua Colah](https://unsplash.com/@zoshuacolah)       |
 | `larp-amd.jpg`     | [Tropics Hotel com neon, Miami Beach](https://unsplash.com/photos/Um9AkOiIDcU)        | [Ryan Spencer](https://unsplash.com/@zombience)         |
+| `whiskey.jpg`      | [Palmeiras no fim de tarde, Miami](https://unsplash.com/photos/VgpCd8iIN14)           | [Marcos Rivas](https://unsplash.com/@marcosrivas)       |
 
 Nenhuma imagem, logo ou fonte da Rockstar Games é usada.
