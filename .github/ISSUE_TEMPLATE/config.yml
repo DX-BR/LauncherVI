@@ -36,3 +36,6 @@ contact_links:
   - name: Problema no larp-amd
     url: https://github.com/iceboerg00/larp-amd/issues
     about: Problemas dentro do larp-amd vão para o repositório dele.
+  - name: Problema no Whiskey
+    url: https://github.com/nerofrizzy/Whiskey/issues
+    about: Problemas dentro do Whiskey vão para o repositório dele.

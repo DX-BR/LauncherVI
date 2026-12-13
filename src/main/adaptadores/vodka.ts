@@ -52,7 +52,7 @@ async function baixarRuntimes(
     })
     if (r.codigo !== 0) {
       ctx.avisar(
-        `O get-runtimes.ps1 falhou (saída ${r.codigo ?? 'tempo esgotado'}); o vodka-launcher oferece instalar os runtimes ao abrir. Log: ${r.log}`
+        `O get-runtimes.ps1 falhou (saída ${r.codigo ?? 'tempo esgotado'}); o launcher do projeto oferece instalar os runtimes ao abrir. Log: ${r.log}`
       )
     }
   } catch (e) {
@@ -75,6 +75,13 @@ export const pastaConfigVodka = (): string => pastaAppData('app.skuza.vodka')
 
 /** O vodka-launcher do vodka-rdna é o mesmo, mas com a pasta própria. */
 export const pastaConfigVodkaRdna = (): string => pastaAppData('app.vglalala.vodka-rdna')
+
+/**
+ * O Bourbon (whiskey-launcher.exe) usa o mesmo launcher-config.json do vodka-launcher, na pasta
+ * de configuração do app Tauri dele (identificador app.whiskey.launcher). Ele usa a pasta ao lado
+ * do exe quando já há um launcher-config.json ali (modo portátil), o que o LauncherVI não cria.
+ */
+export const pastaConfigWhiskey = (): string => pastaAppData('app.whiskey.launcher')
 
 interface ConfigVodka {
   paths?: { gameDir?: string; larpExe?: string; dataDir?: string; cacheDir?: string }
@@ -110,12 +117,13 @@ export function ajustarConfigVodka(
 async function configurarVodka(
   pastaConfig: string,
   pastaJogo: string | null,
-  pasta: string
+  pasta: string,
+  exe: string
 ): Promise<void> {
   const arquivo = join(pastaConfig, 'launcher-config.json')
   const cfg = lerConfigVodka(await lerTexto(arquivo))
   if (!cfg) return
-  const novo = ajustarConfigVodka(cfg, join(pasta, 'vodka.exe'), pastaJogo, (p) =>
+  const novo = ajustarConfigVodka(cfg, join(pasta, exe), pastaJogo, (p) =>
     existsSync(join(p, 'game_scarlett_master.exe'))
   )
   await writeFile(arquivo, `${JSON.stringify(novo, null, 2)}\n`)
@@ -144,6 +152,9 @@ interface OpcoesVodka {
   nome: string
   /** Prefixo dos logs dos scripts (ex.: "vodka"). */
   rotulo: string
+  /** Núcleo e launcher na raiz do pacote (padrão: vodka.exe e vodka-launcher.exe). */
+  exe?: string
+  launcherExe?: string
   /** Pasta do launcher-config.json, dos saves e do cache. */
   pastaConfig(): string
   /** Componentes do get-runtimes.ps1, a partir dos extras escolhidos. */
@@ -159,6 +170,8 @@ interface OpcoesVodka {
  * LARP_DATA_DIR e LARP_CACHE_DIR.
  */
 function criarVodka(o: OpcoesVodka): Adapter {
+  const exe = o.exe ?? 'vodka.exe'
+  const launcherExe = o.launcherExe ?? 'vodka-launcher.exe'
   const runtimes = (ctx: ContextoAdaptador, pasta: string): Promise<void> =>
     baixarRuntimes(ctx, pasta, o.componentes(ctx.componentes), o.rotulo)
   return {
@@ -166,7 +179,7 @@ function criarVodka(o: OpcoesVodka): Adapter {
     planejarAtualizacao: porCimaComCompleto(`pacote por cima, como o auto-update do ${o.nome}`),
     install: runtimes,
     update: (ctx, { pasta }) => runtimes(ctx, pasta),
-    configure: (ctx, pasta) => configurarVodka(o.pastaConfig(), ctx.pastaJogo, pasta),
+    configure: (ctx, pasta) => configurarVodka(o.pastaConfig(), ctx.pastaJogo, pasta, exe),
 
     // O vodka-launcher escolhe o console e ajusta o shader heap da NVIDIA ao jogar.
     consoles: ['series-s', 'series-x'],
@@ -177,16 +190,16 @@ function criarVodka(o: OpcoesVodka): Adapter {
       const env = { LARP_DATA_DIR: dados, LARP_CACHE_DIR: cache }
       if (op.modo === 'launcher')
         return {
-          arquivo: join(pasta, 'vodka-launcher.exe'),
+          arquivo: join(pasta, launcherExe),
           args: [],
           cwd: pasta,
           env,
-          descricao: 'vodka-launcher.exe',
+          descricao: launcherExe,
           codigoDoJogo: false
         }
       if (!op.pastaJogo) throw new Error('Escolha a pasta do jogo antes de usar o modo direto.')
       return {
-        arquivo: join(pasta, 'vodka.exe'),
+        arquivo: join(pasta, exe),
         args: [
           'run',
           join(op.pastaJogo, 'game_scarlett_master.exe'),
@@ -196,7 +209,7 @@ function criarVodka(o: OpcoesVodka): Adapter {
         ],
         cwd: pasta,
         env: { ...env, ...o.ambienteDireto?.(pasta) },
-        descricao: `vodka.exe run --console ${op.console}`,
+        descricao: `${exe} run --console ${op.console}`,
         codigoDoJogo: true
       }
     },
@@ -253,6 +266,22 @@ export const vodkaRdna: Adapter = criarVodka({
   pastaConfig: pastaConfigVodkaRdna,
   componentes: () => [...COMPONENTES_VODKA_RDNA],
   ambienteDireto: (pasta) => ({ LARP_FSR_PATH: join(pasta, 'fsr') })
+})
+
+/**
+ * Whiskey: fork do VODKA para NVIDIA RTX (ray tracing em hardware, 4K nativo), com o launcher
+ * Bourbon (whiskey-launcher.exe) e o núcleo whiskey.exe. Os shaders de substituição vêm no zip; o
+ * get-runtimes.ps1 é o do VODKA (mesmos componentes, mais o XeSS), então a escolha de extras na
+ * tela vale para ele também. O Bourbon se atualiza sozinho por cima (com assinatura); o LauncherVI
+ * só troca a instalação dele quando é ele quem atualiza.
+ */
+export const whiskey: Adapter = criarVodka({
+  nome: 'Whiskey',
+  rotulo: 'whiskey',
+  exe: 'whiskey.exe',
+  launcherExe: 'whiskey-launcher.exe',
+  pastaConfig: pastaConfigWhiskey,
+  componentes: (extras) => componentesVodka(extras)
 })
 
 const dentroDeAlguma = (arquivo: string, pastas: string[]): boolean =>

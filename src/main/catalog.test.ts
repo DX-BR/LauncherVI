@@ -49,6 +49,8 @@ const ASSETS_REAIS: Record<string, string[]> = {
     'StivenLarp-update-v1.6.zip'
   ],
   'vodka-rdna': ['vodka-rdna-win64.zip', 'SHA256SUMS.txt'],
+  // Coletados em 13/12/2026 (v0.1.0 e v0.1.1).
+  whiskey: ['whiskey-win64.zip', 'whiskey-source.zip', 'SHA256SUMS.txt'],
   // As releases antigas (larp-amd-fix-*) tinham outro formato (larp.exe e launch.ps1 soltos).
   'larp-amd': [
     'larp-amd-4.7.3.zip',
@@ -100,7 +102,8 @@ const ESPERADO: Record<string, Record<string, { completo: string[]; atualizacao?
   minixs: { padrao: { completo: ['MiniXS.exe'] } },
   stivenlvdk: { padrao: { completo: ['StivenLVDK-v3.7.zip', 'StivenLVDK-v2.0.zip'] } },
   'vodka-rdna': { padrao: { completo: ['vodka-rdna-win64.zip'] } },
-  'larp-amd': { padrao: { completo: ['larp-amd-4.7.3.zip', 'larp-amd-4.6.zip'] } }
+  'larp-amd': { padrao: { completo: ['larp-amd-4.7.3.zip', 'larp-amd-4.6.zip'] } },
+  whiskey: { padrao: { completo: ['whiskey-win64.zip'] } }
 }
 
 const casam = (regex: string, nomes: string[]): string[] =>
@@ -109,7 +112,7 @@ const casam = (regex: string, nomes: string[]): string[] =>
 describe('catálogo embutido', () => {
   const catalogo = carregarCatalogo()
 
-  it('é válido e tem os 11 projetos', () => {
+  it('é válido e tem os 12 projetos', () => {
     expect(catalogo.projetos.map((p) => p.id)).toEqual([
       'larpcity',
       'delusion',
@@ -121,11 +124,13 @@ describe('catálogo embutido', () => {
       'minixs',
       'stivenlvdk',
       'vodka-rdna',
-      'larp-amd'
+      'larp-amd',
+      'whiskey'
     ])
     expect(catalogo.projetos.filter((p) => p.experimental).map((p) => p.id)).toEqual([
       'larpcity-neo',
-      'vodka-rdna'
+      'vodka-rdna',
+      'whiskey'
     ])
   })
 

@@ -21,7 +21,8 @@ const TEMAS: Record<string, TemaProjeto> = {
   minixs: { de: '#8a5cff', para: '#1fd1a5', brilho: '#a98bff', lema: 'LOW VRAM · NVIDIA · AMD' },
   stivenlvdk: { de: '#ff2e93', para: '#1a0a14', brilho: '#ff8cc2', lema: 'VODKA + LARP · PT-BR' },
   'vodka-rdna': { de: '#ff3b3b', para: '#3157ff', brilho: '#ff6b6b', lema: 'VODKA · AMD RADEON' },
-  'larp-amd': { de: '#ed1c24', para: '#5a0d12', brilho: '#ff5a5f', lema: 'RADEON · RX 6000+' }
+  'larp-amd': { de: '#ed1c24', para: '#5a0d12', brilho: '#ff5a5f', lema: 'RADEON · RX 6000+' },
+  whiskey: { de: '#e0a040', para: '#3a1d0e', brilho: '#ffc46b', lema: 'RTX · RAY TRACING 4K' }
 }
 
 const RESERVA: Omit<TemaProjeto, 'lema'>[] = [

@@ -14,7 +14,8 @@ export const ADAPTADORES = [
   'minixs',
   'vodka-rdna',
   'larp-amd',
-  'stivenlvdk'
+  'stivenlvdk',
+  'whiskey'
 ] as const
 
 const fabricante = z.enum(FABRICANTES_GPU)

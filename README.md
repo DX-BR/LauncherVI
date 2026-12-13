@@ -6,7 +6,7 @@ Launcher para Windows que instala, atualiza e inicia os projetos baseados no `la
 
 > **In English:** LauncherVI is a Windows launcher that installs, updates and starts the community
 > projects built on `larp` (LarpCity, Delusion, DropItLikeItsHot, VODKA, Clancy, Bandaid, LarpCity Neo, MiniXS,
-> StivenLVDK, vodka-rdna and larp-amd).
+> StivenLVDK, vodka-rdna, larp-amd and Whiskey).
 > It downloads each project's public GitHub release, checks its SHA-256 and points it at the game folder you
 > already have. It does not ship any game files. Download the installer from
 > [Releases](https://github.com/DX-BR/LauncherVI/releases/latest); the app is available in Portuguese, English and Spanish.
@@ -78,6 +78,7 @@ para o repositório dele.
 | StivenLVDK       | [Stiven0101/StivenLVDK](https://github.com/Stiven0101/StivenLVDK)         | GPL-3.0          |
 | vodka-rdna       | [VGLALALA/vodka-rdna](https://github.com/VGLALALA/vodka-rdna)             | GPL-3.0          |
 | larp-amd         | [iceboerg00/larp-amd](https://github.com/iceboerg00/larp-amd)             | GPL-3.0-or-later |
+| Whiskey          | [nerofrizzy/Whiskey](https://github.com/nerofrizzy/Whiskey)               | GPL-3.0-or-later |
 
 Todos derivam do `larp`, a camada de compatibilidade Xbox Series → Windows D3D12. As fotos das capas têm
 os créditos em [`src/renderer/src/assets/fotos/CREDITOS.md`](src/renderer/src/assets/fotos/CREDITOS.md).
@@ -93,6 +94,7 @@ O LauncherVI também é GPL-3.0-or-later.
 | `%LOCALAPPDATA%\LauncherVI\dados\minixs\`      | Saves (`data\`), cache (`cache\`) e logs (`logs\`) do MiniXS, separados das pastas do MiniXS-Launcher e de outros forks.                                                     |
 | `%APPDATA%\app.skuza.vodka\`                   | Saves, cache e configuração do VODKA (do vodka-launcher, compartilhados com uma instalação dele fora do LauncherVI).                                                         |
 | `%APPDATA%\app.vglalala.vodka-rdna\`           | O mesmo para o vodka-rdna, que usa o vodka-launcher com uma pasta própria.                                                                                                   |
+| `%APPDATA%\app.whiskey.launcher\`              | O mesmo para o Whiskey, cujo launcher (Bourbon) segue o modelo do vodka-launcher.                                                                                            |
 | `%LOCALAPPDATA%\LauncherVI\backups\<projeto>\` | Backups dos saves (os 10 mais novos de cada projeto), feitos antes de atualizar, reparar, trocar de versão, apagar a versão anterior e desinstalar.                          |
 | `%LOCALAPPDATA%\LauncherVI\downloads\`         | Downloads em andamento (`.part`). O zip sai depois de instalado.                                                                                                             |
 | `%LOCALAPPDATA%\LauncherVI\cache\`             | Respostas da API do GitHub e do espelho, para abrir rápido e funcionar sem internet.                                                                                         |
@@ -103,8 +105,8 @@ O espaço de cada item aparece em **Configurações → Armazenamento**, que tam
 apaga a versão anterior guardada (com backup dos saves dela antes) e apaga downloads abandonados. A página de
 cada projeto tem a seção **Cache e espaço**, com cada pasta de cache. Limpar o cache apaga só o conteúdo
 (a pasta fica), nunca os saves, e é recusado com o jogo aberto; a próxima partida demora mais para abrir,
-porque os shaders são recompilados. Ao desinstalar, o cache fora da instalação (Bandaid, MiniXS, VODKA e vodka-rdna) sai junto se a
-caixa ficar marcada; o do VODKA e o do vodka-rdna ficam quando outra instalação do vodka-launcher ainda o usa.
+porque os shaders são recompilados. Ao desinstalar, o cache fora da instalação (Bandaid, MiniXS, VODKA, vodka-rdna e Whiskey) sai junto se a
+caixa ficar marcada; o do VODKA, o do vodka-rdna e o do Whiskey ficam quando outra instalação do launcher deles ainda o usa.
 
 ## Desenvolvimento
 

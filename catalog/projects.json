@@ -301,6 +301,27 @@
         "repo": "https://github.com/iceboerg00/larp-amd",
         "releases": "https://github.com/iceboerg00/larp-amd/releases"
       }
+    },
+    {
+      "id": "whiskey",
+      "nome": "Whiskey",
+      "descricao": "Fork do VODKA para NVIDIA RTX focado em 4K nativo com ray tracing em hardware, com o launcher Bourbon (ajustes gráficos, runtimes, preparo dos shaders e controles de teclado e mouse). Os shaders de substituição vêm no pacote; o LauncherVI baixa o Agility SDK do DirectX 12 e o SDL3.",
+      "repo": "nerofrizzy/Whiskey",
+      "licenca": "GPL-3.0-or-later",
+      "experimental": true,
+      "adaptador": "whiskey",
+      "requisitos": {
+        "gpu": ["nvidia"],
+        "gpuModelo": { "regex": "\\bRTX\\b", "descricao": "uma NVIDIA GeForce RTX" },
+        "avx2": true,
+        "observacao": "Só NVIDIA RTX, com ray tracing em hardware sempre ligado. Versão de prévia: o FPS pode cair em tiroteios. O launcher precisa do WebView2."
+      },
+      "variantes": [{ "id": "padrao", "nome": "Windows x64", "asset": "^whiskey-win64\\.zip$" }],
+      "checksum": { "arquivo": "^SHA256SUMS\\.txt$" },
+      "links": {
+        "repo": "https://github.com/nerofrizzy/Whiskey",
+        "releases": "https://github.com/nerofrizzy/Whiskey/releases"
+      }
     }
   ]
 }

@@ -69,6 +69,11 @@ describe('compatibilidade', () => {
       expect(avaliar(p.id, RTX_3060)).toMatchObject({ nivel: 'ok', motivos: [] })
   })
 
+  it('Whiskey: só NVIDIA RTX', () => {
+    expect(avaliar('whiskey', RTX_3060).nivel).toBe('ok')
+    expect(avaliar('whiskey', RX_7800).nivel).toBe('incompativel')
+  })
+
   it('vodka-rdna: só AMD', () => {
     expect(avaliar('vodka-rdna', RTX_3060).nivel).toBe('incompativel')
     expect(avaliar('vodka-rdna', RX_7800).nivel).toBe('ok')

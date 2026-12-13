@@ -262,7 +262,7 @@ export function SecaoVersoes({
             <LinhaAsset rotulo={t('versao.atualizacao')} asset={dadosVariante.assetAtualizacao} />
           )}
 
-          {!inst && p.adaptador === 'vodka' && (
+          {!inst && (p.adaptador === 'vodka' || p.adaptador === 'whiskey') && (
             <fieldset className="componentes">
               <legend>{t('versoes.runtimes')}</legend>
               {COMPONENTES_VODKA.map((c) => (
