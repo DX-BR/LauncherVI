@@ -64,9 +64,14 @@ describe('variante recomendada', () => {
 })
 
 describe('compatibilidade', () => {
-  it('RTX 3060 12 GB com 32 GB de RAM: tudo compatível', () => {
-    for (const p of projetos)
+  it('RTX 3060 12 GB com 32 GB de RAM: tudo o que roda em NVIDIA é compatível', () => {
+    for (const p of projetos.filter((p) => p.requisitos.gpu.includes('nvidia')))
       expect(avaliar(p.id, RTX_3060)).toMatchObject({ nivel: 'ok', motivos: [] })
+  })
+
+  it('vodka-rdna: só AMD', () => {
+    expect(avaliar('vodka-rdna', RTX_3060).nivel).toBe('incompativel')
+    expect(avaliar('vodka-rdna', RX_7800).nivel).toBe('ok')
   })
 
   it('VODKA em AMD: incompatível, sem bloquear a recomendação dos outros', () => {

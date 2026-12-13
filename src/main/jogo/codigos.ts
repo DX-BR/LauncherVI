@@ -35,7 +35,12 @@ export const CODIGOS = {
 } as const
 
 const usaOptionsIni = (a: Adaptador): boolean =>
-  a === 'larpcity' || a === 'delusion' || a === 'bandaid' || a === 'neo'
+  a === 'larpcity' ||
+  a === 'delusion' ||
+  a === 'bandaid' ||
+  a === 'neo' ||
+  a === 'larp-amd' ||
+  a === 'stivenlvdk'
 
 function corrigirGpuErrada(ctx: ContextoDiagnostico): string[] {
   const c = [

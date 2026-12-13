@@ -308,7 +308,7 @@ export const pt = {
   'config.fundoPadraoVoltar': 'Voltar ao padrão',
   'config.fundoSalvo': 'Fundo trocado.',
   'config.creditos':
-    'Fotos: Unsplash (Zoshua Colah, Denys Kostyuchenko, Santiago Avila Caro, kilarov).',
+    'Fotos: Unsplash (Zoshua Colah, Denys Kostyuchenko, Santiago Avila Caro, kilarov, Marcelo Cidrack, Andre Benz, Ryan Spencer).',
   'inicio.destaque': 'Em destaque',
   'inicio.todos': 'Todos os projetos',
   'inicio.instalados': '{n} instalado(s)',

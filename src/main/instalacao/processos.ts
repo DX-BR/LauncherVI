@@ -20,6 +20,21 @@ export interface ResultadoExecucao {
   final: string
 }
 
+/**
+ * Ambiente dos processos que o LauncherVI abre: o dele, sem o `PSModulePath`, mais `extra`. Aberto a
+ * partir do PowerShell 7, o LauncherVI herda o `PSModulePath` de lá, e o Windows PowerShell 5.1 (dos
+ * scripts dos projetos) carrega os módulos do 7 e perde cmdlets como o `Get-FileHash`. Sem a
+ * variável, cada PowerShell monta o caminho padrão dele.
+ */
+export function ambienteFilho(
+  extra: Record<string, string> = {},
+  base: NodeJS.ProcessEnv = process.env
+): NodeJS.ProcessEnv {
+  const env = { ...base }
+  for (const k of Object.keys(env)) if (k.toLowerCase() === 'psmodulepath') delete env[k]
+  return { ...env, ...extra }
+}
+
 /** Roda um programa ou script, sem janela, sem entrada, com a saída num log. */
 export type Executor = (
   arquivo: string,
@@ -73,7 +88,7 @@ export function criarExecutor(pastaLogs: string): Executor {
         cwd: op.cwd,
         windowsHide: true,
         stdio: ['ignore', 'pipe', 'pipe'],
-        env: { ...process.env, ...op.env }
+        env: ambienteFilho(op.env)
       })
       const tempo = setTimeout(() => {
         saida.write(
@@ -140,7 +155,7 @@ export async function processosNaPasta(pasta: string, comJogo = false): Promise<
       {
         windowsHide: true,
         stdio: ['ignore', 'pipe', 'ignore'],
-        env: { ...process.env, LVI_PASTA: pasta, LVI_JOGO: comJogo ? PROCESSO_JOGO : '' }
+        env: ambienteFilho({ LVI_PASTA: pasta, LVI_JOGO: comJogo ? PROCESSO_JOGO : '' })
       }
     )
     filho.stdout.on('data', (b: Buffer) => (texto += b.toString('utf8')))

@@ -10,7 +10,14 @@ import type { VersaoNova } from './tipos'
 import { lerChaveIni, mesclarOptionsIni } from './bandaid'
 import { lerGameDirClancy } from './clancy'
 import { definirGameExe, lerGameExe } from './dilih'
-import { ajustarConfigVodka, componentesVodka, pastaConfigVodka, pathComUmCurl } from './vodka'
+import { lerTagBuild } from './larpAmd'
+import {
+  ajustarConfigVodka,
+  componentesVodka,
+  pastaConfigVodka,
+  pastaConfigVodkaRdna,
+  pathComUmCurl
+} from './vodka'
 
 const asset = (nome: string): InfoAsset => ({
   nome,
@@ -64,6 +71,9 @@ describe('outros adaptadores', () => {
     expect(modo('dilih')).toBe('pasta-nova')
     expect(modo('neo')).toBe('pasta-nova')
     expect(modo('minixs')).toBe('por-cima')
+    expect(modo('vodka-rdna')).toBe('por-cima')
+    expect(modo('larp-amd')).toBe('por-cima')
+    expect(modo('stivenlvdk')).toBe('por-cima')
   })
   it('VODKA usa as pastas de saves do vodka-launcher (%APPDATA%\\app.skuza.vodka)', () => {
     const c = adaptadorDe('vodka').launch(join('apps', 'vodka'), {
@@ -519,4 +529,174 @@ describe('MiniXS', () => {
       ])
       expect(ad.pastasLogs(pasta)).toEqual([join(pasta, 'logs')])
     }))
+})
+
+describe('vodka-rdna', () => {
+  const ad = adaptadorDe('vodka-rdna')
+  const pasta = join('apps', 'vodka-rdna')
+
+  it('usa a pasta própria do vodka-launcher (%APPDATA%\\app.vglalala.vodka-rdna)', async () => {
+    const c = ad.launch(pasta, { console: 'series-s', modo: 'launcher', pastaJogo: null })
+    expect(c.arquivo).toBe(join(pasta, 'vodka-launcher.exe'))
+    expect(c.env).toEqual({
+      LARP_DATA_DIR: join(pastaConfigVodkaRdna(), 'data'),
+      LARP_CACHE_DIR: join(pastaConfigVodkaRdna(), 'cache')
+    })
+    expect(pastaConfigVodkaRdna()).not.toBe(pastaConfigVodka())
+    const [cache] = await ad.pastasCache(pasta)
+    expect(cache).toMatchObject({
+      rotulo: 'Cache do vodka-rdna',
+      externa: true,
+      compartilhada: true
+    })
+    expect(ad.pastasLogs(pasta)[0]).toBe(join(pastaConfigVodkaRdna(), 'logs'))
+  })
+
+  it('modo direto aponta o FSR para fsr\\, como o play.ps1', () => {
+    const c = ad.launch(pasta, { console: 'series-x', modo: 'direto', pastaJogo: 'D:\\Jogo' })
+    expect(c.arquivo).toBe(join(pasta, 'vodka.exe'))
+    expect(c.args).toEqual([
+      'run',
+      join('D:\\Jogo', 'game_scarlett_master.exe'),
+      '--execute',
+      '--console',
+      'series-x'
+    ])
+    expect(c.env?.['LARP_FSR_PATH']).toBe(join(pasta, 'fsr'))
+    expect(c.codigoDoJogo).toBe(true)
+    // O VODKA não ganha a variável.
+    const v = adaptadorDe('vodka').launch(pasta, {
+      console: 'series-x',
+      modo: 'direto',
+      pastaJogo: 'D:\\J'
+    })
+    expect(v.env?.['LARP_FSR_PATH']).toBeUndefined()
+  })
+
+  it('baixa os shaders, o D3D12, o FSR e o SDL3 (nada da NVIDIA, mesmo escolhido)', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'lvi-rdna-'))
+    try {
+      await mkdir(join(dir, 'scripts'))
+      await writeFile(join(dir, 'scripts', 'get-runtimes.ps1'), '#')
+      const executar = vi.fn(async () => ({ codigo: 0, log: 'log', final: '' }))
+      await ad.install(
+        {
+          projeto: {} as never,
+          pastaJogo: null,
+          executar,
+          etapa: () => undefined,
+          avisar: () => undefined,
+          componentes: ['DLSS']
+        },
+        dir
+      )
+      expect(executar).toHaveBeenCalledWith(
+        join(dir, 'scripts', 'get-runtimes.ps1'),
+        ['-Destination', dir, '-Components', 'Shaders,D3D12,FSR,SDL3'],
+        expect.objectContaining({ rotulo: 'vodka-rdna-get-runtimes' })
+      )
+    } finally {
+      await rm(dir, { recursive: true, force: true })
+    }
+  })
+})
+
+describe('larp-amd', () => {
+  const ad = adaptadorDe('larp-amd')
+  const pasta = join('apps', 'larp-amd')
+
+  it('lê a tag do BUILD.txt', () => {
+    expect(
+      lerTagBuild(
+        'larp.exe built from github.com/iceboerg00/larp-amd, tag amd-4.7.3, commit 3b762b7 (Windows x64).'
+      )
+    ).toBe('amd-4.7.3')
+    expect(lerTagBuild('tag amd-4.7')).toBe('amd-4.7')
+    expect(lerTagBuild('sem versão')).toBeNull()
+  })
+
+  it('lerVersao pelo BUILD.txt da instalação (o launcher dele se atualiza sozinho)', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'lvi-larpamd-'))
+    try {
+      expect(await ad.lerVersao?.(dir)).toBeNull()
+      await writeFile(join(dir, 'BUILD.txt'), 'larp.exe built from x, tag amd-4.7.2, commit 1\r\n')
+      expect(await ad.lerVersao?.(dir)).toBe('amd-4.7.2')
+    } finally {
+      await rm(dir, { recursive: true, force: true })
+    }
+  })
+
+  it('direto pelo launch2.ps1; launcher pelo launcher.cmd', () => {
+    const s = ad.launch(pasta, { console: 'series-s', modo: 'direto', pastaJogo: 'D:\\J' })
+    expect(s).toEqual({
+      arquivo: join(pasta, 'bin', 'launch2.ps1'),
+      args: ['-SeriesS'],
+      cwd: pasta,
+      descricao: 'series-s.cmd',
+      codigoDoJogo: true
+    })
+    expect(ad.launch(pasta, { console: 'series-x', modo: 'direto', pastaJogo: null }).args).toEqual(
+      []
+    )
+    const l = ad.launch(pasta, { console: 'series-x', modo: 'launcher', pastaJogo: null })
+    expect(l.arquivo).toBe(join(pasta, 'bin', 'launcher2.ps1'))
+    expect(l.args).toEqual([])
+    expect(l.codigoDoJogo).toBe(false)
+    expect(ad.precisaPastaJogo('direto')).toBe(true)
+    expect(ad.precisaPastaJogo('launcher')).toBe(false)
+  })
+
+  it('preserva o mesmo que o update.ps1 dele', () => {
+    expect(ad.preservar).toEqual([
+      'options.ini',
+      'launcher.ini',
+      'game-dir.txt',
+      'controls.ini',
+      'bindings.ini'
+    ])
+    expect(ad.subpastaZip).toBeUndefined()
+    expect(ad.ferramenta).toEqual({ exe: join('bin', 'larp.exe'), nvProfile: true, zipLogs: true })
+  })
+})
+
+describe('StivenLVDK', () => {
+  const ad = adaptadorDe('stivenlvdk')
+  const pasta = join('apps', 'stivenlvdk')
+
+  it('launcher próprio ou launch.ps1 com o MFG Super Motion, como os .cmd', () => {
+    const l = ad.launch(pasta, { console: 'series-x', modo: 'launcher', pastaJogo: null })
+    expect(l).toMatchObject({
+      arquivo: join(pasta, 'StivenLVDK Launcher.exe'),
+      args: [],
+      codigoDoJogo: false
+    })
+    const s = ad.launch(pasta, { console: 'series-s', modo: 'direto', pastaJogo: 'D:\\J' })
+    expect(s).toMatchObject({
+      arquivo: join(pasta, 'bin', 'launch.ps1'),
+      args: ['-SeriesS', '-Sm86'],
+      codigoDoJogo: true
+    })
+    expect(
+      ad.launch(pasta, { console: 'series-x', modo: 'direto', pastaJogo: 'D:\\J' }).args
+    ).toEqual(['-Sm86'])
+  })
+
+  it('não troca as configurações do usuário pelas padrão do pacote', () => {
+    expect(ad.preservar).toEqual(
+      expect.arrayContaining([
+        'options.ini',
+        'game-dir.txt',
+        'data/7952987A/settings.ini',
+        'data/7952987A/menu_style.ini'
+      ])
+    )
+  })
+
+  it('dois caches na instalação (VODKA e larp)', async () => {
+    expect((await ad.pastasCache(pasta)).map((c) => c.caminho)).toEqual([
+      join(pasta, 'cache'),
+      join(pasta, 'cache-amd')
+    ])
+    expect(ad.dataPaths(pasta)).toContain('data')
+  })
 })

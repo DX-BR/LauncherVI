@@ -2,6 +2,7 @@ import { spawn } from 'node:child_process'
 import { closeSync, openSync } from 'node:fs'
 import { mkdir, open, writeFile } from 'node:fs/promises'
 import { extname, join } from 'node:path'
+import { ambienteFilho } from '../instalacao/processos'
 
 export interface ComandoProcesso {
   arquivo: string
@@ -55,7 +56,7 @@ export async function iniciarSolto(c: ComandoProcesso, log: string): Promise<Pro
       windowsHide: !solto,
       stdio: ['ignore', fd, fd],
       // Sem cores na saída (vai para um arquivo, não para um terminal).
-      env: { ...process.env, NO_COLOR: '1', ...c.env }
+      env: ambienteFilho({ NO_COLOR: '1', ...c.env })
     })
     filho.once('error', (e) => {
       fechar()
@@ -186,7 +187,7 @@ export function executarElevado(
       {
         windowsHide: true,
         stdio: ['ignore', 'pipe', 'pipe'],
-        env: { ...process.env, LVI_EXE: exe, LVI_ARGS: args.join('\n'), LVI_CWD: cwd }
+        env: ambienteFilho({ LVI_EXE: exe, LVI_ARGS: args.join('\n'), LVI_CWD: cwd })
       }
     )
     filho.stdout.on('data', (b: Buffer) => (texto += b.toString('utf8')))

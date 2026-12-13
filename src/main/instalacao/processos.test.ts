@@ -2,7 +2,7 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { criarExecutor } from './processos'
+import { ambienteFilho, criarExecutor } from './processos'
 
 describe.runIf(process.platform === 'win32')('executor de .ps1', () => {
   let pasta: string
@@ -35,4 +35,12 @@ describe.runIf(process.platform === 'win32')('executor de .ps1', () => {
     expect((await rodar("$ErrorActionPreference = 'Stop'\nthrow 'falhou'", [])).codigo).toBe(1)
     expect((await rodar('exit 7', [])).codigo).toBe(7)
   }, 60_000)
+})
+
+describe('ambiente dos processos filhos', () => {
+  it('tira o PSModulePath herdado (do PowerShell 7), em qualquer caixa, e junta o extra', () => {
+    const base = { Path: 'C:\\Windows', PSModulePath: 'C:\\pwsh7', psmodulepath: 'x', A: '1' }
+    expect(ambienteFilho({ B: '2' }, base)).toEqual({ Path: 'C:\\Windows', A: '1', B: '2' })
+    expect(base.PSModulePath).toBe('C:\\pwsh7')
+  })
 })

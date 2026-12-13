@@ -38,7 +38,27 @@ const ASSETS_REAIS: Record<string, string[]> = {
     'sha256.txt'
   ],
   // Coletados em 10/12/2026: todas as releases (estáveis, rc e test) trazem só estes dois.
-  minixs: ['MiniXS.exe', 'MiniXS.exe.sha256']
+  minixs: ['MiniXS.exe', 'MiniXS.exe.sha256'],
+  // Coletados em 13/12/2026 (a StivenLarp v1.x é a versão antiga, com outro núcleo).
+  stivenlvdk: [
+    'StivenLVDK-v3.7.zip',
+    'StivenLVDK-update-v3.7.zip',
+    'StivenLVDK-v2.0.zip',
+    'StivenLVDK-update-v2.0.zip',
+    'StivenLarp-v1.6.zip',
+    'StivenLarp-update-v1.6.zip'
+  ],
+  'vodka-rdna': ['vodka-rdna-win64.zip', 'SHA256SUMS.txt'],
+  // As releases antigas (larp-amd-fix-*) tinham outro formato (larp.exe e launch.ps1 soltos).
+  'larp-amd': [
+    'larp-amd-4.7.3.zip',
+    'larp-amd-4.6.zip',
+    'larp-amd-fix-4.5.1.zip',
+    'larp-amd-fix-4.3-test1.zip',
+    'larp.exe',
+    'launch.ps1',
+    'options.ini'
+  ]
 }
 
 // Qual asset cada variante deve escolher (pacote completo e, se houver, atualização).
@@ -77,7 +97,10 @@ const ESPERADO: Record<string, Record<string, { completo: string[]; atualizacao?
     },
     amd: { completo: ['larpcity-neo-t5-windows-amd-FULL.zip'] }
   },
-  minixs: { padrao: { completo: ['MiniXS.exe'] } }
+  minixs: { padrao: { completo: ['MiniXS.exe'] } },
+  stivenlvdk: { padrao: { completo: ['StivenLVDK-v3.7.zip', 'StivenLVDK-v2.0.zip'] } },
+  'vodka-rdna': { padrao: { completo: ['vodka-rdna-win64.zip'] } },
+  'larp-amd': { padrao: { completo: ['larp-amd-4.7.3.zip', 'larp-amd-4.6.zip'] } }
 }
 
 const casam = (regex: string, nomes: string[]): string[] =>
@@ -86,7 +109,7 @@ const casam = (regex: string, nomes: string[]): string[] =>
 describe('catálogo embutido', () => {
   const catalogo = carregarCatalogo()
 
-  it('é válido e tem os 8 projetos', () => {
+  it('é válido e tem os 11 projetos', () => {
     expect(catalogo.projetos.map((p) => p.id)).toEqual([
       'larpcity',
       'delusion',
@@ -95,10 +118,14 @@ describe('catálogo embutido', () => {
       'clancy',
       'bandaid',
       'larpcity-neo',
-      'minixs'
+      'minixs',
+      'stivenlvdk',
+      'vodka-rdna',
+      'larp-amd'
     ])
     expect(catalogo.projetos.filter((p) => p.experimental).map((p) => p.id)).toEqual([
-      'larpcity-neo'
+      'larpcity-neo',
+      'vodka-rdna'
     ])
   })
 

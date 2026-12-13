@@ -31,18 +31,22 @@ export function pathComUmCurl(
 }
 
 /** Roda `scripts\get-runtimes.ps1` (baixa e confere os runtimes; o que já está certo é pulado). */
-async function baixarRuntimes(ctx: ContextoAdaptador, pasta: string): Promise<void> {
+async function baixarRuntimes(
+  ctx: ContextoAdaptador,
+  pasta: string,
+  lista: string[],
+  rotulo: string
+): Promise<void> {
   const script = join(pasta, 'scripts', 'get-runtimes.ps1')
   if (!(await existe(script))) {
     ctx.avisar('Este pacote não traz scripts\\get-runtimes.ps1; os runtimes não foram baixados.')
     return
   }
-  const lista = componentesVodka(ctx.componentes)
   ctx.etapa(`Baixando os runtimes (${lista.join(', ')})`)
   try {
     const r = await ctx.executar(script, ['-Destination', pasta, '-Components', lista.join(',')], {
       cwd: pasta,
-      rotulo: 'vodka-get-runtimes',
+      rotulo: `${rotulo}-get-runtimes`,
       timeoutMs: 20 * 60_000,
       env: { PATH: pathComUmCurl(process.env['PATH'] ?? '') }
     })
@@ -58,13 +62,19 @@ async function baixarRuntimes(ctx: ContextoAdaptador, pasta: string): Promise<vo
   }
 }
 
+/** Pasta de configuração do vodka-launcher de um fork (em %APPDATA%). */
+const pastaAppData = (nome: string): string =>
+  join(process.env['APPDATA'] ?? join(homedir(), 'AppData', 'Roaming'), nome)
+
 /**
  * O vodka-launcher guarda tudo num arquivo global, %APPDATA%\app.skuza.vodka\launcher-config.json:
  * o vodka.exe que ele roda (`paths.larpExe`), a pasta do jogo e as pastas de saves e cache (que
  * ficam em %APPDATA%\app.skuza.vodka, separadas dos outros forks). Ele ignora o LARP_DATA_DIR.
  */
-export const pastaConfigVodka = (): string =>
-  join(process.env['APPDATA'] ?? join(homedir(), 'AppData', 'Roaming'), 'app.skuza.vodka')
+export const pastaConfigVodka = (): string => pastaAppData('app.skuza.vodka')
+
+/** O vodka-launcher do vodka-rdna é o mesmo, mas com a pasta própria. */
+export const pastaConfigVodkaRdna = (): string => pastaAppData('app.vglalala.vodka-rdna')
 
 interface ConfigVodka {
   paths?: { gameDir?: string; larpExe?: string; dataDir?: string; cacheDir?: string }
@@ -97,8 +107,12 @@ export function ajustarConfigVodka(
   return { ...cfg, paths }
 }
 
-async function configurarVodka(pastaJogo: string | null, pasta: string): Promise<void> {
-  const arquivo = join(pastaConfigVodka(), 'launcher-config.json')
+async function configurarVodka(
+  pastaConfig: string,
+  pastaJogo: string | null,
+  pasta: string
+): Promise<void> {
+  const arquivo = join(pastaConfig, 'launcher-config.json')
   const cfg = lerConfigVodka(await lerTexto(arquivo))
   if (!cfg) return
   const novo = ajustarConfigVodka(cfg, join(pasta, 'vodka.exe'), pastaJogo, (p) =>
@@ -108,89 +122,138 @@ async function configurarVodka(pastaJogo: string | null, pasta: string): Promise
 }
 
 /** Saves e cache que o vodka-launcher usa; o modo direto usa os mesmos. */
-export function pastasDadosVodka(): { dados: string; cache: string } {
+export function pastasDadosVodka(pastaConfig: string = pastaConfigVodka()): {
+  dados: string
+  cache: string
+} {
   let cfg: ConfigVodka | null = null
   try {
-    cfg = lerConfigVodka(readFileSync(join(pastaConfigVodka(), 'launcher-config.json'), 'utf8'))
+    cfg = lerConfigVodka(readFileSync(join(pastaConfig, 'launcher-config.json'), 'utf8'))
   } catch {
     // sem o arquivo: os padrões do launcher
   }
   return {
-    dados: cfg?.paths?.dataDir || join(pastaConfigVodka(), 'data'),
-    cache: cfg?.paths?.cacheDir || join(pastaConfigVodka(), 'cache')
+    dados: cfg?.paths?.dataDir || join(pastaConfig, 'data'),
+    cache: cfg?.paths?.cacheDir || join(pastaConfig, 'cache')
   }
 }
 
-/**
- * VODKA: extrai e baixa os runtimes. Atualiza por cima, como o auto-update dele (mantém
- * settings.ini e runtimes). Saves e cache ficam fora da instalação, em %APPDATA%\app.skuza.vodka
- * (ver acima); o modo direto usa as mesmas pastas, por LARP_DATA_DIR e LARP_CACHE_DIR.
- */
-export const vodka: Adapter = {
-  preservar: ['settings.ini', 'launcher-config.json', 'bindings.ini'],
-  planejarAtualizacao: porCimaComCompleto('pacote por cima, como o auto-update do VODKA'),
-  install: baixarRuntimes,
-  update: (ctx, { pasta }) => baixarRuntimes(ctx, pasta),
-  configure: (ctx, pasta) => configurarVodka(ctx.pastaJogo, pasta),
-
-  // O vodka-launcher escolhe o console e ajusta o shader heap da NVIDIA ao jogar.
-  consoles: ['series-s', 'series-x'],
-  modos: ['launcher', 'direto'],
-  precisaPastaJogo: (modo) => modo === 'direto',
-  launch(pasta, op) {
-    const { dados, cache } = pastasDadosVodka()
-    const env = { LARP_DATA_DIR: dados, LARP_CACHE_DIR: cache }
-    if (op.modo === 'launcher')
-      return {
-        arquivo: join(pasta, 'vodka-launcher.exe'),
-        args: [],
-        cwd: pasta,
-        env,
-        descricao: 'vodka-launcher.exe',
-        codigoDoJogo: false
-      }
-    if (!op.pastaJogo) throw new Error('Escolha a pasta do jogo antes de usar o modo direto.')
-    return {
-      arquivo: join(pasta, 'vodka.exe'),
-      args: [
-        'run',
-        join(op.pastaJogo, 'game_scarlett_master.exe'),
-        '--execute',
-        '--console',
-        op.console
-      ],
-      cwd: pasta,
-      env,
-      descricao: `vodka.exe run --console ${op.console}`,
-      codigoDoJogo: true
-    }
-  },
-  pastasLogs: (pasta) => [join(pastaConfigVodka(), 'logs'), join(pasta, 'logs')],
-
-  /** Se o vodka-launcher apontava para uma pasta removida, limpa o caminho (ele pergunta de novo). */
-  async uninstall(_ctx, pastas) {
-    const arquivo = join(pastaConfigVodka(), 'launcher-config.json')
-    const cfg = lerConfigVodka(await lerTexto(arquivo))
-    const exe = cfg?.paths?.larpExe
-    if (!cfg || !exe) return
-    if (!dentroDeAlguma(exe, pastas)) return
-    await writeFile(
-      arquivo,
-      `${JSON.stringify({ ...cfg, paths: { ...cfg.paths, larpExe: '' } }, null, 2)}\n`
-    )
-  },
-  dataPaths: () => ['data', 'settings.ini', 'launcher-config.json', 'bindings.ini'],
-  // Fora da instalação e usado tanto pelo vodka-launcher quanto pelo modo direto.
-  pastasCache: async () => [
-    {
-      caminho: resolve(pastasDadosVodka().cache),
-      rotulo: 'Cache do VODKA',
-      externa: true,
-      compartilhada: true
-    }
-  ],
-  cacheFicaAoDesinstalar: (cache, pastas) => cacheVodkaFica(cache, pastas)
+/** O que muda entre o VODKA e os forks dele que usam o mesmo vodka-launcher. */
+interface OpcoesVodka {
+  /** Nome que aparece nas mensagens e no rótulo do cache (ex.: "VODKA"). */
+  nome: string
+  /** Prefixo dos logs dos scripts (ex.: "vodka"). */
+  rotulo: string
+  /** Pasta do launcher-config.json, dos saves e do cache. */
+  pastaConfig(): string
+  /** Componentes do get-runtimes.ps1, a partir dos extras escolhidos. */
+  componentes(extras: readonly string[] | undefined): string[]
+  /** Variáveis a mais do modo direto (ex.: LARP_FSR_PATH). */
+  ambienteDireto?(pasta: string): Record<string, string>
 }
+
+/**
+ * Adaptador de um projeto com o layout do VODKA: extrai e baixa os runtimes. Atualiza por cima,
+ * como o auto-update dele (mantém settings.ini e runtimes). Saves e cache ficam fora da
+ * instalação, na pasta do vodka-launcher (ver acima); o modo direto usa as mesmas pastas, por
+ * LARP_DATA_DIR e LARP_CACHE_DIR.
+ */
+function criarVodka(o: OpcoesVodka): Adapter {
+  const runtimes = (ctx: ContextoAdaptador, pasta: string): Promise<void> =>
+    baixarRuntimes(ctx, pasta, o.componentes(ctx.componentes), o.rotulo)
+  return {
+    preservar: ['settings.ini', 'launcher-config.json', 'bindings.ini'],
+    planejarAtualizacao: porCimaComCompleto(`pacote por cima, como o auto-update do ${o.nome}`),
+    install: runtimes,
+    update: (ctx, { pasta }) => runtimes(ctx, pasta),
+    configure: (ctx, pasta) => configurarVodka(o.pastaConfig(), ctx.pastaJogo, pasta),
+
+    // O vodka-launcher escolhe o console e ajusta o shader heap da NVIDIA ao jogar.
+    consoles: ['series-s', 'series-x'],
+    modos: ['launcher', 'direto'],
+    precisaPastaJogo: (modo) => modo === 'direto',
+    launch(pasta, op) {
+      const { dados, cache } = pastasDadosVodka(o.pastaConfig())
+      const env = { LARP_DATA_DIR: dados, LARP_CACHE_DIR: cache }
+      if (op.modo === 'launcher')
+        return {
+          arquivo: join(pasta, 'vodka-launcher.exe'),
+          args: [],
+          cwd: pasta,
+          env,
+          descricao: 'vodka-launcher.exe',
+          codigoDoJogo: false
+        }
+      if (!op.pastaJogo) throw new Error('Escolha a pasta do jogo antes de usar o modo direto.')
+      return {
+        arquivo: join(pasta, 'vodka.exe'),
+        args: [
+          'run',
+          join(op.pastaJogo, 'game_scarlett_master.exe'),
+          '--execute',
+          '--console',
+          op.console
+        ],
+        cwd: pasta,
+        env: { ...env, ...o.ambienteDireto?.(pasta) },
+        descricao: `vodka.exe run --console ${op.console}`,
+        codigoDoJogo: true
+      }
+    },
+    pastasLogs: (pasta) => [join(o.pastaConfig(), 'logs'), join(pasta, 'logs')],
+
+    /** Se o vodka-launcher apontava para uma pasta removida, limpa o caminho (ele pergunta de novo). */
+    async uninstall(_ctx, pastas) {
+      const arquivo = join(o.pastaConfig(), 'launcher-config.json')
+      const cfg = lerConfigVodka(await lerTexto(arquivo))
+      const exe = cfg?.paths?.larpExe
+      if (!cfg || !exe) return
+      if (!dentroDeAlguma(exe, pastas)) return
+      await writeFile(
+        arquivo,
+        `${JSON.stringify({ ...cfg, paths: { ...cfg.paths, larpExe: '' } }, null, 2)}\n`
+      )
+    },
+    dataPaths: () => ['data', 'settings.ini', 'launcher-config.json', 'bindings.ini'],
+    // Fora da instalação e usado tanto pelo vodka-launcher quanto pelo modo direto.
+    pastasCache: async () => [
+      {
+        caminho: resolve(pastasDadosVodka(o.pastaConfig()).cache),
+        rotulo: `Cache do ${o.nome}`,
+        externa: true,
+        compartilhada: true
+      }
+    ],
+    cacheFicaAoDesinstalar: (cache, pastas) => cacheVodkaFica(cache, pastas, o.pastaConfig())
+  }
+}
+
+/** VODKA: só NVIDIA RTX; os componentes extras (DLSS, Streamline, MFG...) são escolhidos na tela. */
+export const vodka: Adapter = criarVodka({
+  nome: 'VODKA',
+  rotulo: 'vodka',
+  pastaConfig: pastaConfigVodka,
+  componentes: (extras) => componentesVodka(extras)
+})
+
+/**
+ * Componentes do vodka-rdna: os shaders de substituição (do release v0.6.1 do VODKA, conferidos
+ * pelo scripts\shader-pack.sha256), o Agility SDK, o FSR e o SDL3. O que é da NVIDIA não serve na AMD.
+ */
+export const COMPONENTES_VODKA_RDNA = ['Shaders', 'D3D12', 'FSR', 'SDL3'] as const
+
+/**
+ * vodka-rdna: o VODKA ajustado para placas AMD Radeon, com o vodka-launcher apontado para a pasta
+ * própria (%APPDATA%\app.vglalala.vodka-rdna). O modo direto aponta o FSR para `fsr\`, como o
+ * play.ps1 dele.
+ */
+export const vodkaRdna: Adapter = criarVodka({
+  nome: 'vodka-rdna',
+  rotulo: 'vodka-rdna',
+  pastaConfig: pastaConfigVodkaRdna,
+  componentes: () => [...COMPONENTES_VODKA_RDNA],
+  ambienteDireto: (pasta) => ({ LARP_FSR_PATH: join(pasta, 'fsr') })
+})
 
 const dentroDeAlguma = (arquivo: string, pastas: string[]): boolean =>
   pastas.some((p) => {
@@ -199,12 +262,16 @@ const dentroDeAlguma = (arquivo: string, pastas: string[]): boolean =>
   })
 
 /**
- * O cache do VODKA (global, em %APPDATA%\app.skuza.vodka) fica se o vodka-launcher estiver
- * apontando para um vodka.exe de outra instalação, fora das pastas que vão sair. Na dúvida
- * (launcher-config.json ilegível), fica também.
+ * O cache do VODKA (global, em %APPDATA%\app.skuza.vodka, ou na pasta do fork) fica se o
+ * vodka-launcher estiver apontando para um vodka.exe de outra instalação, fora das pastas que vão
+ * sair. Na dúvida (launcher-config.json ilegível), fica também.
  */
-export async function cacheVodkaFica(cache: PastaCache, pastas: string[]): Promise<string | null> {
-  const texto = await lerTexto(join(pastaConfigVodka(), 'launcher-config.json'))
+export async function cacheVodkaFica(
+  cache: PastaCache,
+  pastas: string[],
+  pastaConfig: string = pastaConfigVodka()
+): Promise<string | null> {
+  const texto = await lerTexto(join(pastaConfig, 'launcher-config.json'))
   if (texto === null) return null
   const cfg = lerConfigVodka(texto)
   if (!cfg)
