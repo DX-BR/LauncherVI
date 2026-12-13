@@ -273,8 +273,7 @@ async function registerIpc(): Promise<void> {
           .then(() => medidorCache.invalidar(sessao.projetoId))
       // Só o launcher do projeto aberto, sem o jogo, não conta como jogando.
       contador?.definirJogo(
-        jogador.listar().find((s) => s.fase === 'rodando' && s.noJogo !== false)?.projetoId ??
-          null
+        jogador.listar().find((s) => s.fase === 'rodando' && s.noJogo !== false)?.projetoId ?? null
       )
       for (const w of BrowserWindow.getAllWindows()) {
         w.webContents.send(IpcChannels.playUpdate, sessao)
