@@ -51,6 +51,22 @@ const ASSETS_REAIS: Record<string, string[]> = {
   'vodka-rdna': ['vodka-rdna-win64.zip', 'SHA256SUMS.txt'],
   // Coletados em 13/12/2026 (v0.1.0 e v0.1.1).
   whiskey: ['whiskey-win64.zip', 'whiskey-source.zip', 'SHA256SUMS.txt'],
+  // Coletados em 13/12/2026: cada placa sai numa release própria (v1.1.0, v1.1.0-amd, v1.1.0-rx580).
+  aura: [
+    'AURA-v1.1.0-NVIDIA-windows.zip',
+    'AURA-v1.1.0-AMD-windows.zip',
+    'AURA-RX580-v1.1.0-windows.zip',
+    'AURA-v1.0.3-windows-FULL.zip',
+    'AURA-v1.0.3-windows-UPDATE.zip',
+    'AURA-v1.0.3-amd-EXPERIMENTAL-windows.zip',
+    'AURA-v1.0.3-amd-EXPERIMENTAL-UPDATE.zip',
+    'AURA-RX580-v1.0.2-EXPERIMENTAL-windows.zip',
+    'AURA-my-setup-windows.zip',
+    'SHA256SUMS.txt',
+    'amd-SHA256SUMS.txt',
+    'rx580-SHA256SUMS.txt',
+    'my-setup-SHA256SUMS.txt'
+  ],
   // As releases antigas (larp-amd-fix-*) tinham outro formato (larp.exe e launch.ps1 soltos).
   'larp-amd': [
     'larp-amd-4.7.3.zip',
@@ -103,7 +119,14 @@ const ESPERADO: Record<string, Record<string, { completo: string[]; atualizacao?
   stivenlvdk: { padrao: { completo: ['StivenLVDK-v3.7.zip', 'StivenLVDK-v2.0.zip'] } },
   'vodka-rdna': { padrao: { completo: ['vodka-rdna-win64.zip'] } },
   'larp-amd': { padrao: { completo: ['larp-amd-4.7.3.zip', 'larp-amd-4.6.zip'] } },
-  whiskey: { padrao: { completo: ['whiskey-win64.zip'] } }
+  whiskey: { padrao: { completo: ['whiskey-win64.zip'] } },
+  aura: {
+    nvidia: { completo: ['AURA-v1.1.0-NVIDIA-windows.zip', 'AURA-v1.0.3-windows-FULL.zip'] },
+    amd: { completo: ['AURA-v1.1.0-AMD-windows.zip', 'AURA-v1.0.3-amd-EXPERIMENTAL-windows.zip'] },
+    rx580: {
+      completo: ['AURA-RX580-v1.1.0-windows.zip', 'AURA-RX580-v1.0.2-EXPERIMENTAL-windows.zip']
+    }
+  }
 }
 
 const casam = (regex: string, nomes: string[]): string[] =>
@@ -112,7 +135,7 @@ const casam = (regex: string, nomes: string[]): string[] =>
 describe('catálogo embutido', () => {
   const catalogo = carregarCatalogo()
 
-  it('é válido e tem os 12 projetos', () => {
+  it('é válido e tem os 13 projetos', () => {
     expect(catalogo.projetos.map((p) => p.id)).toEqual([
       'larpcity',
       'delusion',
@@ -125,12 +148,14 @@ describe('catálogo embutido', () => {
       'stivenlvdk',
       'vodka-rdna',
       'larp-amd',
-      'whiskey'
+      'whiskey',
+      'aura'
     ])
     expect(catalogo.projetos.filter((p) => p.experimental).map((p) => p.id)).toEqual([
       'larpcity-neo',
       'vodka-rdna',
-      'whiskey'
+      'whiskey',
+      'aura'
     ])
   })
 

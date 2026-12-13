@@ -15,7 +15,8 @@ export const ADAPTADORES = [
   'vodka-rdna',
   'larp-amd',
   'stivenlvdk',
-  'whiskey'
+  'whiskey',
+  'aura'
 ] as const
 
 const fabricante = z.enum(FABRICANTES_GPU)
@@ -39,6 +40,8 @@ const regex = z
 const requisitosVarianteSchema = z
   .object({
     gpu: z.array(fabricante).min(1).optional(),
+    /** Modelos para os quais a variante é feita (ex.: RX 580 × RX 6000); só pesa na recomendação. */
+    gpuModelo: regex.optional(),
     vramMinGb: z.number().positive().optional()
   })
   .strict()

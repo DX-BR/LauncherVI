@@ -52,9 +52,15 @@ export function recomendarVariante(projeto: Projeto, hw: InfoHardware): Variante
   if (!gpu) return projeto.variantes[0] ?? null
   if (gpu.fabricante === 'outro') return null
 
-  const doFabricante = projeto.variantes.filter(
+  const doFabricanteTodas = projeto.variantes.filter(
     (v) => !v.requisitos?.gpu || v.requisitos.gpu.includes(gpu.fabricante as FabricanteGpu)
   )
+  // Variante feita para o modelo da placa (AURA: RX 580 × RX 6000+). Placa que não casa com
+  // nenhum modelo (ex.: um modelo novo) fica com as do fabricante.
+  const doModelo = doFabricanteTodas.filter(
+    (v) => !v.requisitos?.gpuModelo || new RegExp(v.requisitos.gpuModelo, 'i').test(gpu.nome)
+  )
+  const doFabricante = doModelo.length ? doModelo : doFabricanteTodas
   const minimo = (v: Variante): number => v.requisitos?.vramMinGb ?? 0
   const cabem = doFabricante.filter(
     (v) => gpu.vramGb === null || gpu.vramGb + FOLGA_GB >= minimo(v)

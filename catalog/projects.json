@@ -322,6 +322,51 @@
         "repo": "https://github.com/nerofrizzy/Whiskey",
         "releases": "https://github.com/nerofrizzy/Whiskey/releases"
       }
+    },
+    {
+      "id": "aura",
+      "nome": "AURA",
+      "descricao": "Fork do larp com um pacote para cada placa: NVIDIA (feito para as GTX 16, com ray tracing em software), AMD RX 6000 em diante e AMD RX 580/570. Traz FSR, DLSS e XeSS com geração de quadros no menu F10, distância de detalhe automática e correções de travamentos.",
+      "repo": "nogueiraaaabb/aura",
+      "licenca": "GPL-3.0-or-later",
+      "experimental": true,
+      "adaptador": "aura",
+      "requisitos": {
+        "gpu": ["nvidia", "amd"],
+        "avx2": true,
+        "observacao": "Abre sempre como Series S. Precisa de 32 GB somando a RAM e o arquivo de paginação. Nas NVIDIA de 6 a 10 GB, rode uma vez o fix-nvidia-crash-ADMIN.cmd da pasta, como administrador, contra o crash 0x887A0005. Intel não funciona."
+      },
+      "variantes": [
+        {
+          "id": "nvidia",
+          "nome": "NVIDIA",
+          "descricao": "Feito para as GTX 16 (ray tracing em software); FSR, DLSS e XeSS no F10.",
+          "asset": "^AURA-v[\\d.]+-(?:NVIDIA-windows|windows-FULL)\\.zip$",
+          "requisitos": { "gpu": ["nvidia"] }
+        },
+        {
+          "id": "amd",
+          "nome": "AMD RX 6000 ou mais nova",
+          "descricao": "Ray tracing feito pela própria placa; FSR e XeSS no F10.",
+          "asset": "^AURA-v[\\d.]+-(?:AMD|amd-EXPERIMENTAL)-windows\\.zip$",
+          "requisitos": { "gpu": ["amd"], "gpuModelo": "\\bRX\\s*[6-9]\\d{3}" }
+        },
+        {
+          "id": "rx580",
+          "nome": "AMD RX 580 / RX 570",
+          "descricao": "Para placas sem mesh shaders (RX 470 a 590, RX 5000 e Vega). Resolução no options.ini.",
+          "asset": "^AURA-RX580-v[\\d.]+(?:-EXPERIMENTAL)?-windows\\.zip$",
+          "requisitos": {
+            "gpu": ["amd"],
+            "gpuModelo": "\\bRX\\s*(?:4[6-9]0|5[5-9]0|5[0-9]{3})\\b|\\bVega\\b"
+          }
+        }
+      ],
+      "checksum": { "arquivo": "^(?:amd-|rx580-)?SHA256SUMS\\.txt$" },
+      "links": {
+        "repo": "https://github.com/nogueiraaaabb/aura",
+        "releases": "https://github.com/nogueiraaaabb/aura/releases"
+      }
     }
   ]
 }

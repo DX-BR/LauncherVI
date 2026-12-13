@@ -74,6 +74,18 @@ describe('compatibilidade', () => {
     expect(avaliar('whiskey', RX_7800).nivel).toBe('incompativel')
   })
 
+  it('AURA: recomenda o pacote pelo modelo da placa', () => {
+    expect(avaliar('aura', GTX_1660).varianteRecomendada).toBe('nvidia')
+    expect(avaliar('aura', RTX_3060).varianteRecomendada).toBe('nvidia')
+    expect(avaliar('aura', RX_7800).varianteRecomendada).toBe('amd')
+    expect(avaliar('aura', pc('Radeon RX 580 Series', 'amd', 8)).varianteRecomendada).toBe('rx580')
+    expect(avaliar('aura', pc('AMD Radeon RX 5700 XT', 'amd', 8)).varianteRecomendada).toBe('rx580')
+    expect(avaliar('aura', pc('AMD Radeon RX Vega 64', 'amd', 8)).varianteRecomendada).toBe('rx580')
+    // Modelo que nenhuma variante cita: fica com a primeira do fabricante.
+    expect(avaliar('aura', pc('AMD Radeon(TM) Graphics', 'amd', 2)).varianteRecomendada).toBe('amd')
+    expect(avaliar('aura', ARC_A770).nivel).toBe('incompativel')
+  })
+
   it('vodka-rdna: só AMD', () => {
     expect(avaliar('vodka-rdna', RTX_3060).nivel).toBe('incompativel')
     expect(avaliar('vodka-rdna', RX_7800).nivel).toBe('ok')

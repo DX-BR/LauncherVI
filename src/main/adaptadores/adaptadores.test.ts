@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs'
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -11,6 +12,7 @@ import { lerChaveIni, mesclarOptionsIni } from './bandaid'
 import { lerGameDirClancy } from './clancy'
 import { definirGameExe, lerGameExe } from './dilih'
 import { lerTagBuild } from './larpAmd'
+import { lerScriptAura, SAVES_AURA } from './aura'
 import {
   ajustarConfigVodka,
   componentesVodka,
@@ -76,6 +78,7 @@ describe('outros adaptadores', () => {
     expect(modo('larp-amd')).toBe('por-cima')
     expect(modo('stivenlvdk')).toBe('por-cima')
     expect(modo('whiskey')).toBe('por-cima')
+    expect(modo('aura')).toBe('pasta-nova')
   })
   it('VODKA usa as pastas de saves do vodka-launcher (%APPDATA%\\app.skuza.vodka)', () => {
     const c = adaptadorDe('vodka').launch(join('apps', 'vodka'), {
@@ -758,6 +761,77 @@ describe('whiskey', () => {
         ['-Destination', dir, '-Components', 'D3D12,SDL3,DLSS'],
         expect.objectContaining({ rotulo: 'whiskey-get-runtimes' })
       )
+    } finally {
+      await rm(dir, { recursive: true, force: true })
+    }
+  })
+})
+
+describe('AURA', () => {
+  const ad = adaptadorDe('aura')
+
+  it('lê o que o launch-aura.ps1 aceita', () => {
+    // NVIDIA e AMD (1.1.0): -SeriesS e exit com o código do jogo.
+    expect(
+      lerScriptAura('param([switch]$Intro, [switch]$SeriesS, [switch]$Leve)\nexit $p.ExitCode')
+    ).toEqual({ serieS: true, saiComCodigo: true })
+    // RX 580: Series S fixo e só escreve o código.
+    expect(
+      lerScriptAura(
+        'param([switch]$SunShadow, [switch]$KeepQuality, [switch]$NoSound)\n"exit code $($p.ExitCode)"'
+      )
+    ).toEqual({ serieS: false, saiComCodigo: false })
+  })
+
+  it('roda o bin\\launch-aura.ps1 como o aura.cmd', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'lvi-aura-'))
+    try {
+      await mkdir(join(dir, 'bin'))
+      await writeFile(
+        join(dir, 'bin', 'launch-aura.ps1'),
+        'param([switch]$Intro, [switch]$SeriesS)\r\nexit $p.ExitCode\r\n'
+      )
+      const c = ad.launch(dir, { console: 'series-s', modo: 'launcher', pastaJogo: 'D:\\Jogo' })
+      expect(c).toMatchObject({
+        arquivo: join(dir, 'bin', 'launch-aura.ps1'),
+        args: ['-SeriesS'],
+        cwd: dir,
+        descricao: 'aura.cmd',
+        codigoDoJogo: true
+      })
+      expect(await ad.pastasCache(dir)).toEqual([
+        { caminho: join(dir, 'cache'), rotulo: 'Shaders e pipelines', externa: false }
+      ])
+      await mkdir(join(dir, 'engine'))
+      await writeFile(join(dir, 'engine', 'aura.exe'), '')
+      expect((await ad.pastasCache(dir))[0]!.caminho).toBe(join(dir, 'cache-aura'))
+    } finally {
+      await rm(dir, { recursive: true, force: true })
+    }
+  })
+
+  it('pasta nova leva só os saves, sem o cache', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'lvi-aura-'))
+    try {
+      const antiga = join(dir, 'v1.0.3')
+      const nova_ = join(dir, 'v1.1.0')
+      await mkdir(join(antiga, SAVES_AURA), { recursive: true })
+      await writeFile(join(antiga, SAVES_AURA, 'save'), 'x')
+      await mkdir(join(antiga, 'cache'))
+      await mkdir(nova_)
+      await ad.update(
+        {
+          projeto: {} as never,
+          pastaJogo: null,
+          executar: vi.fn(),
+          etapa: () => undefined,
+          avisar: () => undefined
+        },
+        { pasta: nova_, modo: 'pasta-nova', anterior: antiga }
+      )
+      expect(existsSync(join(nova_, SAVES_AURA, 'save'))).toBe(true)
+      expect(existsSync(join(nova_, 'cache'))).toBe(false)
+      expect(ad.migraPastaNova).toBe(true)
     } finally {
       await rm(dir, { recursive: true, force: true })
     }

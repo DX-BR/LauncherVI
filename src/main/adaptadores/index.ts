@@ -1,4 +1,5 @@
 import type { Adaptador as NomeAdaptador } from '@shared/catalog'
+import { aura } from './aura'
 import { bandaid } from './bandaid'
 import { clancy } from './clancy'
 import { delusion } from './delusion'
@@ -23,7 +24,8 @@ const ADAPTADORES: Record<NomeAdaptador, Adapter> = {
   'vodka-rdna': vodkaRdna,
   'larp-amd': larpAmd,
   stivenlvdk,
-  whiskey
+  whiskey,
+  aura
 }
 
 export function adaptadorDe(nome: NomeAdaptador): Adapter {
