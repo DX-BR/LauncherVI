@@ -29,6 +29,7 @@ import { ObservacoesPlaca, pastaD3DSCache, pastasCachePlaca } from './instalacao
 import type { OpcoesInstalar } from '@shared/instalacoes'
 import { adaptadorDe } from './adaptadores'
 import { Atualizador } from './atualizador'
+import { ModoLeve, criarPrioridadeWindows, sistemaWindows } from './modoLeve'
 import { downloadAtivo } from '@shared/downloads'
 import { GerenciadorDownloads } from './download/gerenciador'
 import { ClienteGitHub } from './github/cliente'
@@ -74,6 +75,12 @@ function createWindow(): void {
 
   win.once('ready-to-show', () => win.show())
 
+  // Launcher leve durante a partida: depende do foco e de a janela estar minimizada.
+  const janela = (): void =>
+    modoLeve?.definirJanela({ focada: win.isFocused(), minimizada: win.isMinimized() })
+  for (const evento of ['focus', 'blur', 'minimize', 'restore', 'show', 'hide'] as const)
+    win.on(evento as 'focus', janela)
+
   // Links externos abrem no navegador padrão, nunca dentro do app.
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (url.startsWith('https://')) void shell.openExternal(url)
@@ -101,6 +108,8 @@ let presenca: PresencaDiscord | null = null
 
 /** Contador de online (criado no registerIpc); ao fechar, manda "saí" antes de sair. */
 let contador: Contador | null = null
+/** Launcher leve enquanto o jogo roda (criado no registerIpc; a janela avisa foco e minimizar). */
+let modoLeve: ModoLeve | null = null
 /** Configurações do jogo: as mudanças guardadas com o jogo aberto são gravadas ao sair. */
 let configJogoAberta: ConfigJogo | null = null
 
@@ -360,6 +369,7 @@ async function registerIpc(): Promise<void> {
     salvarOpcoes: (id, op) => prefs.definirOpcoesJogo(id, op),
     processosNaPasta,
     executar: criarExecutor(join(pastaLocal(), 'logs')),
+    devagar: () => modoLeve?.leve ?? false,
     notificar: (sessao) => {
       // A partida mexe no cache: a próxima medição não pode vir de antes dela.
       medidorCache.invalidar(sessao.projetoId)
@@ -378,11 +388,34 @@ async function registerIpc(): Promise<void> {
       const jogando = jogador.listar().find((s) => s.fase === 'rodando' && s.noJogo !== false)
       contador?.definirJogo(jogando?.projetoId ?? null)
       void atualizarPresenca(jogando ?? null)
+      modoLeve?.definirJogando(!!jogando)
       for (const w of BrowserWindow.getAllWindows()) {
         w.webContents.send(IpcChannels.playUpdate, sessao)
       }
     }
   })
+  // ---- launcher leve durante a partida (prioridade, EcoQoS, animações, buscas, memória) ----
+  const logLeve = criarLog(join(pastaLocal(), 'logs', 'modo-leve.log'))
+  modoLeve = new ModoLeve({
+    processos: () =>
+      app.getAppMetrics().map((m) => ({ pid: m.pid, principal: m.pid === process.pid })),
+    prioridade: criarPrioridadeWindows(),
+    sistema: sistemaWindows,
+    aoMudar: (leve) => {
+      atualizador.pausar(leve)
+      for (const w of BrowserWindow.getAllWindows()) w.webContents.send(IpcChannels.lightMode, leve)
+    },
+    medir: () => {
+      const m = app.getAppMetrics()
+      return {
+        cpu: m.reduce((t, x) => t + x.cpu.percentCPUUsage, 0),
+        ramMb: m.reduce((t, x) => t + x.memory.workingSetSize, 0) / 1024
+      }
+    },
+    registrar: (linha) => logLeve.info(linha)
+  })
+  modoLeve.definirAtivo(await prefs.launcherLeve())
+  ipcMain.handle(IpcChannels.getLightMode, () => modoLeve?.leve ?? false)
   // ---- preparar shaders (estado do cache, preparação com progresso, Parar) ----
   const preparador: PreparadorShaders = new PreparadorShaders({
     pastaLocal: pastaLocal(),
@@ -830,7 +863,8 @@ async function registerIpc(): Promise<void> {
       contadorDisponivel: !!URL_CONTADOR,
       discord: dados.discord ?? true,
       discordDisponivel: !!DISCORD_CLIENT_ID,
-      backupAntesDeJogar: dados.backupAntesDeJogar ?? true
+      backupAntesDeJogar: dados.backupAntesDeJogar ?? true,
+      launcherLeve: dados.launcherLeve ?? true
     }
   }
   ipcMain.handle(IpcChannels.getSettings, configuracoes)
@@ -867,6 +901,12 @@ async function registerIpc(): Promise<void> {
   ipcMain.handle(IpcChannels.setBackupBeforePlay, async (_e, ativo: unknown) => {
     if (typeof ativo !== 'boolean') throw new Error('Valor inválido para o backup antes de jogar.')
     await prefs.definirBackupAntesDeJogar(ativo)
+    return configuracoes()
+  })
+  ipcMain.handle(IpcChannels.setLightMode, async (_e, ativo: unknown) => {
+    if (typeof ativo !== 'boolean') throw new Error('Valor inválido para o launcher leve.')
+    await prefs.definirLauncherLeve(ativo)
+    modoLeve?.definirAtivo(ativo)
     return configuracoes()
   })
   ipcMain.handle(IpcChannels.chooseInstallFolder, async (e) => {
@@ -1095,6 +1135,7 @@ if (!app.requestSingleInstanceLock()) {
   app.on('window-all-closed', () => {
     if (process.platform === 'darwin') return
     presenca?.fechar()
+    modoLeve?.fechar()
     // Mudanças do settings.ini guardadas com o jogo aberto: grava antes de sair.
     const pendentes = configJogoAberta?.gravarTodosPendentes() ?? Promise.resolve()
     // Manda "saí" ao contador (no máximo 1,5 s) para sair da conta na hora.

@@ -29,4 +29,6 @@ export interface Configuracoes {
   discordDisponivel: boolean
   /** Backup dos saves antes de cada Jogar, quando eles mudaram desde o último. */
   backupAntesDeJogar: boolean
+  /** Launcher leve enquanto o jogo roda (prioridade baixa, EcoQoS, sem animações). */
+  launcherLeve: boolean
 }

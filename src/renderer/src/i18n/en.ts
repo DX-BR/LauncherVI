@@ -452,6 +452,9 @@ export const en: Record<Chave, string> = {
   'config.backupAntes': 'Back up the saves before each session',
   'config.backupAntesNota':
     'Only when the saves changed since the last backup. Counts toward the limit of 10 backups per project.',
+  'config.leve': 'Lightweight launcher while playing',
+  'config.leveNota':
+    'With the game open and the launcher out of focus, it uses low priority and the Windows efficiency mode, stops animations and postpones update checks. When minimized, it gives memory back to the system. It goes back to normal when you open the window or the game closes.',
   'visual.titulo': 'Projects layout',
   'visual.explicacao': 'How the home screen shows the projects. You can also switch it there.',
   'visual.grade': 'Card grid',

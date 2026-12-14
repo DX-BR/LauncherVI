@@ -461,6 +461,9 @@ export const es: Record<Chave, string> = {
   'config.backupAntes': 'Copia de seguridad de las partidas antes de jugar',
   'config.backupAntesNota':
     'Solo si las partidas cambiaron desde la última copia. Cuenta en el límite de 10 copias por proyecto.',
+  'config.leve': 'Launcher liviano durante la partida',
+  'config.leveNota':
+    'Con el juego abierto y el launcher sin foco, usa prioridad baja y el modo de eficiencia de Windows, detiene las animaciones y pospone la búsqueda de actualizaciones. Minimizado, devuelve memoria al sistema. Vuelve a la normalidad cuando abres la ventana o el juego se cierra.',
   'visual.titulo': 'Diseño de los proyectos',
   'visual.explicacao':
     'Cómo muestra los proyectos la pantalla de inicio. También puedes cambiarlo allí.',

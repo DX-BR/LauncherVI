@@ -119,6 +119,13 @@ const api: LauncherApi = {
   setOnlineCounter: (ativo) => ipcRenderer.invoke(IpcChannels.setOnlineCounter, ativo),
   setDiscord: (ativo) => ipcRenderer.invoke(IpcChannels.setDiscord, ativo),
   setBackupBeforePlay: (ativo) => ipcRenderer.invoke(IpcChannels.setBackupBeforePlay, ativo),
+  setLightMode: (ativo) => ipcRenderer.invoke(IpcChannels.setLightMode, ativo),
+  getLightMode: () => ipcRenderer.invoke(IpcChannels.getLightMode),
+  onLightMode: (callback) => {
+    const ouvinte = (_e: Electron.IpcRendererEvent, leve: boolean): void => callback(leve)
+    ipcRenderer.on(IpcChannels.lightMode, ouvinte)
+    return () => ipcRenderer.removeListener(IpcChannels.lightMode, ouvinte)
+  },
   getOnlineCount: () => ipcRenderer.invoke(IpcChannels.getOnlineCount),
   onOnlineUpdate: (callback) => {
     const ouvinte = (_e: Electron.IpcRendererEvent, conta: ContaOnline | null): void =>

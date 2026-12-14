@@ -36,6 +36,9 @@ export class Atualizador {
   private estado: EstadoAtualizacao
   private verificando: Promise<void> | null = null
   private timer: ReturnType<typeof setInterval> | null = null
+  /** Com o launcher leve (jogo aberto), a checagem periódica espera; `pendente` marca a que ficou. */
+  private pausado = false
+  private pendente = false
 
   constructor(private readonly op: OpcoesAtualizador) {
     this.estado = { fase: op.ativo ? 'ocioso' : 'desativado', versaoAtual: op.versaoAtual }
@@ -79,8 +82,22 @@ export class Atualizador {
   /** Primeira checagem logo depois de abrir e depois a cada 6 h. */
   iniciar(): void {
     if (!this.op.ativo || this.timer) return
-    setTimeout(() => void this.verificar(), ESPERA_INICIAL)
-    this.timer = setInterval(() => void this.verificar(), INTERVALO)
+    setTimeout(() => this.verificarSeLivre(), ESPERA_INICIAL)
+    this.timer = setInterval(() => this.verificarSeLivre(), INTERVALO)
+  }
+
+  /** Pausa a checagem periódica (o launcher ficou leve) ou retoma, fazendo a que ficou para trás. */
+  pausar(pausado: boolean): void {
+    this.pausado = pausado
+    if (!pausado && this.pendente) {
+      this.pendente = false
+      void this.verificar()
+    }
+  }
+
+  private verificarSeLivre(): void {
+    if (this.pausado) this.pendente = true
+    else void this.verificar()
   }
 
   parar(): void {

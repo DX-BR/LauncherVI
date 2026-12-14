@@ -101,6 +101,26 @@ describe('Atualizador', () => {
     await at.verificar()
     expect(updater.checar).toHaveBeenCalledTimes(1)
   })
+
+  it('com o launcher leve, a checagem periódica espera e roda ao voltar', () => {
+    vi.useFakeTimers()
+    try {
+      const { updater, at } = criar()
+      at.pausar(true)
+      at.iniciar()
+      vi.advanceTimersByTime(6 * 60 * 60 * 1000 + 5_000)
+      expect(updater.checar).not.toHaveBeenCalled()
+      at.pausar(false)
+      expect(updater.checar).toHaveBeenCalledTimes(1)
+      // Sem checagem perdida, voltar não consulta de novo.
+      at.pausar(true)
+      at.pausar(false)
+      expect(updater.checar).toHaveBeenCalledTimes(1)
+      at.parar()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
 })
 
 describe('traduzirErro', () => {

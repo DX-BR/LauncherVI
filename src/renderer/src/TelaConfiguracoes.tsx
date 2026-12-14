@@ -172,6 +172,19 @@ function Preferencias({
         {t('config.backupAntes')}
       </label>
       <p className="observacao">{t('config.backupAntesNota')}</p>
+      <label className="marcar">
+        <input
+          type="checkbox"
+          checked={config.launcherLeve}
+          disabled={ocupado}
+          onChange={(e) => {
+            const ativo = e.target.checked
+            agir(async () => definir(await window.launcher.setLightMode(ativo)))
+          }}
+        />
+        {t('config.leve')}
+      </label>
+      <p className="observacao">{t('config.leveNota')}</p>
       {config.discordDisponivel && (
         <>
           <label className="marcar">

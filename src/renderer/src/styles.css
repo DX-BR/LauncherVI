@@ -1954,6 +1954,14 @@ button.notif-fechar svg {
   }
 }
 
+/* Launcher leve durante a partida (jogo aberto, janela sem foco): nada se mexe. */
+.leve *,
+.leve *::before,
+.leve *::after {
+  animation-play-state: paused !important;
+  transition: none !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .cenario-imagem,
   .estrelas-incompativel .estrela.acesa,

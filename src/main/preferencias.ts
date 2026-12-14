@@ -27,6 +27,8 @@ const preferenciasSchema = z.object({
   discord: z.boolean().optional(),
   /** Backup dos saves antes de cada Jogar (só se mudaram); ausente: ligado (14/12/2026). */
   backupAntesDeJogar: z.boolean().optional(),
+  /** Launcher leve durante a partida; ausente: ligado (14/12/2026). */
+  launcherLeve: z.boolean().optional(),
   /** Código anônimo deste PC no contador (sorteado na primeira vez). */
   idContador: z
     .string()
@@ -192,6 +194,16 @@ export class ArmazemPreferencias {
   async definirBackupAntesDeJogar(ativo: boolean): Promise<void> {
     const dados = await this.obter()
     dados.backupAntesDeJogar = ativo
+    await this.salvar(dados)
+  }
+
+  async launcherLeve(): Promise<boolean> {
+    return (await this.obter()).launcherLeve ?? true
+  }
+
+  async definirLauncherLeve(ativo: boolean): Promise<void> {
+    const dados = await this.obter()
+    dados.launcherLeve = ativo
     await this.salvar(dados)
   }
 

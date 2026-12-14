@@ -452,6 +452,9 @@ export const pt = {
   'config.backupAntes': 'Backup dos saves antes de cada partida',
   'config.backupAntesNota':
     'Só quando os saves mudaram desde o último backup. Entra no limite de 10 backups por projeto.',
+  'config.leve': 'Launcher leve durante a partida',
+  'config.leveNota':
+    'Com o jogo aberto e o launcher fora de foco, ele usa prioridade baixa e o modo de eficiência do Windows, para as animações e adia a busca de atualizações. Minimizado, devolve memória ao sistema. Volta ao normal quando você abre a janela ou o jogo fecha.',
   'visual.titulo': 'Visual dos projetos',
   'visual.explicacao': 'Como a tela inicial mostra os projetos. Também dá para trocar por lá.',
   'visual.grade': 'Cards em grade',

@@ -221,6 +221,12 @@ export interface LauncherApi {
   setDiscord(ativo: boolean): Promise<Configuracoes>
   /** Liga/desliga o backup dos saves antes de cada Jogar (só quando eles mudaram). */
   setBackupBeforePlay(ativo: boolean): Promise<Configuracoes>
+  /** Liga/desliga o launcher leve durante a partida. */
+  setLightMode(ativo: boolean): Promise<Configuracoes>
+  /** O launcher está leve agora (jogo aberto e janela sem foco). */
+  getLightMode(): Promise<boolean>
+  /** Avisa quando o launcher entra ou sai do modo leve; devolve a função que cancela. */
+  onLightMode(callback: (leve: boolean) => void): () => void
   /** Última conta do contador; null se desligado ou sem resposta do servidor. */
   getOnlineCount(): Promise<ContaOnline | null>
   /** Recebe cada conta nova; devolve a função que cancela a inscrição. */
@@ -317,6 +323,9 @@ export const IpcChannels = {
   setOnlineCounter: 'settings:online-counter',
   setDiscord: 'settings:discord',
   setBackupBeforePlay: 'settings:backup-before-play',
+  setLightMode: 'settings:light-mode',
+  getLightMode: 'light-mode:get',
+  lightMode: 'light-mode:update',
   getOnlineCount: 'online:get',
   onlineUpdate: 'online:update',
   setLanguage: 'settings:language',

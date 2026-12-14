@@ -60,6 +60,8 @@ export interface OpcoesJogador {
   agora?: () => Date
   /** Intervalo entre as olhadas no jogo depois que o launcher do projeto fecha. */
   intervaloJogoMs?: number
+  /** Launcher leve (jogo aberto, janela sem foco): a vigia de "no jogo" olha com menos frequência. */
+  devagar?: () => boolean
   processosPartida?: ProcessosPartida
   /** Quanto esperar o jogo fechar depois de pedir (padrão: 10 s). */
   esperaFecharMs?: number
@@ -81,6 +83,8 @@ const LOGS_POR_PROJETO = 10
 const VRAM_HEAP_GRANDE = 7.5
 /** De quanto em quanto tempo olhar se o jogo segue aberto depois que o launcher do projeto fecha. */
 const INTERVALO_JOGO_MS = 10_000
+/** Com o launcher leve, a vigia de "no jogo" olha a cada INTERVALO_JOGO_MS × este fator. */
+const FATOR_DEVAGAR = 3
 /** Olhadas seguidas sem o jogo para encerrar (o launcher pode fechar logo antes de o jogo abrir). */
 const OLHADAS_SEM_JOGO = 2
 /** Quanto esperar o jogo fechar depois do WM_CLOSE antes de oferecer forçar. */
@@ -238,7 +242,8 @@ export class Jogador {
       return s?.fase === 'rodando' && s.iniciadoEm === inicial.iniciadoEm ? s : null
     }
     for (;;) {
-      await new Promise((r) => setTimeout(r, intervalo))
+      const espera = this.op.devagar?.() ? intervalo * FATOR_DEVAGAR : intervalo
+      await new Promise((r) => setTimeout(r, espera))
       if (!mesma()) return
       const abertos = await this.op.processosNaPasta(pasta, true).catch(() => [])
       const aberto = abertos.some((n) => n.toLowerCase() !== nomeLauncher)

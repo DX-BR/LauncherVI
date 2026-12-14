@@ -91,6 +91,14 @@ function Conteudo(): React.JSX.Element {
     void window.launcher.getOnlineCount().then(setOnline)
     return window.launcher.onOnlineUpdate(setOnline)
   }, [])
+  // Launcher leve durante a partida: a classe no <html> para as animações (styles.css).
+  useEffect(() => {
+    const aplicar = (leve: boolean): void => {
+      document.documentElement.classList.toggle('leve', leve)
+    }
+    void window.launcher.getLightMode().then(aplicar)
+    return window.launcher.onLightMode(aplicar)
+  }, [])
   // Jump list e atalhos da área de trabalho: abre o projeto e joga.
   useEffect(() => {
     const pegar = (): void => {
