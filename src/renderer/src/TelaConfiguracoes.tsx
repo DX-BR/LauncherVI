@@ -264,7 +264,7 @@ function Aparencia({
   )
 }
 
-export function TelaConfiguracoes(): React.JSX.Element {
+export function TelaConfiguracoes({ abrirGuia }: { abrirGuia: () => void }): React.JSX.Element {
   const { t } = useI18n()
   const { config, definirConfig, hw } = useDados()
   const [info, setInfo] = useState<AppInfo | null>(null)
@@ -278,6 +278,15 @@ export function TelaConfiguracoes(): React.JSX.Element {
       <div className="colunas">
         <div className="coluna">
           <PainelPastaJogo />
+          <section className="cartao secao">
+            <h2>{t('guia.titulo')}</h2>
+            <p className="observacao">{t('guia.explicacaoConfig')}</p>
+            <div className="botoes">
+              <button type="button" onClick={abrirGuia}>
+                {t('guia.abrir')}
+              </button>
+            </div>
+          </section>
           {config && <PastaInstalacao config={config} definir={definirConfig} />}
           {config && <Preferencias config={config} definir={definirConfig} />}
           {config && <Aparencia config={config} definir={definirConfig} />}

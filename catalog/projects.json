@@ -8,6 +8,7 @@
       "repo": "larpcity/larp",
       "licenca": "GPL-3.0",
       "adaptador": "larpcity",
+      "sugerido": {},
       "requisitos": {
         "gpu": ["nvidia", "amd", "intel"],
         "observacao": "Intel Arc só em versões de teste."
@@ -107,6 +108,7 @@
       "repo": "skuza-oss/vodka",
       "licenca": "GPL-3.0",
       "adaptador": "vodka",
+      "sugerido": { "gpu": ["nvidia"], "gpuModelo": "\\bRTX\\b" },
       "requisitos": {
         "gpu": ["nvidia"],
         "gpuModelo": { "regex": "\\bRTX\\b", "descricao": "uma NVIDIA GeForce RTX" },

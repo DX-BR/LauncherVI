@@ -8,6 +8,7 @@ import { I18nProvider, idiomaDoSistema, useI18n } from './i18n'
 import { ID_SECAO_CHECAGEM } from './SecaoChecagem'
 import { TelaConfiguracoes } from './TelaConfiguracoes'
 import { TelaDownloads } from './TelaDownloads'
+import { TelaGuia } from './TelaGuia'
 import { pedirJogar } from './pedidoJogar'
 import { TelaProjeto } from './TelaProjeto'
 import { Cenario } from './visual/Cenario'
@@ -20,6 +21,7 @@ type Tela =
   | { tipo: 'projeto'; id: string }
   | { tipo: 'downloads' }
   | { tipo: 'config'; foco?: 'checagem' }
+  | { tipo: 'guia' }
 
 function TelaInicio({
   abrir,
@@ -82,8 +84,21 @@ function TelaInicio({
 
 function Conteudo(): React.JSX.Element {
   const { t } = useI18n()
-  const { projetos, downloads, erro, fundo } = useDados()
+  const { projetos, downloads, erro, fundo, config, definirConfig, pastaJogo, instalacoes } =
+    useDados()
   const [tela, setTela] = useState<Tela>({ tipo: 'inicio' })
+  // Primeira execução guiada: abre sozinha uma vez, sem pasta do jogo e sem projeto instalado.
+  // Decidido durante o render, assim que os dados chegam (sem effect).
+  const [guiaDecidido, setGuiaDecidido] = useState(false)
+  if (!guiaDecidido && config && pastaJogo !== undefined && instalacoes) {
+    setGuiaDecidido(true)
+    if (config.guiaPendente && !pastaJogo?.valida && instalacoes.length === 0)
+      setTela({ tipo: 'guia' })
+  }
+  const fecharGuia = (proxima: Tela): void => {
+    setTela(proxima)
+    if (config?.guiaPendente) void window.launcher.setGuideDone(true).then(definirConfig)
+  }
   const [versao, setVersao] = useState<string>()
   const [online, setOnline] = useState<ContaOnline | null>(null)
   useEffect(() => {
@@ -191,7 +206,15 @@ function Conteudo(): React.JSX.Element {
           />
         )}
         {tela.tipo === 'downloads' && <TelaDownloads abrir={abrir} />}
-        {tela.tipo === 'config' && <TelaConfiguracoes />}
+        {tela.tipo === 'config' && (
+          <TelaConfiguracoes abrirGuia={() => setTela({ tipo: 'guia' })} />
+        )}
+        {tela.tipo === 'guia' && (
+          <TelaGuia
+            concluir={() => fecharGuia({ tipo: 'inicio' })}
+            abrirProjeto={(id) => fecharGuia({ tipo: 'projeto', id })}
+          />
+        )}
       </main>
       <Notificacoes />
     </div>

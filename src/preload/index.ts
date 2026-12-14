@@ -20,6 +20,8 @@ const api: LauncherApi = {
   checkGameFiles: () => ipcRenderer.invoke(IpcChannels.checkGameFiles),
   chooseGameFolder: () => ipcRenderer.invoke(IpcChannels.chooseGameFolder),
   useGameFolder: (pasta) => ipcRenderer.invoke(IpcChannels.useGameFolder, pasta),
+  findGameFolders: () => ipcRenderer.invoke(IpcChannels.findGameFolders),
+  setGuideDone: (feito) => ipcRenderer.invoke(IpcChannels.setGuideDone, feito),
   listInstalls: () => ipcRenderer.invoke(IpcChannels.listInstalls),
   installProject: (projetoId, varianteId, opcoes) =>
     ipcRenderer.invoke(IpcChannels.installProject, projetoId, varianteId, opcoes),

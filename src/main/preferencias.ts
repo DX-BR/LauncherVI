@@ -29,6 +29,8 @@ const preferenciasSchema = z.object({
   backupAntesDeJogar: z.boolean().optional(),
   /** Launcher leve durante a partida; ausente: ligado (14/12/2026). */
   launcherLeve: z.boolean().optional(),
+  /** A primeira execução guiada já foi concluída ou pulada (não abre mais sozinha). */
+  guiaVisto: z.boolean().optional(),
   /** Código anônimo deste PC no contador (sorteado na primeira vez). */
   idContador: z
     .string()
@@ -204,6 +206,12 @@ export class ArmazemPreferencias {
   async definirLauncherLeve(ativo: boolean): Promise<void> {
     const dados = await this.obter()
     dados.launcherLeve = ativo
+    await this.salvar(dados)
+  }
+
+  async definirGuiaVisto(visto: boolean): Promise<void> {
+    const dados = await this.obter()
+    dados.guiaVisto = visto
     await this.salvar(dados)
   }
 

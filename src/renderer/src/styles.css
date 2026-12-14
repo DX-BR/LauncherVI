@@ -2456,3 +2456,15 @@ button.opcao-visual.marcado {
   font-size: 12px;
   line-height: 1.6;
 }
+
+/* Primeira execução guiada */
+.lista-guia {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.guia-fim {
+  margin-top: 16px;
+}

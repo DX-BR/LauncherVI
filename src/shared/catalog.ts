@@ -70,6 +70,18 @@ export const requisitosSchema = z
   })
   .strict()
 
+/**
+ * Para quem a primeira execução sugere o projeto (PLANO_RECURSOS etapa 11). `{}` vale para qualquer
+ * placa; com `gpu`/`gpuModelo`, só para essas. Ganha a regra mais específica (modelo, depois
+ * fabricante, depois a geral) e, empatando, a ordem do catálogo.
+ */
+const sugeridoSchema = z
+  .object({
+    gpu: z.array(fabricante).min(1).optional(),
+    gpuModelo: regex.optional()
+  })
+  .strict()
+
 export const projetoSchema = z
   .object({
     id: slug,
@@ -81,6 +93,7 @@ export const projetoSchema = z
     experimental: z.boolean().optional(),
     adaptador: z.enum(ADAPTADORES),
     requisitos: requisitosSchema,
+    sugerido: sugeridoSchema.optional(),
     variantes: z.array(varianteSchema).min(1),
     /**
      * Cópia das releases em outro servidor, consultada só quando o GitHub falha. Os pacotes de lá

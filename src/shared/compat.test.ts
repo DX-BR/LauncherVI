@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { validarCatalogo } from '../main/catalog'
 import catalogoJson from '../../catalog/projects.json'
-import { avaliarCompatibilidade } from './compat'
+import { avaliarCompatibilidade, sugerirProjeto } from './compat'
 import type { FabricanteGpu } from './catalog'
 import type { InfoHardware } from './hardware'
 
@@ -121,5 +121,45 @@ describe('compatibilidade', () => {
       motivos: ['Não deu para identificar a placa de vídeo.'],
       varianteRecomendada: 'nvidia'
     })
+  })
+})
+
+describe('projeto sugerido na primeira execução', () => {
+  const sugerir = (hw: InfoHardware) => sugerirProjeto(projetos, hw)?.id
+
+  it('NVIDIA RTX com AVX2 fica com o VODKA', () => {
+    expect(sugerir(RTX_3060)).toBe('vodka')
+  })
+
+  it('RTX sem AVX2 cai para o LarpCity (o VODKA é incompatível)', () => {
+    expect(sugerir(pc('NVIDIA GeForce RTX 3060', 'nvidia', 12, { avx2: false }))).toBe('larpcity')
+  })
+
+  it('GTX, AMD e Intel ficam com o LarpCity', () => {
+    expect(sugerir(GTX_1660)).toBe('larpcity')
+    expect(sugerir(RX_7800)).toBe('larpcity')
+    expect(sugerir(ARC_A770)).toBe('larpcity')
+  })
+
+  it('placa não identificada fica com a regra geral', () => {
+    expect(sugerir(pc('Microsoft Basic Display Adapter', 'outro', null))).toBe('larpcity')
+  })
+
+  it('a regra mais específica ganha da ordem do catálogo e ignora experimentais', () => {
+    const base = projeto('larpcity')
+    const lista = [
+      { ...base, id: 'geral', sugerido: {} },
+      { ...base, id: 'amd', sugerido: { gpu: ['amd' as const] } },
+      {
+        ...base,
+        id: 'exp',
+        experimental: true,
+        sugerido: { gpu: ['amd' as const], gpuModelo: 'RX' }
+      },
+      { ...base, id: 'sem-regra' }
+    ]
+    expect(sugerirProjeto(lista, RX_7800)?.id).toBe('amd')
+    expect(sugerirProjeto(lista, RTX_3060)?.id).toBe('geral')
+    expect(sugerirProjeto([lista[3]!], RTX_3060)?.id).toBe('sem-regra')
   })
 })

@@ -121,3 +121,31 @@ export function avaliarCompatibilidade(
     ...(faltaRam && { faltaRam })
   }
 }
+
+/**
+ * Projeto que a primeira execução sugere para o PC: o de regra `sugerido` mais específica que bate
+ * com a placa (modelo, depois fabricante, depois a geral; empate pela ordem do catálogo), entre os
+ * que não são experimentais nem incompatíveis. Sem nenhum, o primeiro compatível não experimental.
+ */
+export function sugerirProjeto(projetos: Projeto[], hw: InfoHardware): Projeto | null {
+  const gpu = hw.gpuPrincipal
+  const serve = (p: Projeto): boolean =>
+    !p.experimental && avaliarCompatibilidade(p, hw).nivel !== 'incompativel'
+  const peso = (p: Projeto): number => {
+    const s = p.sugerido
+    if (!s) return -1
+    if (s.gpu && (!gpu || gpu.fabricante === 'outro' || !s.gpu.includes(gpu.fabricante))) return -1
+    if (s.gpuModelo && (!gpu || !new RegExp(s.gpuModelo, 'i').test(gpu.nome))) return -1
+    return s.gpuModelo ? 2 : s.gpu ? 1 : 0
+  }
+  let melhor: Projeto | null = null
+  let melhorPeso = -1
+  for (const p of projetos) {
+    const w = peso(p)
+    if (w > melhorPeso && serve(p)) {
+      melhor = p
+      melhorPeso = w
+    }
+  }
+  return melhor ?? projetos.find(serve) ?? null
+}

@@ -14,7 +14,12 @@ import type { ConferenciaJogo } from './conferenciaJogo'
 import type { Configuracoes, Idioma, VisualProjetos } from './configuracoes'
 import type { ContaOnline } from './contador'
 import type { EstadoDownload } from './downloads'
-import type { EscolhaPastaJogo, InfoHardware, ResultadoPastaJogo } from './hardware'
+import type {
+  BuscaPastaJogo,
+  EscolhaPastaJogo,
+  InfoHardware,
+  ResultadoPastaJogo
+} from './hardware'
 import type {
   InfoBackup,
   InfoInstalacao,
@@ -71,6 +76,10 @@ export interface LauncherApi {
   chooseGameFolder(): Promise<EscolhaPastaJogo>
   /** Valida e salva uma pasta (ex.: a subpasta sugerida). */
   useGameFolder(pasta: string): Promise<ResultadoPastaJogo>
+  /** Procura o executável do jogo nos discos (com limite de profundidade e de tempo); só lê. */
+  findGameFolders(): Promise<BuscaPastaJogo>
+  /** Marca a primeira execução guiada como concluída (ou pendente de novo, com false). */
+  setGuideDone(feito: boolean): Promise<Configuracoes>
   /** Instalações registradas (state.json). */
   listInstalls(): Promise<InfoInstalacao[]>
   /**
@@ -263,6 +272,8 @@ export const IpcChannels = {
   checkGameFiles: 'game-folder:check-files',
   chooseGameFolder: 'game-folder:choose',
   useGameFolder: 'game-folder:use',
+  findGameFolders: 'game-folder:find',
+  setGuideDone: 'settings:guide-done',
   listInstalls: 'installs:list',
   installProject: 'installs:install',
   updateProject: 'installs:update',

@@ -378,6 +378,33 @@ export const pt = {
   'pc.desconhecido': 'desconhecido',
   'pc.semAvx2': 'sem AVX2',
 
+  'guia.titulo': 'Primeira execução',
+  'guia.subtitulo':
+    'Vamos achar a pasta do jogo e escolher um projeto para o seu PC. Dá para pular e fazer depois.',
+  'guia.pastaTitulo': '1. Pasta do jogo',
+  'guia.procurando': 'Procurando o game_scarlett_master.exe nos discos… (até 25 s)',
+  'guia.nadaAchado': 'Não achei o jogo nos discos. Escolha a pasta à mão.',
+  'guia.buscaCompleta': 'Busca concluída ({n} pastas lidas).',
+  'guia.buscaParcial':
+    'O tempo da busca acabou depois de {n} pastas: pastas muito fundas ou discos lentos podem ter ficado de fora.',
+  'guia.emUso': 'em uso',
+  'guia.usarEsta': 'Usar esta',
+  'guia.escolherOutra': 'Escolher outra pasta…',
+  'guia.procurar': 'Procurar nos discos',
+  'guia.procurarDeNovo': 'Procurar de novo',
+  'guia.sugeridoTitulo': '2. Projeto sugerido para o seu PC',
+  'guia.semSugestao':
+    'Nenhum projeto do catálogo é compatível com esta placa. Veja a lista de projetos para os detalhes.',
+  'guia.buscandoVersao': 'Buscando a versão mais nova…',
+  'guia.jaInstalado': 'Já instalado: abrir',
+  'guia.verProjeto': 'Ver o projeto',
+  'guia.outrosProjetos': 'Os outros projetos ficam na tela Projetos.',
+  'guia.concluir': 'Concluir',
+  'guia.pular': 'Pular',
+  'guia.reabrir': 'Dá para abrir este guia de novo em Configurações.',
+  'guia.explicacaoConfig': 'Procura a pasta do jogo nos discos e sugere um projeto para o seu PC.',
+  'guia.abrir': 'Abrir o guia',
+
   'checagem.titulo': 'Checar o PC',
   'checagem.explicacao':
     'Confere as configurações do Windows que mais derrubam ou travam os projetos. Só lê: nada muda sem você clicar em Corrigir.',

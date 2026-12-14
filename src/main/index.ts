@@ -11,7 +11,7 @@ import {
   type Configuracoes,
   type VisualProjetos
 } from '@shared/configuracoes'
-import type { EscolhaPastaJogo, InfoHardware } from '@shared/hardware'
+import type { BuscaPastaJogo, EscolhaPastaJogo, InfoHardware } from '@shared/hardware'
 import {
   ARG_JOGAR,
   idiomaDoLocal,
@@ -47,6 +47,7 @@ import { PRESETS_JOGO, type MudancaJogo, type PresetJogo } from '@shared/setting
 import { THREADS_SHADERS, type OpcoesShaders, type ThreadsShaders } from '@shared/shaders'
 import type { OpcoesJogar, SessaoJogo } from '@shared/jogo'
 import { validarPastaJogo } from './pastaJogo'
+import { procurarJogo } from './procurarJogo'
 import { ConferidorJogo } from './conferenciaJogo'
 import { ArmazemPreferencias } from './preferencias'
 import type { FonteSaves } from '@shared/saves'
@@ -206,6 +207,18 @@ async function registerIpc(): Promise<void> {
     if (typeof pasta !== 'string' || !isAbsolute(pasta))
       throw new Error('Caminho de pasta inválido.')
     return usarPasta(pasta)
+  })
+
+  // Primeira execução guiada: uma busca por vez (um segundo pedido espera a mesma).
+  let busca: Promise<BuscaPastaJogo> | null = null
+  ipcMain.handle(IpcChannels.findGameFolders, () => {
+    busca ??= (async () => {
+      const r = await procurarJogo()
+      const pastas = await Promise.all(r.achadas.map((p) => validarPastaJogo(p)))
+      pastas.sort((a, b) => Number(b.valida) - Number(a.valida))
+      return { pastas, pastasLidas: r.pastasLidas, tempoEsgotado: r.tempoEsgotado }
+    })().finally(() => (busca = null))
+    return busca
   })
 
   // ---- barra de tarefas: progresso no ícone (vermelho quando algo falhou e ninguém viu) ----
@@ -864,7 +877,8 @@ async function registerIpc(): Promise<void> {
       discord: dados.discord ?? true,
       discordDisponivel: !!DISCORD_CLIENT_ID,
       backupAntesDeJogar: dados.backupAntesDeJogar ?? true,
-      launcherLeve: dados.launcherLeve ?? true
+      launcherLeve: dados.launcherLeve ?? true,
+      guiaPendente: !dados.guiaVisto
     }
   }
   ipcMain.handle(IpcChannels.getSettings, configuracoes)
@@ -907,6 +921,11 @@ async function registerIpc(): Promise<void> {
     if (typeof ativo !== 'boolean') throw new Error('Valor inválido para o launcher leve.')
     await prefs.definirLauncherLeve(ativo)
     modoLeve?.definirAtivo(ativo)
+    return configuracoes()
+  })
+  ipcMain.handle(IpcChannels.setGuideDone, async (_e, feito: unknown) => {
+    if (typeof feito !== 'boolean') throw new Error('Valor inválido para a primeira execução.')
+    await prefs.definirGuiaVisto(feito)
     return configuracoes()
   })
   ipcMain.handle(IpcChannels.chooseInstallFolder, async (e) => {

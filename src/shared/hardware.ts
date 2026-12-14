@@ -29,5 +29,14 @@ export interface ResultadoPastaJogo {
   sugestao?: string
 }
 
+/** Pastas com o executável do jogo achadas nos discos (primeira execução guiada). */
+export interface BuscaPastaJogo {
+  /** Cada pasta achada, já validada (as válidas primeiro). */
+  pastas: ResultadoPastaJogo[]
+  pastasLidas: number
+  /** O tempo da busca acabou antes de ler todos os discos. */
+  tempoEsgotado: boolean
+}
+
 export type EscolhaPastaJogo =
   { cancelado: true } | { cancelado: false; resultado: ResultadoPastaJogo }

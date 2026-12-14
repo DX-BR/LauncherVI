@@ -31,4 +31,6 @@ export interface Configuracoes {
   backupAntesDeJogar: boolean
   /** Launcher leve enquanto o jogo roda (prioridade baixa, EcoQoS, sem animações). */
   launcherLeve: boolean
+  /** A primeira execução guiada ainda não foi concluída nem pulada. */
+  guiaPendente: boolean
 }

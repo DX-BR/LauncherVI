@@ -387,6 +387,34 @@ export const es: Record<Chave, string> = {
   'pc.desconhecido': 'desconocido',
   'pc.semAvx2': 'sin AVX2',
 
+  'guia.titulo': 'Primera ejecución',
+  'guia.subtitulo':
+    'Vamos a encontrar la carpeta del juego y elegir un proyecto para tu PC. Puedes saltarlo y hacerlo después.',
+  'guia.pastaTitulo': '1. Carpeta del juego',
+  'guia.procurando': 'Buscando game_scarlett_master.exe en los discos… (hasta 25 s)',
+  'guia.nadaAchado': 'No encontré el juego en los discos. Elige la carpeta a mano.',
+  'guia.buscaCompleta': 'Búsqueda terminada ({n} carpetas leídas).',
+  'guia.buscaParcial':
+    'Se acabó el tiempo de búsqueda tras {n} carpetas: pueden haber quedado fuera carpetas muy profundas o discos lentos.',
+  'guia.emUso': 'en uso',
+  'guia.usarEsta': 'Usar esta',
+  'guia.escolherOutra': 'Elegir otra carpeta…',
+  'guia.procurar': 'Buscar en los discos',
+  'guia.procurarDeNovo': 'Buscar de nuevo',
+  'guia.sugeridoTitulo': '2. Proyecto sugerido para tu PC',
+  'guia.semSugestao':
+    'Ningún proyecto del catálogo es compatible con esta tarjeta gráfica. Mira la lista de proyectos para ver los detalles.',
+  'guia.buscandoVersao': 'Buscando la versión más reciente…',
+  'guia.jaInstalado': 'Ya instalado: abrir',
+  'guia.verProjeto': 'Ver el proyecto',
+  'guia.outrosProjetos': 'Los demás proyectos están en la pantalla Proyectos.',
+  'guia.concluir': 'Terminar',
+  'guia.pular': 'Saltar',
+  'guia.reabrir': 'Puedes abrir esta guía de nuevo en Configuración.',
+  'guia.explicacaoConfig':
+    'Busca la carpeta del juego en los discos y sugiere un proyecto para tu PC.',
+  'guia.abrir': 'Abrir la guía',
+
   'checagem.titulo': 'Revisar el PC',
   'checagem.explicacao':
     'Revisa los ajustes de Windows que más cierran o traban los proyectos. Solo lee: nada cambia hasta que hagas clic en Corregir.',

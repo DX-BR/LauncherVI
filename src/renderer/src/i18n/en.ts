@@ -378,6 +378,34 @@ export const en: Record<Chave, string> = {
   'pc.desconhecido': 'unknown',
   'pc.semAvx2': 'no AVX2',
 
+  'guia.titulo': 'First run',
+  'guia.subtitulo':
+    "Let's find the game folder and pick a project for your PC. You can skip this and do it later.",
+  'guia.pastaTitulo': '1. Game folder',
+  'guia.procurando': 'Looking for game_scarlett_master.exe on your drives… (up to 25 s)',
+  'guia.nadaAchado': "Couldn't find the game on your drives. Choose the folder yourself.",
+  'guia.buscaCompleta': 'Search finished ({n} folders read).',
+  'guia.buscaParcial':
+    'The search ran out of time after {n} folders: very deep folders or slow drives may have been left out.',
+  'guia.emUso': 'in use',
+  'guia.usarEsta': 'Use this one',
+  'guia.escolherOutra': 'Choose another folder…',
+  'guia.procurar': 'Search the drives',
+  'guia.procurarDeNovo': 'Search again',
+  'guia.sugeridoTitulo': '2. Suggested project for your PC',
+  'guia.semSugestao':
+    'No project in the catalog is compatible with this graphics card. See the project list for details.',
+  'guia.buscandoVersao': 'Looking up the latest version…',
+  'guia.jaInstalado': 'Already installed: open',
+  'guia.verProjeto': 'See the project',
+  'guia.outrosProjetos': 'The other projects are on the Projects screen.',
+  'guia.concluir': 'Done',
+  'guia.pular': 'Skip',
+  'guia.reabrir': 'You can open this guide again in Settings.',
+  'guia.explicacaoConfig':
+    'Searches your drives for the game folder and suggests a project for your PC.',
+  'guia.abrir': 'Open the guide',
+
   'checagem.titulo': 'Check the PC',
   'checagem.explicacao':
     'Checks the Windows settings that most often crash or stutter the projects. Read-only: nothing changes until you click Fix.',
