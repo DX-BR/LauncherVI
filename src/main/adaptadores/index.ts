@@ -10,7 +10,7 @@ import { minixs } from './minixs'
 import { neo } from './neo'
 import { stivenlvdk } from './stivenlvdk'
 import type { Adapter } from './tipos'
-import { vodka, vodkaRdna, whiskey } from './vodka'
+import { vodka, vodkaRdna } from './vodka'
 
 const ADAPTADORES: Record<NomeAdaptador, Adapter> = {
   larpcity,
@@ -24,7 +24,6 @@ const ADAPTADORES: Record<NomeAdaptador, Adapter> = {
   'vodka-rdna': vodkaRdna,
   'larp-amd': larpAmd,
   stivenlvdk,
-  whiskey,
   aura
 }
 

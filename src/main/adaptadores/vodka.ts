@@ -76,13 +76,6 @@ export const pastaConfigVodka = (): string => pastaAppData('app.skuza.vodka')
 /** O vodka-launcher do vodka-rdna é o mesmo, mas com a pasta própria. */
 export const pastaConfigVodkaRdna = (): string => pastaAppData('app.vglalala.vodka-rdna')
 
-/**
- * O Bourbon (whiskey-launcher.exe) usa o mesmo launcher-config.json do vodka-launcher, na pasta
- * de configuração do app Tauri dele (identificador app.whiskey.launcher). Ele usa a pasta ao lado
- * do exe quando já há um launcher-config.json ali (modo portátil), o que o LauncherVI não cria.
- */
-export const pastaConfigWhiskey = (): string => pastaAppData('app.whiskey.launcher')
-
 interface ConfigVodka {
   paths?: { gameDir?: string; larpExe?: string; dataDir?: string; cacheDir?: string }
   [k: string]: unknown
@@ -266,22 +259,6 @@ export const vodkaRdna: Adapter = criarVodka({
   pastaConfig: pastaConfigVodkaRdna,
   componentes: () => [...COMPONENTES_VODKA_RDNA],
   ambienteDireto: (pasta) => ({ LARP_FSR_PATH: join(pasta, 'fsr') })
-})
-
-/**
- * Whiskey: fork do VODKA para NVIDIA RTX (ray tracing em hardware, 4K nativo), com o launcher
- * Bourbon (whiskey-launcher.exe) e o núcleo whiskey.exe. Os shaders de substituição vêm no zip; o
- * get-runtimes.ps1 é o do VODKA (mesmos componentes, mais o XeSS), então a escolha de extras na
- * tela vale para ele também. O Bourbon se atualiza sozinho por cima (com assinatura); o LauncherVI
- * só troca a instalação dele quando é ele quem atualiza.
- */
-export const whiskey: Adapter = criarVodka({
-  nome: 'Whiskey',
-  rotulo: 'whiskey',
-  exe: 'whiskey.exe',
-  launcherExe: 'whiskey-launcher.exe',
-  pastaConfig: pastaConfigWhiskey,
-  componentes: (extras) => componentesVodka(extras)
 })
 
 const dentroDeAlguma = (arquivo: string, pastas: string[]): boolean =>

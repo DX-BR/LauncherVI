@@ -50,7 +50,6 @@ const ASSETS_REAIS: Record<string, string[]> = {
   ],
   'vodka-rdna': ['vodka-rdna-win64.zip', 'SHA256SUMS.txt'],
   // Coletados em 13/12/2026 (v0.1.0 e v0.1.1).
-  whiskey: ['whiskey-win64.zip', 'whiskey-source.zip', 'SHA256SUMS.txt'],
   // Coletados em 13/12/2026: cada placa sai numa release própria (v1.1.0, v1.1.0-amd, v1.1.0-rx580).
   aura: [
     'AURA-v1.1.0-NVIDIA-windows.zip',
@@ -119,7 +118,6 @@ const ESPERADO: Record<string, Record<string, { completo: string[]; atualizacao?
   stivenlvdk: { padrao: { completo: ['StivenLVDK-v3.7.zip', 'StivenLVDK-v2.0.zip'] } },
   'vodka-rdna': { padrao: { completo: ['vodka-rdna-win64.zip'] } },
   'larp-amd': { padrao: { completo: ['larp-amd-4.7.3.zip', 'larp-amd-4.6.zip'] } },
-  whiskey: { padrao: { completo: ['whiskey-win64.zip'] } },
   aura: {
     nvidia: { completo: ['AURA-v1.1.0-NVIDIA-windows.zip', 'AURA-v1.0.3-windows-FULL.zip'] },
     amd: { completo: ['AURA-v1.1.0-AMD-windows.zip', 'AURA-v1.0.3-amd-EXPERIMENTAL-windows.zip'] },
@@ -148,13 +146,11 @@ describe('catálogo embutido', () => {
       'stivenlvdk',
       'vodka-rdna',
       'larp-amd',
-      'whiskey',
       'aura'
     ])
     expect(catalogo.projetos.filter((p) => p.experimental).map((p) => p.id)).toEqual([
       'larpcity-neo',
       'vodka-rdna',
-      'whiskey',
       'aura'
     ])
   })

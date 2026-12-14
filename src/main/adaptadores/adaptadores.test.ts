@@ -18,7 +18,6 @@ import {
   componentesVodka,
   pastaConfigVodka,
   pastaConfigVodkaRdna,
-  pastaConfigWhiskey,
   pathComUmCurl
 } from './vodka'
 
@@ -77,7 +76,6 @@ describe('outros adaptadores', () => {
     expect(modo('vodka-rdna')).toBe('por-cima')
     expect(modo('larp-amd')).toBe('por-cima')
     expect(modo('stivenlvdk')).toBe('por-cima')
-    expect(modo('whiskey')).toBe('por-cima')
     expect(modo('aura')).toBe('pasta-nova')
   })
   it('VODKA usa as pastas de saves do vodka-launcher (%APPDATA%\\app.skuza.vodka)', () => {
@@ -703,67 +701,6 @@ describe('StivenLVDK', () => {
       join(pasta, 'cache-amd')
     ])
     expect(ad.dataPaths(pasta)).toContain('data')
-  })
-})
-
-describe('whiskey', () => {
-  const ad = adaptadorDe('whiskey')
-  const pasta = join('apps', 'whiskey')
-
-  it('abre o Bourbon com a pasta própria (%APPDATA%\\app.whiskey.launcher)', async () => {
-    const c = ad.launch(pasta, { console: 'series-s', modo: 'launcher', pastaJogo: null })
-    expect(c.arquivo).toBe(join(pasta, 'whiskey-launcher.exe'))
-    expect(c.descricao).toBe('whiskey-launcher.exe')
-    expect(c.codigoDoJogo).toBe(false)
-    expect(c.env).toEqual({
-      LARP_DATA_DIR: join(pastaConfigWhiskey(), 'data'),
-      LARP_CACHE_DIR: join(pastaConfigWhiskey(), 'cache')
-    })
-    expect(pastaConfigWhiskey()).not.toBe(pastaConfigVodka())
-    const [cache] = await ad.pastasCache(pasta)
-    expect(cache).toMatchObject({ rotulo: 'Cache do Whiskey', externa: true, compartilhada: true })
-    expect(ad.pastasLogs(pasta)[0]).toBe(join(pastaConfigWhiskey(), 'logs'))
-  })
-
-  it('modo direto roda o whiskey.exe como o Bourbon', () => {
-    const c = ad.launch(pasta, { console: 'series-x', modo: 'direto', pastaJogo: 'D:\\Jogo' })
-    expect(c.arquivo).toBe(join(pasta, 'whiskey.exe'))
-    expect(c.args).toEqual([
-      'run',
-      join('D:\\Jogo', 'game_scarlett_master.exe'),
-      '--execute',
-      '--console',
-      'series-x'
-    ])
-    expect(c.descricao).toBe('whiskey.exe run --console series-x')
-    expect(c.codigoDoJogo).toBe(true)
-  })
-
-  it('baixa D3D12 e SDL3 mais os extras escolhidos', async () => {
-    const dir = await mkdtemp(join(tmpdir(), 'lvi-whiskey-'))
-    try {
-      await mkdir(join(dir, 'scripts'))
-      await writeFile(join(dir, 'scripts', 'get-runtimes.ps1'), '#')
-      const executar = vi.fn(async () => ({ codigo: 0, log: 'log', final: '' }))
-      await ad.install(
-        {
-          projeto: {} as never,
-          pastaJogo: null,
-          executar,
-          etapa: () => undefined,
-          avisar: () => undefined,
-          componentes: ['DLSS', 'Shaders']
-        },
-        dir
-      )
-      expect(executar).toHaveBeenCalledWith(
-        join(dir, 'scripts', 'get-runtimes.ps1'),
-        ['-Destination', dir, '-Components', 'D3D12,SDL3,DLSS'],
-        expect.objectContaining({ rotulo: 'whiskey-get-runtimes' })
-      )
-    } finally {
-      await rm(dir, { recursive: true, force: true })
-    }
   })
 })
 

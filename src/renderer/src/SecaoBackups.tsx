@@ -8,7 +8,7 @@ import { useI18n } from './i18n'
  * Projetos que guardam saves fora da pasta da instalação sem que o backup os alcance. Os do
  * Bandaid também ficam fora, mas entram no backup (`savesExternos` do adaptador).
  */
-const SAVES_FORA: ReadonlySet<string> = new Set(['vodka', 'vodka-rdna', 'whiskey'])
+const SAVES_FORA: ReadonlySet<string> = new Set(['vodka', 'vodka-rdna'])
 
 /** Backups dos saves: lista, abrir pasta e fazer um agora. */
 export function SecaoBackups({

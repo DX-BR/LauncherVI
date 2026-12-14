@@ -69,11 +69,6 @@ describe('compatibilidade', () => {
       expect(avaliar(p.id, RTX_3060)).toMatchObject({ nivel: 'ok', motivos: [] })
   })
 
-  it('Whiskey: só NVIDIA RTX', () => {
-    expect(avaliar('whiskey', RTX_3060).nivel).toBe('ok')
-    expect(avaliar('whiskey', RX_7800).nivel).toBe('incompativel')
-  })
-
   it('AURA: recomenda o pacote pelo modelo da placa', () => {
     expect(avaliar('aura', GTX_1660).varianteRecomendada).toBe('nvidia')
     expect(avaliar('aura', RTX_3060).varianteRecomendada).toBe('nvidia')

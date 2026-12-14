@@ -15,7 +15,6 @@ export const ADAPTADORES = [
   'vodka-rdna',
   'larp-amd',
   'stivenlvdk',
-  'whiskey',
   'aura'
 ] as const
 
