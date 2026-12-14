@@ -218,15 +218,12 @@ function Sessao({ sessao: s }: { sessao: SessaoJogo }): React.JSX.Element {
 export function PainelJogo({
   instalacao: inst,
   bloqueado,
-  acoesCrash,
-  versaoMods
+  acoesCrash
 }: {
   instalacao: InfoInstalacao
   /** Download ou instalação do projeto em andamento. */
   bloqueado: boolean
   acoesCrash: AcoesCrash
-  /** Muda quando os mods do projeto mudam (o "Jogar sem mods" só aparece com mods na pasta). */
-  versaoMods: number
 }): React.JSX.Element {
   const { t } = useI18n()
   const id = inst.projetoId
@@ -258,7 +255,7 @@ export function PainelJogo({
     return () => {
       vivo = false
     }
-  }, [id, inst.tag, inst.pasta, versaoMods])
+  }, [id, inst.tag, inst.pasta])
 
   const agir = (rotulo: string, acao: () => Promise<void>): void => {
     setErro(null)

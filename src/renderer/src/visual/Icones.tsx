@@ -48,6 +48,10 @@ export const IconeConfig = ({ className }: P): React.JSX.Element =>
     className
   )
 
+/** Peça de quebra-cabeça: os mods. */
+export const IconeMods = ({ className }: P): React.JSX.Element =>
+  base(<path d="M5 8h4a2 2 0 1 1 4 0h4v4a2 2 0 1 1 0 4v4H5z" />, className)
+
 export const IconePlay = ({ className }: P): React.JSX.Element => (
   <svg viewBox="0 0 24 24" width="18" height="18" className={className} aria-hidden="true">
     <path d="M7 4.5v15l12.5-7.5z" fill="currentColor" />

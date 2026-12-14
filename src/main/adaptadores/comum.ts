@@ -136,4 +136,13 @@ export const logsDaPasta = (pasta: string): string[] => [join(pasta, 'logs')]
  * `engine\aura.exe`, `bin\vodka.exe` → `<instalação>\mods`), além da `mods` ao lado do exe e da
  * `%LOCALAPPDATA%\larp\mods` (apps/larp/src/mods.rs).
  */
-export const modsNaInstalacao: ModsProjeto = { pasta: (pasta) => join(pasta, 'mods') }
+export const modsNaInstalacao: ModsProjeto = {
+  pasta: (pasta) => join(pasta, 'mods'),
+  extras: () => pastaLocalDoNucleo('larp')
+}
+
+/** `%LOCALAPPDATA%\<núcleo>\mods`, que o núcleo também carrega. */
+export function pastaLocalDoNucleo(nucleo: string): string[] {
+  const local = process.env['LOCALAPPDATA']
+  return local ? [join(local, nucleo, 'mods')] : []
+}

@@ -25,11 +25,23 @@ const subpasta = z
   .regex(/^[^/\\:*?"<>|]+(?:\/[^/\\:*?"<>|]+)*$/, 'pasta relativa, separada por "/"')
   .refine((s) => !s.split('/').some((p) => p === '..' || p === '.'), 'sem "." nem ".."')
 
+/** Categorias da página Mods (no estilo do PortWatch). */
+export const CATEGORIAS_MOD = [
+  'hooks',
+  'menus',
+  'jogabilidade',
+  'diversao',
+  'graficos',
+  'correcoes'
+] as const
+export type CategoriaMod = (typeof CATEGORIAS_MOD)[number]
+
 export const modSchema = z
   .object({
     id: slug,
     nome: textoCurto,
     descricao: textoCurto,
+    categoria: z.enum(CATEGORIAS_MOD),
     repo: z.string().regex(/^[\w.-]+\/[\w.-]+$/, 'formato esperado: dono/repositorio'),
     licenca: textoCurto,
     /**
@@ -47,6 +59,13 @@ export const modSchema = z
     incompativel: z.array(slug).default([]),
     /** Projetos do catálogo em que o mod funciona (pelo `id` do projeto). */
     projetos: z.array(slug).min(1),
+    /**
+     * Imagem do cartão, do próprio repositório do autor
+     * (`https://raw.githubusercontent.com/<dono>/<repo>/...`).
+     */
+    imagem: urlHttps.optional(),
+    /** Projetos da lista acima em que ninguém conferiu ainda (a tela avisa "sem teste"). */
+    naoTestado: z.array(slug).default([]),
     links: z
       .object({
         repo: urlHttps,
@@ -80,6 +99,24 @@ export const catalogoModsSchema = z
             })
         }
       }
+      const dono = m.repo.split('/')[0]!.toLowerCase()
+      if (
+        m.imagem &&
+        !m.imagem.toLowerCase().startsWith(`https://raw.githubusercontent.com/${dono}/`)
+      )
+        ctx.addIssue({
+          code: 'custom',
+          path: ['mods', i, 'imagem'],
+          message: `a imagem precisa vir do repositório do autor (raw.githubusercontent.com/${dono}/...)`
+        })
+      for (const id of m.naoTestado) {
+        if (!m.projetos.includes(id))
+          ctx.addIssue({
+            code: 'custom',
+            path: ['mods', i, 'naoTestado'],
+            message: `${id} não está em "projetos"`
+          })
+      }
       for (const outro of m.incompativel) {
         const par = c.mods.find((x) => x.id === outro)
         if (par && !par.incompativel.includes(m.id))
@@ -100,6 +137,9 @@ export interface ModListado {
   id: string
   nome: string
   descricao: string
+  categoria: CategoriaMod
+  /** Ninguém conferiu este mod neste projeto ainda. */
+  semTeste: boolean
   repo: string
   licenca: string
   links: Mod['links']
@@ -130,6 +170,8 @@ export interface ModManual {
   pasta: string
   /** Fica na pasta `mods` da instalação (e não numa pasta compartilhada). */
   daInstalacao: boolean
+  /** Desligado pelo launcher do projeto (está na pasta dele, como o `mods_off` do VODKA). */
+  desligado?: boolean
 }
 
 export interface InfoMods {
@@ -140,6 +182,38 @@ export interface InfoMods {
   /** O projeto aceita "Jogar sem mods" (`LARP_NO_MODS=1`). */
   semMods: boolean
   /** Aviso quando as releases dos mods não puderam ser consultadas. */
+  aviso?: string
+}
+
+/** Um mod do catálogo na página Mods, com os projetos em que funciona. */
+export interface ModDoCatalogo {
+  id: string
+  nome: string
+  descricao: string
+  categoria: CategoriaMod
+  /** Imagem do cartão (do repositório do autor), ou null. */
+  imagem: string | null
+  repo: string
+  licenca: string
+  links: Mod['links']
+  requer: string[]
+  incompativel: string[]
+  /** Projetos do catálogo em que funciona (`testado: false`: ninguém conferiu ainda). */
+  projetos: { id: string; nome: string; testado: boolean }[]
+  ultima: { tag: string; publicadoEm: string } | null
+}
+
+/** Um projeto instalado que aceita mods, com o estado da pasta `mods` dele. */
+export interface ProjetoComMods {
+  id: string
+  nome: string
+  info: InfoMods
+}
+
+/** Tudo o que a página Mods mostra. */
+export interface VisaoMods {
+  mods: ModDoCatalogo[]
+  projetos: ProjetoComMods[]
   aviso?: string
 }
 

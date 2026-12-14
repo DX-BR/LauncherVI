@@ -738,8 +738,7 @@ async function registerIpc(): Promise<void> {
       return { releases: r.releases, ...(r.aviso && { aviso: r.aviso }) }
     },
     semMods: (p) => jogador.aceitaSemMods(p),
-    pastasExtras: () =>
-      process.env['LOCALAPPDATA'] ? [join(process.env['LOCALAPPDATA'], 'larp', 'mods')] : [],
+    projetos: () => carregarCatalogo().projetos,
     fetch: buscarNaRede,
     registrar: (linha) => logLauncher.info(linha)
   })
@@ -747,6 +746,11 @@ async function registerIpc(): Promise<void> {
     const forcar =
       typeof opcoes === 'object' && opcoes !== null && 'forcar' in opcoes && opcoes.forcar === true
     return gerenciadorMods.info(projetoPorId(id), { forcar })
+  })
+  ipcMain.handle(IpcChannels.getModsOverview, (_e, opcoes: unknown) => {
+    const forcar =
+      typeof opcoes === 'object' && opcoes !== null && 'forcar' in opcoes && opcoes.forcar === true
+    return gerenciadorMods.visao({ forcar })
   })
   ipcMain.handle(IpcChannels.installMod, (_e, id: unknown, modId: unknown) =>
     gerenciadorMods.instalar(projetoPorId(id), modId)

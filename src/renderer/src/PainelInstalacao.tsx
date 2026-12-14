@@ -17,8 +17,7 @@ export function PainelInstalacao({
   download,
   sessao,
   aoMudar,
-  acoesCrash,
-  versaoMods
+  acoesCrash
 }: {
   instalacao: InfoInstalacao
   /** Nome da variante instalada (só quando o projeto tem mais de uma). */
@@ -28,8 +27,6 @@ export function PainelInstalacao({
   sessao: SessaoJogo | null
   aoMudar: (mensagens?: string[]) => void
   acoesCrash: AcoesCrash
-  /** Muda quando os mods do projeto mudam. */
-  versaoMods: number
 }): React.JSX.Element {
   const { t, fmt } = useI18n()
   const [erro, setErro] = useState<string | null>(null)
@@ -118,12 +115,7 @@ export function PainelInstalacao({
       )}
 
       {!inst.pastaAusente && (
-        <PainelJogo
-          instalacao={inst}
-          bloqueado={ativo}
-          acoesCrash={acoesCrash}
-          versaoMods={versaoMods}
-        />
+        <PainelJogo instalacao={inst} bloqueado={ativo} acoesCrash={acoesCrash} />
       )}
 
       {confirmando === null && (

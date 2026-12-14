@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
@@ -19,7 +19,9 @@ import {
   ligarArquivos,
   lerManifesto,
   MANIFESTO,
-  removerArquivos
+  removerArquivos,
+  sincronizarLigados,
+  type LocalMods
 } from './mods'
 
 const projeto = (id: string): Projeto => {
@@ -68,7 +70,21 @@ const ASSETS_REAIS: Record<string, { sim: string[]; nao: string[] }> = {
   },
   runanywhere: { sim: ['RunAnywhere-1.0.0.zip'], nao: ['RunAnywhere-1.0.0.zip.sha256'] },
   vicemetric: { sim: ['ViceMetric.asi', 'ViceMetric.ini'], nao: [] },
-  viceradio: { sim: ['viceradio-2.0.0.zip'], nao: [] }
+  viceradio: { sim: ['viceradio-2.0.0.zip'], nao: [] },
+  // Do PortWatch (14/12/2026).
+  achievements: { sim: ['SumoNoir-Achievements-3.1.1.zip'], nao: ['Achievements.dll'] },
+  vibrant: { sim: ['VIbrant-v0.13.7.zip'], nao: [] },
+  vicecrash: { sim: ['ViceCrash-v1.2.0-win64.zip'], nao: ['SHA256SUMS.txt'] },
+  hudmeters: {
+    sim: ['HudMeters-1.0.3.zip'],
+    nao: ['HudMeters-1.0.3.zip.sha256', 'hud-meters-trailer.mp4']
+  },
+  missionreplay: {
+    sim: ['MissionReplay-0.14.0.zip'],
+    nao: ['MissionReplay-0.14.0.zip.sha256', 'mission-replay-menu-clip.mp4']
+  },
+  bodyguards: { sim: ['PersistentBodyguard-v1.0.2.zip'], nao: ['SHA256SUMS.txt'] },
+  heavyweight: { sim: ['HeavyWeight-0.27.2.zip'], nao: [] }
 }
 
 describe('catalog/mods.json', () => {
@@ -80,9 +96,12 @@ describe('catalog/mods.json', () => {
         expect(adaptadorDe(projeto(id).adaptador).mods, `${m.id} em ${id}`).toBeDefined()
       }
     }
-    // VODKA (o launcher dele cuida dos mods), Clancy e MiniXS ficam de fora (decidido em 14/12/2026).
-    for (const id of ['vodka', 'vodka-rdna', 'clancy', 'minixs'])
-      expect(adaptadorDe(projeto(id).adaptador).mods, id).toBeUndefined()
+    // O MiniXS não tem pasta mods própria (o núcleo dele lê só a %LOCALAPPDATA%\larp\mods).
+    expect(adaptadorDe(projeto('minixs').adaptador).mods).toBeUndefined()
+    // VODKA e Clancy entraram em 14/12/2026 (a página Mods); o VODKA usa o mods_off do launcher dele.
+    const vodka = adaptadorDe(projeto('vodka').adaptador).mods!
+    expect(vodka.desligados?.('C:\\v')).toBe(join('C:\\v', 'mods_off'))
+    expect(adaptadorDe(projeto('clancy').adaptador).mods?.variavelSemMods).toBe('CLANCY_NO_MODS')
   })
 
   it('a regex de cada mod pega os assets certos da release e só eles', () => {
@@ -98,6 +117,7 @@ describe('catalog/mods.json', () => {
       id: 'a',
       nome: 'A',
       descricao: 'x',
+      categoria: 'menus',
       repo: 'x/a',
       licenca: 'MIT',
       assets: '^a\\.zip$',
@@ -120,6 +140,22 @@ describe('catalog/mods.json', () => {
     expect(() =>
       validarCatalogoMods({ versao: 1, mods: [{ ...mod, subpasta: '../fora' }] })
     ).toThrow()
+    expect(() =>
+      validarCatalogoMods({ versao: 1, mods: [{ ...mod, naoTestado: ['clancy'] }] })
+    ).toThrow(/clancy não está em "projetos"/)
+    expect(() =>
+      validarCatalogoMods({ versao: 1, mods: [{ ...mod, categoria: 'outra' }] })
+    ).toThrow()
+    // A imagem só do repositório do próprio autor.
+    expect(() =>
+      validarCatalogoMods({ versao: 1, mods: [{ ...mod, imagem: 'https://i.imgur.com/abc.png' }] })
+    ).toThrow(/repositório do autor/)
+    expect(
+      validarCatalogoMods({
+        versao: 1,
+        mods: [{ ...mod, imagem: 'https://raw.githubusercontent.com/X/a/main/capa.png' }]
+      }).mods[0]?.imagem
+    ).toBeDefined()
   })
 })
 
@@ -254,6 +290,49 @@ describe('ligar, desligar e remover', () => {
   })
 })
 
+describe('mods_off do VODKA', () => {
+  const vh = { id: 'vicehook', nome: 'ViceHook' }
+  const local = (): LocalMods => ({
+    mods,
+    desligados: join(base, 'inst', 'mods_off'),
+    desligadosProprios: false
+  })
+
+  it('desliga e liga pela pasta do vodka-launcher, que fica mesmo vazia', async () => {
+    const l = local()
+    await aplicarArquivos(
+      l,
+      vh,
+      await pacote('a', { 'ViceHook.dll': 'h', 'Mod/x.txt': 'x' }),
+      'v1',
+      agora
+    )
+    await ligarArquivos(l, vh, false)
+    expect(await readdir(l.desligados)).toEqual(['ViceHook.dll'])
+    expect(await lerSe(join(mods, 'ViceHook.dll'))).toBeNull()
+    expect(await lerSe(join(mods, 'Mod', 'x.txt'))).toBe('x')
+    await ligarArquivos(l, vh, true)
+    expect(await lerSe(join(mods, 'ViceHook.dll'))).toBe('h')
+    expect(await readdir(l.desligados)).toEqual([])
+    await removerArquivos(l, vh)
+    expect(await readdir(l.desligados)).toEqual([])
+  })
+
+  it('acompanha o que o vodka-launcher ligou ou desligou', async () => {
+    const l = local()
+    await aplicarArquivos(l, vh, await pacote('a', { 'ViceHook.dll': 'h' }), 'v1', agora)
+    await mkdir(l.desligados, { recursive: true })
+    await rename(join(mods, 'ViceHook.dll'), join(l.desligados, 'ViceHook.dll'))
+    expect((await sincronizarLigados(l)).mods['vicehook']?.ligado).toBe(false)
+    expect((await lerManifesto(mods)).mods['vicehook']?.ligado).toBe(false)
+    await rename(join(l.desligados, 'ViceHook.dll'), join(mods, 'ViceHook.dll'))
+    expect((await sincronizarLigados(l)).mods['vicehook']?.ligado).toBe(true)
+    // Sumiu das duas pastas: fica como estava (a tela mostra o arquivo faltando).
+    await rm(join(mods, 'ViceHook.dll'))
+    expect((await sincronizarLigados(l)).mods['vicehook']?.ligado).toBe(true)
+  })
+})
+
 describe('escolherRelease', () => {
   const mod = carregarCatalogoMods().mods.find((m) => m.id === 'runanywhere')!
   const rel = (tag: string, data: string, preRelease: boolean, assets: string[]): ReleaseGh => ({
@@ -312,10 +391,14 @@ describe('GerenciadorMods', () => {
     }
   }
 
-  function montar(releases: Record<string, ReleaseGh[]>, extra: { ocupado?: string } = {}) {
+  function montar(
+    releases: Record<string, ReleaseGh[]>,
+    extra: { ocupado?: string; projetoId?: string } = {}
+  ) {
     const pastaInst = join(base, 'inst')
+    const projetoId = extra.projetoId ?? 'larpcity'
     const inst: Instalacao = {
-      projetoId: 'larpcity',
+      projetoId,
       varianteId: 'nvidia',
       tag: 'v1.3.0',
       pasta: pastaInst,
@@ -326,7 +409,8 @@ describe('GerenciadorMods', () => {
       pastaLocal: join(base, 'local'),
       catalogo: () => catalogo,
       adaptador: (p) => adaptadorDe(p.adaptador),
-      instalacao: async (id) => (id === 'larpcity' ? inst : null),
+      instalacao: async (id) => (id === projetoId ? inst : null),
+      projetos: () => carregarCatalogo().projetos,
       ocupado: () => extra.ocupado ?? null,
       releases: async (repo) => ({ releases: releases[repo] ?? [] }),
       semMods: async () => true,
@@ -488,8 +572,61 @@ describe('GerenciadorMods', () => {
   it('não mexe nos mods com o jogo aberto; projeto sem pasta mods não tem info', async () => {
     const g = montar({}, { ocupado: 'Feche o jogo antes de mexer nos mods.' })
     await expect(g.instalar(projeto('larpcity'), 'vicehook')).rejects.toThrow(/Feche o jogo/)
-    expect(await g.info(projeto('vodka'))).toBeNull()
+    expect(await g.info(projeto('minixs'))).toBeNull()
     expect(await g.info(projeto('delusion'))).toBeNull() // não instalado
     await expect(g.instalar(projeto('larpcity'), 'nada')).rejects.toThrow(/Mod desconhecido/)
+  })
+
+  it('a visão da página Mods: catálogo com categoria e os projetos instalados', async () => {
+    const g = montar({
+      '0x000NULL/vicehook': [
+        await release('v0.9.1', [
+          { nome: 'ViceHook-0.9.1-windows-x64.zip', dados: zipViceHook('1') }
+        ])
+      ]
+    })
+    const v = await g.visao()
+    expect(v.mods.map((m) => m.id).sort()).toEqual(Object.keys(ASSETS_REAIS).sort())
+    const k = v.mods.find((m) => m.id === 'kerosene')!
+    expect(k.categoria).toBe('menus')
+    expect(k.projetos.find((p) => p.id === 'clancy')).toEqual({
+      id: 'clancy',
+      nome: 'Clancy',
+      testado: false
+    })
+    expect(k.projetos.find((p) => p.id === 'vodka')?.testado).toBe(true)
+    expect(v.mods.find((m) => m.id === 'vicehook')?.ultima?.tag).toBe('v0.9.1')
+    expect(v.projetos.map((p) => p.id)).toEqual(['larpcity'])
+    expect(v.projetos[0]?.info.mods.find((m) => m.id === 'kerosene')?.semTeste).toBe(false)
+  })
+
+  it('no VODKA: instala na mods, desliga no mods_off e lista o que o vodka-launcher desligou', async () => {
+    const g = montar(
+      {
+        '0x000NULL/vicehook': [
+          await release('v0.9.1', [
+            { nome: 'ViceHook-0.9.1-windows-x64.zip', dados: zipViceHook('1') }
+          ])
+        ]
+      },
+      { projetoId: 'vodka' }
+    )
+    const vodka = projeto('vodka')
+    const off = join(base, 'inst', 'mods_off')
+    await mkdir(off, { recursive: true })
+    await writeFile(join(off, 'UberIVHello.asi'), 'u')
+    await g.instalar(vodka, 'vicehook')
+    expect(await lerSe(join(mods, 'ViceHook.dll'))).toBe('hook 1')
+    await g.ligar(vodka, 'vicehook', false)
+    expect((await readdir(off)).sort()).toEqual(['UberIVHello.asi', 'ViceHook.dll', 'ViceMenu.asi'])
+    const info = await g.info(vodka)
+    expect(info?.mods.find((m) => m.id === 'vicehook')?.instalado?.ligado).toBe(false)
+    expect(info?.mods.find((m) => m.id === 'runanywhere')?.semTeste).toBe(true)
+    expect(info?.manuais).toContainEqual({
+      nome: 'UberIVHello.asi',
+      pasta: off,
+      daInstalacao: true,
+      desligado: true
+    })
   })
 })

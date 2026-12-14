@@ -224,6 +224,12 @@ function criarVodka(o: OpcoesVodka): Adapter {
       )
     },
     dataPaths: () => ['data', 'settings.ini', 'launcher-config.json', 'bindings.ini'],
+    // O vodka.exe carrega a `mods` ao lado dele; o vodka-launcher desliga um mod movendo-o para
+    // `mods_off`, e o LauncherVI usa a mesma pasta para os dois concordarem.
+    mods: {
+      pasta: (pasta) => join(pasta, 'mods'),
+      desligados: (pasta) => join(pasta, 'mods_off')
+    },
     // Fora da instalação e usado tanto pelo vodka-launcher quanto pelo modo direto.
     pastasCache: async () => [
       {

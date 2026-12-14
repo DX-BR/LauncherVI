@@ -9,10 +9,11 @@ import { ID_SECAO_CHECAGEM } from './SecaoChecagem'
 import { TelaConfiguracoes } from './TelaConfiguracoes'
 import { TelaDownloads } from './TelaDownloads'
 import { TelaGuia } from './TelaGuia'
+import { TelaMods } from './TelaMods'
 import { pedirJogar } from './pedidoJogar'
 import { TelaProjeto } from './TelaProjeto'
 import { Cenario } from './visual/Cenario'
-import { IconeConfig, IconeDownload, IconeJogos } from './visual/Icones'
+import { IconeConfig, IconeDownload, IconeJogos, IconeMods } from './visual/Icones'
 import { Notificacoes } from './visual/Notificacoes'
 import { AtalhoVisual } from './visual/SeletorVisual'
 
@@ -20,6 +21,7 @@ type Tela =
   | { tipo: 'inicio' }
   | { tipo: 'projeto'; id: string }
   | { tipo: 'downloads' }
+  | { tipo: 'mods'; projeto?: string }
   | { tipo: 'config'; foco?: 'checagem' }
   | { tipo: 'guia' }
 
@@ -174,6 +176,7 @@ function Conteudo(): React.JSX.Element {
           t('nav.downloads'),
           ativos > 0 && <span className="contador">{ativos}</span>
         )}
+        {aba('mods', <IconeMods />, t('nav.mods'))}
         {aba('config', <IconeConfig />, t('nav.configuracoes'))}
         <div className="rodape-lateral">
           {online && (
@@ -203,9 +206,13 @@ function Conteudo(): React.JSX.Element {
             voltar={() => setTela({ tipo: 'inicio' })}
             irConfiguracoes={irConfiguracoes}
             irChecagem={() => setTela({ tipo: 'config', foco: 'checagem' })}
+            irMods={(id) => setTela({ tipo: 'mods', projeto: id })}
           />
         )}
         {tela.tipo === 'downloads' && <TelaDownloads abrir={abrir} />}
+        {tela.tipo === 'mods' && (
+          <TelaMods key={tela.projeto ?? ''} projetoInicial={tela.projeto} abrirProjeto={abrir} />
+        )}
         {tela.tipo === 'config' && (
           <TelaConfiguracoes abrirGuia={() => setTela({ tipo: 'guia' })} />
         )}

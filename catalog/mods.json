@@ -5,6 +5,8 @@
       "id": "vicehook",
       "nome": "ViceHook",
       "descricao": "Script hook e carregador de plugins .asi, com o ViceMenu (mod menu, abre no F4). Os plugins abaixo precisam dele.",
+      "categoria": "hooks",
+      "imagem": "https://raw.githubusercontent.com/0x000NULL/vicehook/HEAD/assets/social-preview.png",
       "repo": "0x000NULL/vicehook",
       "licenca": "MIT",
       "assets": "^ViceHook-[\\d.]+-windows-x64\\.zip$",
@@ -19,8 +21,12 @@
         "larp-amd",
         "aura",
         "stivenlvdk",
-        "bandaid"
+        "bandaid",
+        "vodka",
+        "vodka-rdna",
+        "clancy"
       ],
+      "naoTestado": ["vodka-rdna", "clancy"],
       "links": {
         "repo": "https://github.com/0x000NULL/vicehook",
         "releases": "https://github.com/0x000NULL/vicehook/releases"
@@ -30,6 +36,8 @@
       "id": "kerosene",
       "nome": "Kerosene",
       "descricao": "Mod menu e trainer do modo história. Traz a própria cópia do ViceHook.dll, por isso não fica junto do ViceHook oficial nem dos plugins dele.",
+      "categoria": "menus",
+      "imagem": "https://raw.githubusercontent.com/ACDevkit/Kerosene/HEAD/data/banner.png",
       "repo": "ACDevkit/Kerosene",
       "licenca": "MIT",
       "assets": "^Kerosene-[\\w.-]+-larp\\.zip$",
@@ -43,8 +51,12 @@
         "larp-amd",
         "aura",
         "stivenlvdk",
-        "bandaid"
+        "bandaid",
+        "vodka",
+        "vodka-rdna",
+        "clancy"
       ],
+      "naoTestado": ["vodka-rdna", "clancy"],
       "links": {
         "repo": "https://github.com/ACDevkit/Kerosene",
         "releases": "https://github.com/ACDevkit/Kerosene/releases"
@@ -54,6 +66,7 @@
       "id": "runanywhere",
       "nome": "RunAnywhere",
       "descricao": "Correr e dar sprint onde o jogo obriga a andar. F6 liga e desliga dentro do jogo.",
+      "categoria": "jogabilidade",
       "repo": "SkyJinXX/RunAnywhere",
       "licenca": "MIT",
       "assets": "^RunAnywhere-[\\d.]+\\.zip$",
@@ -67,8 +80,12 @@
         "larp-amd",
         "aura",
         "stivenlvdk",
-        "bandaid"
+        "bandaid",
+        "vodka",
+        "vodka-rdna",
+        "clancy"
       ],
+      "naoTestado": ["vodka", "vodka-rdna", "clancy"],
       "links": {
         "repo": "https://github.com/SkyJinXX/RunAnywhere",
         "releases": "https://github.com/SkyJinXX/RunAnywhere/releases"
@@ -78,6 +95,7 @@
       "id": "vicemetric",
       "nome": "ViceMetric",
       "descricao": "Painéis dos veículos em km/h em vez de mph.",
+      "categoria": "jogabilidade",
       "repo": "ZdradaKali/ViceMetric",
       "licenca": "MIT",
       "assets": "^ViceMetric\\.(asi|ini)$",
@@ -90,8 +108,12 @@
         "larp-amd",
         "aura",
         "stivenlvdk",
-        "bandaid"
+        "bandaid",
+        "vodka",
+        "vodka-rdna",
+        "clancy"
       ],
+      "naoTestado": ["vodka", "vodka-rdna", "clancy"],
       "links": {
         "repo": "https://github.com/ZdradaKali/ViceMetric",
         "releases": "https://github.com/ZdradaKali/ViceMetric/releases"
@@ -101,6 +123,8 @@
       "id": "viceradio",
       "nome": "ViceRadio",
       "descricao": "Uma estação de rádio no jogo tocando as suas músicas (a pasta Músicas do Windows, sem configurar nada).",
+      "categoria": "diversao",
+      "imagem": "https://raw.githubusercontent.com/Ember-ReD/ViceRadio/refs/heads/main/assets/readme/cover.png",
       "repo": "Ember-ReD/ViceRadio",
       "licenca": "AGPL-3.0",
       "assets": "^viceradio-[\\d.]+\\.zip$",
@@ -114,11 +138,288 @@
         "larp-amd",
         "aura",
         "stivenlvdk",
-        "bandaid"
+        "bandaid",
+        "vodka",
+        "vodka-rdna",
+        "clancy"
       ],
+      "naoTestado": ["vodka-rdna", "clancy"],
       "links": {
         "repo": "https://github.com/Ember-ReD/ViceRadio",
         "releases": "https://github.com/Ember-ReD/ViceRadio/releases"
+      }
+    },
+    {
+      "id": "achievements",
+      "nome": "SumoNoir Achievements",
+      "descricao": "Conquistas com aviso e som ao destravar, a lista de progresso no F11 e a checklist de 100% do próprio jogo. Tudo numa DLL, sem precisar do ViceHook.",
+      "categoria": "diversao",
+      "imagem": "https://raw.githubusercontent.com/Sumo1433/SumoNoir-Achievements/main/docs/game/own-list.jpg",
+      "repo": "Sumo1433/SumoNoir-Achievements",
+      "licenca": "MIT",
+      "assets": "^SumoNoir-Achievements-[\\d.]+\\.zip$",
+      "subpasta": "mods",
+      "projetos": [
+        "larpcity",
+        "larpcity-neo",
+        "delusion",
+        "dilih",
+        "larp-amd",
+        "aura",
+        "stivenlvdk",
+        "bandaid",
+        "vodka",
+        "vodka-rdna",
+        "clancy"
+      ],
+      "naoTestado": [
+        "larpcity-neo",
+        "delusion",
+        "dilih",
+        "aura",
+        "stivenlvdk",
+        "bandaid",
+        "vodka-rdna",
+        "clancy"
+      ],
+      "links": {
+        "repo": "https://github.com/Sumo1433/SumoNoir-Achievements",
+        "releases": "https://github.com/Sumo1433/SumoNoir-Achievements/releases"
+      }
+    },
+    {
+      "id": "vibrant",
+      "nome": "VIbrant",
+      "descricao": "Luzes de emergência mais fortes e realistas: reflexos em vermelho e azul, padrões de sirene e as viaturas da IA com as luzes ligadas. Ajustes no VIbrant.ini.",
+      "categoria": "graficos",
+      "imagem": "https://raw.githubusercontent.com/properrrr/VIbrant/main/assets/VIbrant-logo.png",
+      "repo": "properrrr/VIbrant",
+      "licenca": "GPL-3.0",
+      "assets": "^VIbrant-v[\\d.]+\\.zip$",
+      "incluir": "^VIbrant\\.(dll|ini)$",
+      "projetos": [
+        "larpcity",
+        "larpcity-neo",
+        "delusion",
+        "dilih",
+        "larp-amd",
+        "aura",
+        "stivenlvdk",
+        "bandaid",
+        "vodka",
+        "vodka-rdna",
+        "clancy"
+      ],
+      "naoTestado": [
+        "larpcity-neo",
+        "delusion",
+        "dilih",
+        "larp-amd",
+        "aura",
+        "stivenlvdk",
+        "bandaid",
+        "vodka-rdna",
+        "clancy"
+      ],
+      "links": {
+        "repo": "https://github.com/properrrr/VIbrant",
+        "releases": "https://github.com/properrrr/VIbrant/releases"
+      }
+    },
+    {
+      "id": "vicecrash",
+      "nome": "ViceCrash",
+      "descricao": "Registra o que aconteceu quando o jogo cai (erro, registradores e módulos carregados) para mandar no relato do bug. Os relatórios ficam em %LOCALAPPDATA%\\ViceSuite\\ViceCrash.",
+      "categoria": "correcoes",
+      "repo": "PEVsufferer/ViceCrash",
+      "licenca": "GPL-3.0",
+      "assets": "^ViceCrash-v[\\d.]+-win64\\.zip$",
+      "incluir": "^ViceCrash\\.(asi|ini)$",
+      "projetos": [
+        "larpcity",
+        "larpcity-neo",
+        "delusion",
+        "dilih",
+        "larp-amd",
+        "aura",
+        "stivenlvdk",
+        "bandaid",
+        "vodka",
+        "vodka-rdna",
+        "clancy"
+      ],
+      "naoTestado": [
+        "larpcity-neo",
+        "delusion",
+        "dilih",
+        "larp-amd",
+        "aura",
+        "stivenlvdk",
+        "bandaid",
+        "vodka-rdna",
+        "clancy"
+      ],
+      "links": {
+        "repo": "https://github.com/PEVsufferer/ViceCrash",
+        "releases": "https://github.com/PEVsufferer/ViceCrash/releases"
+      }
+    },
+    {
+      "id": "hudmeters",
+      "nome": "HudMeters",
+      "descricao": "Medidores na tela da relação com os personagens e do perfil criminoso, com um menu para subir, baixar e travar os valores.",
+      "categoria": "jogabilidade",
+      "imagem": "https://raw.githubusercontent.com/bwcon/vice-hud-meters/main/docs/media/cover.jpg",
+      "repo": "bwcon/vice-hud-meters",
+      "licenca": "GPL-3.0",
+      "assets": "^HudMeters-[\\d.]+\\.zip$",
+      "requer": ["vicehook"],
+      "projetos": [
+        "larpcity",
+        "larpcity-neo",
+        "delusion",
+        "dilih",
+        "larp-amd",
+        "aura",
+        "stivenlvdk",
+        "bandaid",
+        "vodka",
+        "vodka-rdna",
+        "clancy"
+      ],
+      "naoTestado": [
+        "larpcity-neo",
+        "delusion",
+        "dilih",
+        "larp-amd",
+        "aura",
+        "stivenlvdk",
+        "bandaid",
+        "vodka-rdna",
+        "clancy"
+      ],
+      "links": {
+        "repo": "https://github.com/bwcon/vice-hud-meters",
+        "releases": "https://github.com/bwcon/vice-hud-meters/releases"
+      }
+    },
+    {
+      "id": "missionreplay",
+      "nome": "Mission & Moments Replay",
+      "descricao": "Jogue de novo as missões da história já terminadas, do começo ou da sua parte favorita. Faz um backup dos saves antes.",
+      "categoria": "jogabilidade",
+      "imagem": "https://raw.githubusercontent.com/bwcon/vice-mission-replay/main/docs/media/cover.jpg",
+      "repo": "bwcon/vice-mission-replay",
+      "licenca": "GPL-3.0",
+      "assets": "^MissionReplay-[\\d.]+\\.zip$",
+      "requer": ["vicehook"],
+      "projetos": [
+        "larpcity",
+        "larpcity-neo",
+        "delusion",
+        "dilih",
+        "larp-amd",
+        "aura",
+        "stivenlvdk",
+        "bandaid",
+        "vodka",
+        "vodka-rdna",
+        "clancy"
+      ],
+      "naoTestado": [
+        "larpcity-neo",
+        "delusion",
+        "dilih",
+        "larp-amd",
+        "aura",
+        "stivenlvdk",
+        "bandaid",
+        "vodka-rdna",
+        "clancy"
+      ],
+      "links": {
+        "repo": "https://github.com/bwcon/vice-mission-replay",
+        "releases": "https://github.com/bwcon/vice-mission-replay/releases"
+      }
+    },
+    {
+      "id": "bodyguards",
+      "nome": "Persistent Bodyguards",
+      "descricao": "Contrate até 7 guarda-costas e deixe guardas em pontos do mapa: eles seguem, lutam e voltam quando você carrega o jogo.",
+      "categoria": "jogabilidade",
+      "imagem": "https://raw.githubusercontent.com/affifuddin-hazam/persistent-bodyguard/main/art/banner-1280x720.png",
+      "repo": "affifuddin-hazam/persistent-bodyguard",
+      "licenca": "GPL-3.0",
+      "assets": "^PersistentBodyguard-v[\\d.]+\\.zip$",
+      "subpasta": "mods",
+      "requer": ["vicehook"],
+      "projetos": [
+        "larpcity",
+        "larpcity-neo",
+        "delusion",
+        "dilih",
+        "larp-amd",
+        "aura",
+        "stivenlvdk",
+        "bandaid",
+        "vodka",
+        "vodka-rdna",
+        "clancy"
+      ],
+      "naoTestado": [
+        "larpcity",
+        "larpcity-neo",
+        "delusion",
+        "dilih",
+        "larp-amd",
+        "aura",
+        "stivenlvdk",
+        "bandaid",
+        "vodka-rdna",
+        "clancy"
+      ],
+      "links": {
+        "repo": "https://github.com/affifuddin-hazam/persistent-bodyguard",
+        "releases": "https://github.com/affifuddin-hazam/persistent-bodyguard/releases"
+      }
+    },
+    {
+      "id": "heavyweight",
+      "nome": "HeavyWeight",
+      "descricao": "Addon do Kerosene com mais níveis de peso para Lucia e Jason, ajustáveis no menu do Kerosene.",
+      "categoria": "diversao",
+      "imagem": "https://raw.githubusercontent.com/sweetbellly/heavy-weight-kerosene/main/screenshots/lucia-on-the-couch.jpg",
+      "repo": "sweetbellly/heavy-weight-kerosene",
+      "licenca": "GPL-3.0",
+      "assets": "^HeavyWeight-[\\d.]+\\.zip$",
+      "subpasta": "mods",
+      "requer": ["kerosene"],
+      "projetos": [
+        "larpcity",
+        "larpcity-neo",
+        "delusion",
+        "dilih",
+        "larp-amd",
+        "aura",
+        "stivenlvdk",
+        "bandaid",
+        "vodka",
+        "vodka-rdna",
+        "clancy"
+      ],
+      "naoTestado": [
+        "larpcity-neo",
+        "delusion",
+        "dilih",
+        "aura",
+        "stivenlvdk",
+        "bandaid",
+        "vodka-rdna",
+        "clancy"
+      ],
+      "links": {
+        "repo": "https://github.com/sweetbellly/heavy-weight-kerosene",
+        "releases": "https://github.com/sweetbellly/heavy-weight-kerosene/releases"
       }
     }
   ]

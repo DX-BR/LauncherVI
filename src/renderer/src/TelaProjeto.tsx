@@ -12,7 +12,7 @@ import { useI18n } from './i18n'
 import { PainelInstalacao } from './PainelInstalacao'
 import { SecaoBackups } from './SecaoBackups'
 import { SecaoCache } from './SecaoCache'
-import { SecaoMods } from './SecaoMods'
+import { ResumoMods } from './TelaMods'
 import { SecaoSaves } from './SecaoSaves'
 import { FaixaChecagem, LinhaPaginacao } from './SecaoChecagem'
 import { SecaoVersoes } from './SecaoVersoes'
@@ -29,13 +29,16 @@ export function TelaProjeto({
   projeto: p,
   voltar,
   irConfiguracoes,
-  irChecagem
+  irChecagem,
+  irMods
 }: {
   projeto: Projeto
   voltar: () => void
   irConfiguracoes: () => void
   /** Abre Configurações já na "Checar o PC". */
   irChecagem: () => void
+  /** Abre a página Mods filtrada neste projeto. */
+  irMods: (projetoId: string) => void
 }): React.JSX.Element {
   const { t, compat: textosCompat } = useI18n()
   const { hw, pastaJogo, recarregarInstalacoes, conferencia } = useDados()
@@ -47,8 +50,6 @@ export function TelaProjeto({
   const [aba, setAba] = useState<'projeto' | 'config'>('projeto')
   /** Conta as cópias de saves (o backup do destino aparece na lista de backups). */
   const [savesTrocados, setSavesTrocados] = useState(0)
-  /** Conta as mudanças nos mods (o "Jogar sem mods" só aparece com mods na pasta). */
-  const [versaoMods, setVersaoMods] = useState(0)
   /** Preset já escolhido ao abrir a aba (vindo do aviso de crash) e quantas vezes foi pedido. */
   const [presetPedido, setPresetPedido] = useState<{ preset: PresetJogo; n: number } | null>(null)
   const config = useConfigJogo(p.id, `${inst?.pasta}:${inst?.tag}:${sessao?.fase}`)
@@ -181,7 +182,6 @@ export function TelaProjeto({
                   : null,
                 checarPc: irChecagem
               }}
-              versaoMods={versaoMods}
             />
           )}
 
@@ -203,13 +203,11 @@ export function TelaProjeto({
             onMudou={() => setSavesTrocados((n) => n + 1)}
           />
 
-          <SecaoMods
+          <ResumoMods
             projeto={p}
             instalacao={inst}
-            bloqueado={ativo}
-            rodando={rodando}
             versao={`${inst?.tag}:${download?.fase}`}
-            onMudou={() => setVersaoMods((n) => n + 1)}
+            gerenciar={() => irMods(p.id)}
           />
 
           <SecaoBackups

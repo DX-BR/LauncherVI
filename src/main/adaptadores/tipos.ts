@@ -217,8 +217,8 @@ export interface Adapter {
   /** Versão que o próprio pacote diz ter (para quem se atualiza sozinho). */
   lerVersao?(pasta: string): Promise<string | null>
   /**
-   * Pasta `mods` que o núcleo do larp carrega (PLANO_RECURSOS etapa 12): os `.dll`/`.asi` do topo
-   * dela, a não ser com `LARP_NO_MODS=1`. Ausente: sem gerenciador de mods (VODKA, Clancy, MiniXS).
+   * Pasta `mods` que o núcleo carrega (PLANO_RECURSOS etapa 12): os `.dll`/`.asi` do topo dela, a
+   * não ser com `semMods` = 1. Ausente: sem gerenciador de mods (MiniXS).
    */
   mods?: ModsProjeto
 }
@@ -227,4 +227,13 @@ export interface Adapter {
 export interface ModsProjeto {
   /** Pasta `mods` absoluta a partir da pasta da instalação. */
   pasta(pasta: string): string
+  /**
+   * Onde ficam os `.dll`/`.asi` dos mods desligados, quando o launcher do projeto já tem uma pasta
+   * para isso (VODKA: `mods_off`, ao lado da `mods`). Ausente: `mods\.launchervi-desligados`.
+   */
+  desligados?(pasta: string): string
+  /** Outras pastas que o núcleo também carrega (ex.: %LOCALAPPDATA%\larp\mods). */
+  extras?(): string[]
+  /** Variável que desliga os mods do núcleo (padrão: LARP_NO_MODS). */
+  variavelSemMods?: string
 }

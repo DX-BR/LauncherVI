@@ -27,7 +27,7 @@ import type { OpcoesJogar, RecursosJogo, ResultadoAcao, ResultadoFechar, SessaoJ
 import type { ListaVersoes, ResumoProjeto } from './releases'
 import type { FonteSaves, ResultadoCopiaSaves, SavesProjeto } from './saves'
 import type { AndamentoShaders, InfoShaders, OpcoesShaders } from './shaders'
-import type { InfoMods, ResultadoMod } from './mods'
+import type { InfoMods, ResultadoMod, VisaoMods } from './mods'
 import type { InfoConfigJogo, MudancaJogo, PresetJogo, ResultadoConfigJogo } from './settingsJogo'
 
 export interface AppInfo {
@@ -124,9 +124,11 @@ export interface LauncherApi {
    * projeto não aceita mods ou não está instalado. `forcar` consulta as releases de novo.
    */
   getMods(projetoId: string, opcoes?: { forcar?: boolean }): Promise<InfoMods | null>
+  /** A página Mods: o catálogo de mods e cada projeto instalado que aceita mods. */
+  getModsOverview(opcoes?: { forcar?: boolean }): Promise<VisaoMods>
   /** Instala o mod (ou atualiza para a versão mais nova), conferindo o SHA-256 da release. */
   installMod(projetoId: string, modId: string): Promise<ResultadoMod>
-  /** Liga ou desliga o mod (os .dll/.asi vão para uma subpasta que o larp não lê). */
+  /** Liga ou desliga o mod (os .dll/.asi vão para uma pasta que o núcleo não lê). */
   setModEnabled(projetoId: string, modId: string, ligado: boolean): Promise<ResultadoMod>
   /** Apaga os arquivos que o LauncherVI instalou para o mod. */
   removeMod(projetoId: string, modId: string): Promise<ResultadoMod>
@@ -332,6 +334,7 @@ export const IpcChannels = {
   copySaves: 'saves:copy',
   openSavesFolder: 'saves:open',
   getMods: 'mods:info',
+  getModsOverview: 'mods:overview',
   installMod: 'mods:install',
   setModEnabled: 'mods:enable',
   removeMod: 'mods:remove',

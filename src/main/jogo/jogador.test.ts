@@ -152,8 +152,27 @@ describe('Jogador', () => {
       expect(salvas['larp-amd']?.modo).toBe('launcher')
     })
 
-    it('sem script com Start-Process (DropItLikeItsHot, VODKA) não oferece nem joga sem mods', async () => {
-      for (const id of ['dilih', 'vodka']) {
+    it('VODKA: vai pelo modo direto com LARP_NO_MODS=1 no vodka.exe', async () => {
+      const { jogador, comandos, salvas } = montar('vodka', { temMods: async () => true })
+      expect((await jogador.recursos(projeto('vodka'))).semMods).toBe(true)
+      await jogador.jogar(projeto('vodka'), { modo: 'launcher', semMods: true })
+      const c = comandos[0]!
+      expect(c.arquivo).toBe(join(pastaInst, 'vodka.exe'))
+      expect(c.env?.['LARP_NO_MODS']).toBe('1')
+      expect(c.descricao).toMatch(/sem mods$/)
+      expect(salvas['vodka']?.modo).toBe('launcher')
+    })
+
+    it('VODKA sem a pasta do jogo não tem como ir pelo modo direto', async () => {
+      const { jogador } = montar('vodka', {
+        temMods: async () => true,
+        pastaJogo: async () => null
+      })
+      expect((await jogador.recursos(projeto('vodka'))).semMods).toBe(false)
+    })
+
+    it('sem script com Start-Process (DropItLikeItsHot) e pelo Clancy Launcher, não', async () => {
+      for (const id of ['dilih', 'clancy']) {
         const { jogador } = montar(id, { temMods: async () => true })
         expect((await jogador.recursos(projeto(id))).semMods).toBe(false)
         await expect(jogador.jogar(projeto(id), { semMods: true })).rejects.toThrow(

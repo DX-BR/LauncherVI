@@ -6,6 +6,7 @@ import type { Chave } from './pt'
 export const en: Record<Chave, string> = {
   'nav.projetos': 'Projects',
   'nav.downloads': 'Downloads',
+  'nav.mods': 'Mods',
   'nav.configuracoes': 'Settings',
 
   'acao.instalar': 'Install',
@@ -237,8 +238,6 @@ export const en: Record<Chave, string> = {
     '{n} saves copied from {origem}. The previous ones are in the backup {pasta}.',
 
   'mods.titulo': 'Mods',
-  'mods.explicacao':
-    "Mods for larp's mods folder, downloaded from each author's releases with the SHA-256 checked. Files you put there by hand are never replaced.",
   'mods.verificar': 'Check for updates',
   'mods.abrirPasta': 'Open mods folder',
   'mods.carregando': 'Checking the mods…',
@@ -260,9 +259,53 @@ export const en: Record<Chave, string> = {
   'mods.editados': 'Settings you changed: {arquivos}.',
   'mods.faltando': 'Missing files: {arquivos}. Install again to restore them.',
   'mods.mantidos': 'Your settings were kept: {arquivos}.',
-  'mods.manuais': 'Put there by hand (LauncherVI leaves them alone): {arquivos}.',
-  'mods.manuaisCompartilhada': 'In {pasta}, which larp also loads for every project: {arquivos}.',
   'mods.jogoAberto': 'Close the game to change the mods.',
+  'mods.abaCatalogo': 'Catalog',
+  'mods.modsDo': '{projeto} mods',
+  'mods.adicionar': 'Add mods',
+  'mods.abrirProjeto': 'Open project',
+  'mods.resumoPort':
+    '{n} installed by LauncherVI ({ligados} on) and {manuais} file(s) put there by hand.',
+  'mods.instaladosPeloLauncher': 'Installed by LauncherVI',
+  'mods.nenhumInstaladoPort': 'No mods installed by LauncherVI on {projeto}.',
+  'mods.verCatalogoPara': 'See mods for {projeto}',
+  'mods.postosAMao': 'Put there by hand',
+  'mods.postosAMaoDica':
+    "Files you (or the project's launcher) put in the folder. LauncherVI leaves them alone: to remove one, open the mods folder.",
+  'mods.nenhumManual': 'No files put there by hand.',
+  'mods.desligadoPeloLauncher': "turned off by the project's launcher",
+  'mods.subtitulo':
+    "Pick a mod and the project to install it in. Everything comes from each author's releases with the SHA-256 checked, and files you put there by hand are never replaced. Each project has its own mods folder.",
+  'mods.buscar': 'Search mods…',
+  'mods.maisNoPortwatch': 'More mods on PortWatch.',
+  'mods.categoria': 'Category',
+  'mods.todas': 'All',
+  'mods.cat.hooks': 'Hooks',
+  'mods.cat.menus': 'Menus',
+  'mods.cat.jogabilidade': 'Gameplay',
+  'mods.cat.diversao': 'Fun',
+  'mods.cat.graficos': 'Graphics',
+  'mods.cat.correcoes': 'Fixes',
+  'mods.projeto': 'Project',
+  'mods.todosProjetos': 'All projects',
+  'mods.funcionaEm': 'Works on:',
+  'mods.semTeste': 'untested',
+  'mods.semTesteDica': 'Nobody has checked this mod on this project yet.',
+  'mods.avisoSemTeste':
+    "Nobody has checked {mod} on {projeto} yet. If the game doesn't start or crashes, turn the mod off or remove it here.",
+  'mods.instalarEm': 'Install in',
+  'mods.nenhumDestino': 'None of the installed projects takes this mod.',
+  'mods.instaleUmProjeto': 'Install one of these projects to use it: {projetos}.',
+  'mods.nenhumProjeto':
+    'No installed project takes mods yet. Install a project (LarpCity, VODKA, Clancy, AURA…) and come back.',
+  'mods.nenhumMod': 'No mods match these filters.',
+  'mods.gerenciar': 'Manage mods',
+  'mods.resumo': 'Installed: {mods}.',
+  'mods.resumoNenhum': 'No mods installed by LauncherVI.',
+  'mods.resumoManuais': 'Plus {n} file(s) put there by hand.',
+  'mods.operacao': "Wait for the project's download or install to finish.",
+  'mods.manuaisCompartilhada':
+    'In {pasta}, which the core also loads for all its projects: {arquivos}.',
 
   'cache.titulo': 'Cache and disk space',
   'cache.explicacao':

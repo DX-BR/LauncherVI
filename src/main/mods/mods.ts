@@ -20,9 +20,12 @@ import {
   type CatalogoMods,
   type InfoMods,
   type Mod,
+  type ModDoCatalogo,
   type ModListado,
   type ModManual,
-  type ResultadoMod
+  type ProjetoComMods,
+  type ResultadoMod,
+  type VisaoMods
 } from '@shared/mods'
 import type { AssetGh, ReleaseGh } from '@shared/releases'
 import type { Adapter } from '../adaptadores/tipos'
@@ -53,6 +56,30 @@ export type Manifesto = z.infer<typeof manifestoSchema>
 
 export class ErroMods extends Error {}
 
+/** As pastas de mods de uma instalação. */
+export interface LocalMods {
+  /** A pasta `mods` (onde fica o manifesto). */
+  mods: string
+  /** Onde ficam os `.dll`/`.asi` dos mods desligados. */
+  desligados: string
+  /** A pasta dos desligados é do LauncherVI (sai quando fica vazia). */
+  desligadosProprios: boolean
+}
+
+/** O padrão: os desligados numa subpasta da `mods`, que o núcleo não lê. */
+export const localPadrao = (pastaMods: string): LocalMods => ({
+  mods: pastaMods,
+  desligados: join(pastaMods, DESLIGADOS),
+  desligadosProprios: true
+})
+
+const local = (p: string | LocalMods): LocalMods => (typeof p === 'string' ? localPadrao(p) : p)
+
+/** Apaga a pasta dos desligados se ficou vazia e é do LauncherVI. */
+async function limparDesligados(l: LocalMods): Promise<void> {
+  if (l.desligadosProprios) await rmdir(l.desligados).catch(() => undefined)
+}
+
 export async function lerManifesto(pastaMods: string): Promise<Manifesto> {
   try {
     return manifestoSchema.parse(JSON.parse(await readFile(join(pastaMods, MANIFESTO), 'utf8')))
@@ -71,11 +98,14 @@ async function gravarManifesto(pastaMods: string, m: Manifesto): Promise<void> {
 /** Arquivo que o larp carrega quando está no topo da pasta (o que se move ao desligar). */
 const carregavel = (rel: string): boolean => !rel.includes('/') && ehArquivoDeMod(rel)
 
-/** Onde um arquivo do mod está agora: os carregáveis de um mod desligado ficam em DESLIGADOS. */
-export function caminhoDoArquivo(pastaMods: string, rel: string, ligado: boolean): string {
-  return !ligado && carregavel(rel)
-    ? join(pastaMods, DESLIGADOS, rel)
-    : join(pastaMods, ...rel.split('/'))
+/** Onde um arquivo do mod está agora: os carregáveis de um mod desligado ficam nos desligados. */
+export function caminhoDoArquivo(
+  pastaMods: string | LocalMods,
+  rel: string,
+  ligado: boolean
+): string {
+  const l = local(pastaMods)
+  return !ligado && carregavel(rel) ? join(l.desligados, rel) : join(l.mods, ...rel.split('/'))
 }
 
 const chave = (rel: string): string => rel.toLowerCase()
@@ -129,13 +159,15 @@ export interface ResultadoAplicar {
  * o arquivo que saiu do pacote é apagado se ninguém mexeu nele.
  */
 export async function aplicarArquivos(
-  pastaMods: string,
+  pastas: string | LocalMods,
   mod: Pick<Mod, 'id' | 'nome'>,
   conteudo: string,
   tag: string,
   agora: Date,
   nomesMods: (id: string) => string = (id) => id
 ): Promise<ResultadoAplicar> {
+  const l = local(pastas)
+  const pastaMods = l.mods
   const manifesto = await lerManifesto(pastaMods)
   const anterior = manifesto.mods[mod.id]
   const ligado = anterior?.ligado ?? true
@@ -163,8 +195,8 @@ export async function aplicarArquivos(
     }
     if (doAnterior.has(chave(rel))) continue
     // Ligado ou desligado, o mesmo nome em qualquer das duas pastas atrapalha.
-    for (const l of [true, false]) {
-      if (await existe(caminhoDoArquivo(pastaMods, rel, l))) {
+    for (const l of [true, false] as const) {
+      if (await existe(caminhoDoArquivo(pastas, rel, l))) {
         conflitos.push(rel)
         break
       }
@@ -179,12 +211,12 @@ export async function aplicarArquivos(
   const mantidos: string[] = []
   for (const rel of novos) {
     const origem = join(conteudo, ...rel.split('/'))
-    const destino = caminhoDoArquivo(pastaMods, rel, ligado)
+    const destino = caminhoDoArquivo(l, rel, ligado)
     const hash = await sha256DoArquivo(origem)
     arquivos[rel] = hash
     const ant = doAnterior.get(chave(rel))
     if (ant && !ehArquivoDeMod(rel)) {
-      const atual = await hashSeExistir(caminhoDoArquivo(pastaMods, ant.r, ligado))
+      const atual = await hashSeExistir(caminhoDoArquivo(l, ant.r, ligado))
       if (atual !== null && atual !== ant.h && atual !== hash) {
         mantidos.push(rel)
         continue
@@ -198,7 +230,7 @@ export async function aplicarArquivos(
   const sairam: string[] = []
   for (const { r, h } of doAnterior.values()) {
     if (novosChaves.has(chave(r))) continue
-    const caminho = caminhoDoArquivo(pastaMods, r, ligado)
+    const caminho = caminhoDoArquivo(l, r, ligado)
     if ((await hashSeExistir(caminho)) === h) await rm(caminho, { force: true })
     sairam.push(r)
   }
@@ -210,20 +242,21 @@ export async function aplicarArquivos(
   return { registro, mantidos }
 }
 
-/** Liga ou desliga: move os `.dll`/`.asi` do topo entre a pasta `mods` e a DESLIGADOS. */
+/** Liga ou desliga: move os `.dll`/`.asi` do topo entre a pasta `mods` e a dos desligados. */
 export async function ligarArquivos(
-  pastaMods: string,
+  pastas: string | LocalMods,
   mod: Pick<Mod, 'id' | 'nome'>,
   ligado: boolean
 ): Promise<void> {
-  const manifesto = await lerManifesto(pastaMods)
+  const l = local(pastas)
+  const manifesto = await lerManifesto(l.mods)
   const reg = manifesto.mods[mod.id]
   if (!reg) throw new ErroMods(`O ${mod.nome} não está instalado.`)
   if (reg.ligado === ligado) return
   const mover = Object.keys(reg.arquivos).filter(carregavel)
   for (const rel of mover) {
-    const destino = caminhoDoArquivo(pastaMods, rel, ligado)
-    if ((await existe(destino)) && (await existe(caminhoDoArquivo(pastaMods, rel, !ligado))))
+    const destino = caminhoDoArquivo(l, rel, ligado)
+    if ((await existe(destino)) && (await existe(caminhoDoArquivo(l, rel, !ligado))))
       throw new ErroMods(
         `Já existe outro ${rel} em ${dirname(destino)}. Nada foi alterado; tire esse arquivo de lá e tente de novo.`
       )
@@ -231,9 +264,9 @@ export async function ligarArquivos(
   const movidos: string[] = []
   try {
     for (const rel of mover) {
-      const de = caminhoDoArquivo(pastaMods, rel, !ligado)
+      const de = caminhoDoArquivo(l, rel, !ligado)
       if (!(await existe(de))) continue
-      const para = caminhoDoArquivo(pastaMods, rel, ligado)
+      const para = caminhoDoArquivo(l, rel, ligado)
       await mkdir(dirname(para), { recursive: true })
       await rename(de, para)
       movidos.push(rel)
@@ -241,32 +274,33 @@ export async function ligarArquivos(
   } catch (e) {
     // Desfaz o que já moveu (um arquivo em uso pelo jogo não se move).
     for (const rel of movidos)
-      await rename(
-        caminhoDoArquivo(pastaMods, rel, ligado),
-        caminhoDoArquivo(pastaMods, rel, !ligado)
-      ).catch(() => undefined)
+      await rename(caminhoDoArquivo(l, rel, ligado), caminhoDoArquivo(l, rel, !ligado)).catch(
+        () => undefined
+      )
     throw new ErroMods(
       `Não deu para ${ligado ? 'ligar' : 'desligar'} o ${mod.nome}: ${e instanceof Error ? e.message : String(e)}`
     )
   }
   // Só sai se ficou vazia.
-  await rmdir(join(pastaMods, DESLIGADOS)).catch(() => undefined)
+  await limparDesligados(l)
   reg.ligado = ligado
-  await gravarManifesto(pastaMods, manifesto)
+  await gravarManifesto(l.mods, manifesto)
 }
 
 /** Apaga os arquivos do mod (só os que ele instalou) e as pastas que ficaram vazias. */
 export async function removerArquivos(
-  pastaMods: string,
+  pastas: string | LocalMods,
   mod: Pick<Mod, 'id' | 'nome'>
 ): Promise<void> {
+  const l = local(pastas)
+  const pastaMods = l.mods
   const manifesto = await lerManifesto(pastaMods)
   const reg = manifesto.mods[mod.id]
   if (!reg) throw new ErroMods(`O ${mod.nome} não está instalado.`)
   const rels = Object.keys(reg.arquivos)
   for (const rel of rels) {
     try {
-      await rm(caminhoDoArquivo(pastaMods, rel, reg.ligado), { force: true })
+      await rm(caminhoDoArquivo(l, rel, reg.ligado), { force: true })
     } catch (e) {
       throw new ErroMods(
         `Não deu para apagar ${rel} (o jogo está aberto?): ${e instanceof Error ? e.message : String(e)}`
@@ -274,14 +308,39 @@ export async function removerArquivos(
     }
   }
   await apagarPastasVazias(pastaMods, rels)
-  await rmdir(join(pastaMods, DESLIGADOS)).catch(() => undefined)
+  await limparDesligados(l)
   delete manifesto.mods[mod.id]
   await gravarManifesto(pastaMods, manifesto)
 }
 
+/**
+ * Acompanha o launcher do projeto: se ele moveu os carregáveis de um mod para a pasta dos
+ * desligados (o vodka-launcher usa `mods_off`), ou de volta, o manifesto passa a dizer o mesmo.
+ */
+export async function sincronizarLigados(pastas: string | LocalMods): Promise<Manifesto> {
+  const l = local(pastas)
+  const manifesto = await lerManifesto(l.mods)
+  let mudou = false
+  for (const reg of Object.values(manifesto.mods)) {
+    const rels = Object.keys(reg.arquivos).filter(carregavel)
+    if (!rels.length) continue
+    const contar = async (ligado: boolean): Promise<number> => {
+      let n = 0
+      for (const rel of rels) if (await existe(caminhoDoArquivo(l, rel, ligado))) n++
+      return n
+    }
+    if ((await contar(reg.ligado)) === 0 && (await contar(!reg.ligado)) > 0) {
+      reg.ligado = !reg.ligado
+      mudou = true
+    }
+  }
+  if (mudou) await gravarManifesto(l.mods, manifesto)
+  return manifesto
+}
+
 /** Arquivos do mod que mudaram e que sumiram desde a instalação. */
 async function conferirRegistro(
-  pastaMods: string,
+  pastaMods: string | LocalMods,
   reg: RegistroMod
 ): Promise<{ editados: string[]; faltando: string[] }> {
   const editados: string[] = []
@@ -347,7 +406,9 @@ export interface OpcoesMods {
   releases: (repo: string, forcar: boolean) => Promise<{ releases: ReleaseGh[]; aviso?: string }>
   /** O projeto aceita "Jogar sem mods". */
   semMods: (projeto: Projeto) => Promise<boolean>
-  /** Outras pastas que o núcleo também carrega (ex.: %LOCALAPPDATA%\larp\mods). */
+  /** Projetos do catálogo (para a página Mods). */
+  projetos?: () => Projeto[]
+  /** Troca as pastas extras do adaptador (testes). */
   pastasExtras?: () => string[]
   fetch?: typeof fetch
   agora?: () => Date
@@ -372,12 +433,75 @@ export class GerenciadorMods {
     return this.op.catalogo().mods.find((m) => m.id === id)?.nome ?? id
   }
 
-  /** Pasta `mods` do projeto instalado; null se o projeto não tem mods ou não está instalado. */
-  private async pasta(projeto: Projeto): Promise<string | null> {
+  /** Pastas de mods do projeto instalado; null se o projeto não tem mods ou não está instalado. */
+  private async pasta(projeto: Projeto): Promise<LocalMods | null> {
     const ad = this.op.adaptador(projeto)
     if (!ad.mods) return null
     const inst = await this.op.instalacao(projeto.id)
-    return inst ? ad.mods.pasta(inst.pasta) : null
+    if (!inst) return null
+    const mods = ad.mods.pasta(inst.pasta)
+    const desligados = ad.mods.desligados?.(inst.pasta)
+    return desligados ? { mods, desligados, desligadosProprios: false } : localPadrao(mods)
+  }
+
+  /** Outras pastas que o núcleo do projeto também carrega. */
+  private extras(projeto: Projeto): string[] {
+    return this.op.pastasExtras?.() ?? this.op.adaptador(projeto).mods?.extras?.() ?? []
+  }
+
+  /** A versão mais nova publicada do mod (null se não deu para consultar). */
+  private async ultima(
+    m: Mod,
+    forcar: boolean,
+    avisos: Set<string>
+  ): Promise<ModListado['ultima']> {
+    try {
+      const r = await this.op.releases(m.repo, forcar)
+      if (r.aviso) avisos.add(r.aviso)
+      const escolhida = escolherRelease(m, r.releases)
+      return escolhida
+        ? { tag: escolhida.release.tag, publicadoEm: escolhida.release.publicadoEm }
+        : null
+    } catch (e) {
+      avisos.add(
+        `Não deu para consultar as versões dos mods: ${e instanceof Error ? e.message : String(e)}`
+      )
+      return null
+    }
+  }
+
+  /** Tudo o que a página Mods mostra: o catálogo e cada projeto instalado que aceita mods. */
+  async visao({ forcar = false }: { forcar?: boolean } = {}): Promise<VisaoMods> {
+    const todos = this.op.projetos?.() ?? []
+    const avisos = new Set<string>()
+    const mods: ModDoCatalogo[] = []
+    for (const m of this.op.catalogo().mods) {
+      mods.push({
+        id: m.id,
+        nome: m.nome,
+        descricao: m.descricao,
+        categoria: m.categoria,
+        imagem: m.imagem ?? null,
+        repo: m.repo,
+        licenca: m.licenca,
+        links: m.links,
+        requer: m.requer.map((id) => this.nome(id)),
+        incompativel: m.incompativel.map((id) => this.nome(id)),
+        projetos: m.projetos.flatMap((id) => {
+          const p = todos.find((x) => x.id === id)
+          return p ? [{ id, nome: p.nome, testado: !m.naoTestado.includes(id) }] : []
+        }),
+        ultima: await this.ultima(m, forcar, avisos)
+      })
+    }
+    const projetos: ProjetoComMods[] = []
+    for (const p of todos) {
+      const info = await this.info(p)
+      if (!info) continue
+      if (info.aviso) avisos.add(info.aviso)
+      projetos.push({ id: p.id, nome: p.nome, info })
+    }
+    return { mods, projetos, ...(avisos.size && { aviso: [...avisos].join(' ') }) }
   }
 
   async info(
@@ -386,27 +510,18 @@ export class GerenciadorMods {
   ): Promise<InfoMods | null> {
     const pasta = await this.pasta(projeto)
     if (!pasta) return null
-    const manifesto = await lerManifesto(pasta)
+    const manifesto = await sincronizarLigados(pasta)
     const avisos = new Set<string>()
     const mods: ModListado[] = []
     for (const m of this.doProjeto(projeto)) {
-      let ultima: ModListado['ultima'] = null
-      try {
-        const r = await this.op.releases(m.repo, forcar)
-        if (r.aviso) avisos.add(r.aviso)
-        const escolhida = escolherRelease(m, r.releases)
-        if (escolhida)
-          ultima = { tag: escolhida.release.tag, publicadoEm: escolhida.release.publicadoEm }
-      } catch (e) {
-        avisos.add(
-          `Não deu para consultar as versões dos mods: ${e instanceof Error ? e.message : String(e)}`
-        )
-      }
+      const ultima = await this.ultima(m, forcar, avisos)
       const reg = manifesto.mods[m.id]
       mods.push({
         id: m.id,
         nome: m.nome,
         descricao: m.descricao,
+        categoria: m.categoria,
+        semTeste: m.naoTestado.includes(projeto.id),
         repo: m.repo,
         licenca: m.licenca,
         links: m.links,
@@ -425,17 +540,21 @@ export class GerenciadorMods {
         aviso: reg ? this.avisoInstalado(m, manifesto) : null
       })
     }
-    const manuais: ModManual[] = (await carregaveisManuais(pasta, manifesto)).map((nome) => ({
+    const manuais: ModManual[] = (await carregaveisManuais(pasta.mods, manifesto)).map((nome) => ({
       nome,
-      pasta,
+      pasta: pasta.mods,
       daInstalacao: true
     }))
-    for (const extra of this.op.pastasExtras?.() ?? []) {
+    // Os que o launcher do projeto desligou (na pasta dele, como o mods_off do VODKA).
+    if (!pasta.desligadosProprios)
+      for (const nome of await carregaveisManuais(pasta.desligados, manifesto))
+        manuais.push({ nome, pasta: pasta.desligados, daInstalacao: true, desligado: true })
+    for (const extra of this.extras(projeto)) {
       for (const nome of await carregaveisManuais(extra, null))
         manuais.push({ nome, pasta: extra, daInstalacao: false })
     }
     return {
-      pasta,
+      pasta: pasta.mods,
       mods,
       manuais,
       semMods: await this.op.semMods(projeto),
@@ -469,7 +588,7 @@ export class GerenciadorMods {
   }
 
   /** Roda uma operação por projeto de cada vez, com o jogo fechado. */
-  private async exclusivo<T>(projeto: Projeto, acao: (pasta: string) => Promise<T>): Promise<T> {
+  private async exclusivo<T>(projeto: Projeto, acao: (pasta: LocalMods) => Promise<T>): Promise<T> {
     const motivo = this.op.ocupado(projeto.id)
     if (motivo) throw new ErroMods(motivo)
     if (this.emAndamento.has(projeto.id))
@@ -478,6 +597,7 @@ export class GerenciadorMods {
     if (!pasta) throw new ErroMods(`${projeto.nome} não está instalado ou não aceita mods.`)
     this.emAndamento.add(projeto.id)
     try {
+      await sincronizarLigados(pasta)
       return await acao(pasta)
     } finally {
       this.emAndamento.delete(projeto.id)
@@ -488,7 +608,7 @@ export class GerenciadorMods {
   async instalar(projeto: Projeto, modId: unknown): Promise<ResultadoMod> {
     const m = this.mod(modId, projeto)
     return this.exclusivo(projeto, async (pasta) => {
-      const manifesto = await lerManifesto(pasta)
+      const manifesto = await lerManifesto(pasta.mods)
       const anterior = manifesto.mods[m.id]
       if (!anterior) {
         const bloqueio = this.bloqueio(m, manifesto)
@@ -574,7 +694,7 @@ export class GerenciadorMods {
     const m = this.mod(modId, projeto)
     return this.exclusivo(projeto, async (pasta) => {
       await removerArquivos(pasta, m)
-      const dependentes = Object.keys((await lerManifesto(pasta)).mods).filter((id) =>
+      const dependentes = Object.keys((await lerManifesto(pasta.mods)).mods).filter((id) =>
         this.op
           .catalogo()
           .mods.find((x) => x.id === id)
@@ -590,8 +710,8 @@ export class GerenciadorMods {
   async temMods(projeto: Projeto): Promise<boolean> {
     const pasta = await this.pasta(projeto)
     if (!pasta) return false
-    if (await temModsNaPasta(pasta)) return true
-    for (const extra of this.op.pastasExtras?.() ?? []) if (await temModsNaPasta(extra)) return true
+    if (await temModsNaPasta(pasta.mods)) return true
+    for (const extra of this.extras(projeto)) if (await temModsNaPasta(extra)) return true
     return false
   }
 
@@ -599,7 +719,7 @@ export class GerenciadorMods {
   async pastaParaAbrir(projeto: Projeto): Promise<string> {
     const pasta = await this.pasta(projeto)
     if (!pasta) throw new ErroMods(`${projeto.nome} não está instalado ou não aceita mods.`)
-    await mkdir(pasta, { recursive: true })
-    return pasta
+    await mkdir(pasta.mods, { recursive: true })
+    return pasta.mods
   }
 }

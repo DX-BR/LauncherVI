@@ -72,6 +72,14 @@ export interface OpcoesJogador {
   intervaloFecharMs?: number
 }
 
+/** Como iniciar o projeto sem mods. */
+interface SemMods {
+  modo: ModoJogo
+  comando: ComandoJogo
+  /** Variável que desliga os mods do núcleo (LARP_NO_MODS, CLANCY_NO_MODS). */
+  variavel: string
+}
+
 export class ErroJogo extends Error {}
 
 const nomes = (ps: { nome: string }[]): string[] => [...new Set(ps.map((p) => p.nome))]
@@ -135,26 +143,37 @@ export class Jogador {
   }
 
   /**
-   * "Jogar sem mods" (`LARP_NO_MODS=1`): o projeto tem pasta `mods` e é iniciado por um script do
-   * larp que abre o núcleo com `Start-Process`. O script apaga as `LARP_*` que recebe, então a
-   * variável entra pelo mesmo intermediário da preparação de shaders, logo antes do núcleo abrir.
-   * Pelo launcher próprio do projeto não dá para garantir: vai pelo modo direto, se houver.
+   * "Jogar sem mods" (`LARP_NO_MODS=1`, ou a variável do núcleo do projeto): o projeto tem pasta
+   * `mods` e abre o núcleo direto (o vodka.exe no modo direto) ou por um script do larp que o abre
+   * com `Start-Process`. O script apaga as `LARP_*` que recebe, então a variável entra pelo mesmo
+   * intermediário da preparação de shaders, logo antes do núcleo abrir. Pelo launcher próprio do
+   * projeto não dá para garantir (o do Clancy define CLANCY_NO_MODS sozinho): vai pelo modo direto,
+   * se houver.
    */
   private async modoSemMods(
     ad: Adapter,
     pasta: string,
     op: { console: ConsoleJogo; modo: ModoJogo; pastaJogo: string | null }
-  ): Promise<{ modo: ModoJogo; comando: ComandoJogo } | null> {
+  ): Promise<SemMods | null> {
     if (!ad.mods) return null
+    const variavel = ad.mods.variavelSemMods ?? 'LARP_NO_MODS'
     const modos: ModoJogo[] = [
       op.modo,
       ...(ad.modos?.includes('direto') ? ['direto' as const] : [])
     ]
-    for (const modo of modos) {
-      const comando = ad.launch(pasta, { ...op, modo })
-      if (extname(comando.arquivo).toLowerCase() !== '.ps1' || !comando.codigoDoJogo) continue
+    for (const modo of [...new Set(modos)]) {
+      let comando: ComandoJogo
+      try {
+        comando = ad.launch(pasta, { ...op, modo })
+      } catch {
+        continue // ex.: o modo direto sem a pasta do jogo
+      }
+      if (!comando.codigoDoJogo) continue
+      const ext = extname(comando.arquivo).toLowerCase()
+      if (ext === '.exe') return { modo, comando, variavel }
+      if (ext !== '.ps1') continue
       const texto = await readFile(comando.arquivo, 'utf8').catch(() => '')
-      if (/\bStart-Process\b/i.test(texto)) return { modo, comando }
+      if (/\bStart-Process\b/i.test(texto)) return { modo, comando, variavel }
     }
     return null
   }
@@ -168,7 +187,7 @@ export class Jogador {
     return !!(await this.modoSemMods(ad, inst.pasta, {
       console: padrao.console ?? 'series-s',
       modo: padrao.modo ?? 'launcher',
-      pastaJogo: null
+      pastaJogo: await this.op.pastaJogo()
     }))
   }
 
@@ -239,7 +258,7 @@ export class Jogador {
     })
 
     const comando = semMods
-      ? await this.comandoSemMods(semMods.comando)
+      ? await this.comandoSemMods(semMods)
       : ad.launch(inst.pasta, { console: consoleJogo, modo, pastaJogo })
     const log = await this.arquivoLog(`jogo-${projeto.id}`)
     const inicio = this.agora()
@@ -568,12 +587,17 @@ export class Jogador {
 
   // ---- auxiliares ----
 
-  /** O comando do projeto por dentro do SCRIPT_INJETAR, com `LARP_NO_MODS=1` e a saída de sempre. */
-  private async comandoSemMods(c: ComandoJogo): Promise<ComandoJogo> {
+  /**
+   * O comando com a variável que desliga os mods: direto no núcleo, ou por dentro do
+   * SCRIPT_INJETAR (com a saída de sempre) quando é um script do larp.
+   */
+  private async comandoSemMods({ comando: c, variavel }: SemMods): Promise<ComandoJogo> {
+    if (extname(c.arquivo).toLowerCase() !== '.ps1')
+      return { ...c, env: { ...c.env, [variavel]: '1' }, descricao: `${c.descricao} sem mods` }
     const script = join(this.op.pastaLocal, 'tmp', 'jogar-sem-mods.ps1')
     await mkdir(join(this.op.pastaLocal, 'tmp'), { recursive: true })
     await writeFile(script, SCRIPT_INJETAR)
-    const p = comandoComInjecao({ ...c, injetar: { LARP_NO_MODS: '1' } }, script)
+    const p = comandoComInjecao({ ...c, injetar: { [variavel]: '1' } }, script)
     return {
       ...c,
       ...p,

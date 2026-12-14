@@ -1,7 +1,14 @@
 import { join } from 'node:path'
 import { writeFile } from 'node:fs/promises'
 import { existe } from '../instalacao/pastas'
-import { cacheNaInstalacao, definirChaveIni, lerTexto, nada, porCimaComCompleto } from './comum'
+import {
+  cacheNaInstalacao,
+  definirChaveIni,
+  lerTexto,
+  nada,
+  pastaLocalDoNucleo,
+  porCimaComCompleto
+} from './comum'
 import type { Adapter } from './tipos'
 
 /**
@@ -51,6 +58,13 @@ export const clancy: Adapter = {
   dataPaths: () => ['data', 'launcher.ini'],
   // O cache fica em `cache\` ao lado de data\ (que só tem os saves), não dentro dela.
   pastasCache: cacheNaInstalacao,
+  // O clancy.exe carrega os .dll/.asi de `<instalação>\mods`, `bin\mods` e
+  // %LOCALAPPDATA%\clancy\mods (apps/clancy/src/mods.rs); CLANCY_NO_MODS=1 desliga.
+  mods: {
+    pasta: (pasta) => join(pasta, 'mods'),
+    extras: () => pastaLocalDoNucleo('clancy'),
+    variavelSemMods: 'CLANCY_NO_MODS'
+  },
 
   async lerVersao(pasta) {
     const v = (await lerTexto(join(pasta, 'VERSION')))?.trim()

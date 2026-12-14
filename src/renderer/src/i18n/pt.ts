@@ -4,6 +4,7 @@ import { TEXTOS_COMPAT_PT } from '@shared/compat'
 export const pt = {
   'nav.projetos': 'Projetos',
   'nav.downloads': 'Downloads',
+  'nav.mods': 'Mods',
   'nav.configuracoes': 'Configurações',
 
   'acao.instalar': 'Instalar',
@@ -237,8 +238,6 @@ export const pt = {
     '{n} saves copiados de {origem}. Os anteriores estão no backup {pasta}.',
 
   'mods.titulo': 'Mods',
-  'mods.explicacao':
-    'Mods da pasta mods do larp, baixados das releases de cada autor com o SHA-256 conferido. Os arquivos que você pôs à mão nunca são substituídos.',
   'mods.verificar': 'Verificar atualizações',
   'mods.abrirPasta': 'Abrir pasta mods',
   'mods.carregando': 'Consultando os mods…',
@@ -260,10 +259,53 @@ export const pt = {
   'mods.editados': 'Configurações que você mudou: {arquivos}.',
   'mods.faltando': 'Faltam arquivos: {arquivos}. Instale de novo para repor.',
   'mods.mantidos': 'Suas configurações foram mantidas: {arquivos}.',
-  'mods.manuais': 'Postos à mão (o LauncherVI não mexe neles): {arquivos}.',
-  'mods.manuaisCompartilhada':
-    'Em {pasta}, que o larp também carrega em todos os projetos: {arquivos}.',
   'mods.jogoAberto': 'Feche o jogo para mexer nos mods.',
+  'mods.abaCatalogo': 'Catálogo',
+  'mods.modsDo': 'Mods do {projeto}',
+  'mods.adicionar': 'Adicionar mods',
+  'mods.abrirProjeto': 'Abrir projeto',
+  'mods.resumoPort':
+    '{n} instalado(s) pelo LauncherVI ({ligados} ligado(s)) e {manuais} arquivo(s) posto(s) à mão.',
+  'mods.instaladosPeloLauncher': 'Instalados pelo LauncherVI',
+  'mods.nenhumInstaladoPort': 'Nenhum mod instalado pelo LauncherVI no {projeto}.',
+  'mods.verCatalogoPara': 'Ver mods para o {projeto}',
+  'mods.postosAMao': 'Postos à mão',
+  'mods.postosAMaoDica':
+    'Arquivos que você (ou o launcher do projeto) pôs na pasta. O LauncherVI não mexe neles: para tirar, abra a pasta mods.',
+  'mods.nenhumManual': 'Nenhum arquivo posto à mão.',
+  'mods.desligadoPeloLauncher': 'desligado pelo launcher do projeto',
+  'mods.subtitulo':
+    'Escolha o mod e o projeto onde instalar. Tudo vem das releases de cada autor, com o SHA-256 conferido, e os arquivos que você pôs à mão nunca são substituídos. Cada projeto tem a própria pasta mods.',
+  'mods.buscar': 'Buscar mod…',
+  'mods.maisNoPortwatch': 'Mais mods no PortWatch.',
+  'mods.categoria': 'Categoria',
+  'mods.todas': 'Todos',
+  'mods.cat.hooks': 'Hooks',
+  'mods.cat.menus': 'Menus',
+  'mods.cat.jogabilidade': 'Jogabilidade',
+  'mods.cat.diversao': 'Diversão',
+  'mods.cat.graficos': 'Gráficos',
+  'mods.cat.correcoes': 'Correções',
+  'mods.projeto': 'Projeto',
+  'mods.todosProjetos': 'Todos os projetos',
+  'mods.funcionaEm': 'Funciona em:',
+  'mods.semTeste': 'sem teste',
+  'mods.semTesteDica': 'Ninguém conferiu este mod neste projeto ainda.',
+  'mods.avisoSemTeste':
+    'Ninguém conferiu o {mod} no {projeto} ainda. Se o jogo não abrir ou cair, desligue ou remova o mod aqui.',
+  'mods.instalarEm': 'Instalar em',
+  'mods.nenhumDestino': 'Nenhum dos projetos instalados aceita este mod.',
+  'mods.instaleUmProjeto': 'Instale um destes projetos para usar: {projetos}.',
+  'mods.nenhumProjeto':
+    'Nenhum projeto instalado aceita mods ainda. Instale um projeto (LarpCity, VODKA, Clancy, AURA…) e volte aqui.',
+  'mods.nenhumMod': 'Nenhum mod com esses filtros.',
+  'mods.gerenciar': 'Gerenciar mods',
+  'mods.resumo': 'Instalados: {mods}.',
+  'mods.resumoNenhum': 'Nenhum mod instalado pelo LauncherVI.',
+  'mods.resumoManuais': 'Mais {n} arquivo(s) posto(s) à mão.',
+  'mods.operacao': 'Espere o download ou a instalação do projeto terminar.',
+  'mods.manuaisCompartilhada':
+    'Em {pasta}, que o núcleo também carrega em todos os projetos dele: {arquivos}.',
 
   'cache.titulo': 'Cache e espaço',
   'cache.explicacao':
