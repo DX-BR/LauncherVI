@@ -173,16 +173,19 @@ describe('ModoLeve', () => {
 })
 
 describe('criarPrioridadeWindows', () => {
-  it('baixa a prioridade e devolve a que o processo tinha antes', () => {
-    const prioridade = criarPrioridadeWindows()
-    const antes = getPriority(process.pid)
-    prioridade(process.pid, 'abaixo')
-    // O runner do CI já roda "abaixo do normal": vale o nível, não a mudança.
-    expect(getPriority(process.pid)).toBe(constants.priority.PRIORITY_BELOW_NORMAL)
-    prioridade(process.pid, 'abaixo') // de novo: não guarda a baixada como original
-    prioridade(process.pid, 'normal')
-    expect(getPriority(process.pid)).toBe(antes)
-  })
+  // O runner do GitHub não deixa o processo mudar de prioridade (fica em 0 ou já em 10): só local.
+  it.skipIf(!!process.env['CI'])(
+    'baixa a prioridade e devolve a que o processo tinha antes',
+    () => {
+      const prioridade = criarPrioridadeWindows()
+      const antes = getPriority(process.pid)
+      prioridade(process.pid, 'abaixo')
+      expect(getPriority(process.pid)).toBe(constants.priority.PRIORITY_BELOW_NORMAL)
+      prioridade(process.pid, 'abaixo') // de novo: não guarda a baixada como original
+      prioridade(process.pid, 'normal')
+      expect(getPriority(process.pid)).toBe(antes)
+    }
+  )
 
   it('não devolve uma prioridade abaixo da normal (a que o Chromium põe sem foco)', () => {
     const prioridade = criarPrioridadeWindows()
