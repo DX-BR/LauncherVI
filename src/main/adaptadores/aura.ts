@@ -1,7 +1,13 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { copiarSeExistir, existe } from '../instalacao/pastas'
-import { gravarGameDir, logsDaPasta, nada, pastaNovaComCompleto } from './comum'
+import {
+  gravarGameDir,
+  logsDaPasta,
+  nada,
+  pastaNovaComCompleto,
+  settingsNaInstalacao
+} from './comum'
 import type { Adapter, ComandoJogo, PastaCache } from './tipos'
 
 /** Onde ficam os saves do jogo dentro de `data\` (o que o README manda levar de uma versão a outra). */
@@ -85,5 +91,6 @@ export const aura: Adapter = {
 
   uninstall: nada,
   dataPaths: () => ['data', 'options.ini', 'game-dir.txt'],
+  settingsJogo: settingsNaInstalacao,
   pastasCache: cacheAura
 }

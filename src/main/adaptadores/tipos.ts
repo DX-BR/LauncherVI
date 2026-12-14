@@ -188,6 +188,11 @@ export interface Adapter {
   ferramenta?: Ferramenta
   /** Preparar shaders antes de jogar; ausente: o projeto não tem como (Clancy, Bandaid...). */
   preparo?: PreparoShaders
+  /**
+   * settings.ini do larp (absoluto), editado na aba Configurações do LauncherVI. Ausente: o projeto
+   * configura pelo launcher próprio (Clancy, VODKA).
+   */
+  settingsJogo?(pasta: string): Promise<string>
   /** Pastas de logs, da mais útil para a menos (absolutas). */
   pastasLogs(pasta: string): string[]
   /** Limpeza extra além das pastas da instalação (que o instalador apaga). */

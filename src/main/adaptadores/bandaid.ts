@@ -116,6 +116,14 @@ export async function savesBandaid(pasta: string): Promise<SavesExternos[]> {
   return v ? [{ caminho: v, nome: 'bandaid-data', doLauncher: naPastaDoLauncher(v) }] : []
 }
 
+/** settings.ini no data_dir do options.ini (o padrão do larp, %LOCALAPPDATA%\larp\data, sem ele). */
+export async function settingsBandaid(pasta: string): Promise<string> {
+  const dados =
+    (await pastaDoIni(pasta, 'data_dir')) ??
+    join(process.env['LOCALAPPDATA'] ?? join(homedir(), 'AppData', 'Local'), 'larp', 'data')
+  return join(dados, '7952987A', 'settings.ini')
+}
+
 /** Só o cache em dados\bandaid\ sai ao desinstalar; o do larp e o escolhido pelo usuário ficam. */
 export async function cacheBandaidFica(cache: PastaCache): Promise<string | null> {
   if (cache.compartilhada)
@@ -190,5 +198,6 @@ export const bandaid: Adapter = {
   dataPaths: () => ['options.ini', 'controls.ini', 'game-dir.txt'],
   pastasCache: cacheBandaid,
   cacheFicaAoDesinstalar: cacheBandaidFica,
-  savesExternos: savesBandaid
+  savesExternos: savesBandaid,
+  settingsJogo: settingsBandaid
 }

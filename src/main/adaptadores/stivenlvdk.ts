@@ -1,5 +1,5 @@
 import { join } from 'node:path'
-import { gravarGameDir, logsDaPasta, nada, porCimaComCompleto } from './comum'
+import { gravarGameDir, logsDaPasta, nada, porCimaComCompleto, settingsNaInstalacao } from './comum'
 import type { Adapter } from './tipos'
 
 /** Configurações do jogo que o pacote traz com os padrões do StivenLVDK. */
@@ -49,6 +49,7 @@ export const stivenlvdk: Adapter = {
 
   uninstall: nada,
   dataPaths: () => ['data', 'game-dir.txt', 'options.ini', 'controls.ini'],
+  settingsJogo: settingsNaInstalacao,
   pastasCache: async (pasta) => [
     { caminho: join(pasta, 'cache'), rotulo: 'Shaders e pipelines (NVIDIA)', externa: false },
     { caminho: join(pasta, 'cache-amd'), rotulo: 'Shaders e pipelines (AMD)', externa: false }

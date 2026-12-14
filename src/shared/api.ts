@@ -25,6 +25,7 @@ import type {
 import type { OpcoesJogar, RecursosJogo, ResultadoAcao, ResultadoFechar, SessaoJogo } from './jogo'
 import type { ListaVersoes, ResumoProjeto } from './releases'
 import type { AndamentoShaders, InfoShaders, OpcoesShaders } from './shaders'
+import type { InfoConfigJogo, MudancaJogo, PresetJogo, ResultadoConfigJogo } from './settingsJogo'
 
 export interface AppInfo {
   name: string
@@ -165,6 +166,23 @@ export interface LauncherApi {
   forceStopShaders(projetoId: string): Promise<ResultadoAcao>
   setShaderOptions(projetoId: string, opcoes: OpcoesShaders): Promise<InfoShaders | null>
   onShadersUpdate(callback: (andamento: AndamentoShaders) => void): () => void
+  /** settings.ini do jogo; null se o projeto configura pelo launcher próprio ou não está instalado. */
+  getGameSettings(projetoId: string): Promise<InfoConfigJogo | null>
+  /**
+   * Grava só as linhas alteradas; com o jogo aberto, guarda e grava quando ele fechar. `preset`:
+   * faz backup antes, para desfazer.
+   */
+  setGameSettings(
+    projetoId: string,
+    mudancas: MudancaJogo[],
+    preset?: PresetJogo
+  ): Promise<ResultadoConfigJogo>
+  /** Volta o settings.ini do backup feito antes do último preset. */
+  undoGameSettingsPreset(projetoId: string): Promise<ResultadoConfigJogo>
+  /** Descarta as mudanças guardadas enquanto o jogo está aberto. */
+  discardGameSettings(projetoId: string): Promise<InfoConfigJogo | null>
+  /** O settings.ini do projeto mudou (mudanças guardadas gravadas quando o jogo fechou). */
+  onGameSettingsUpdate(callback: (projetoId: string) => void): () => void
   /** Projeto pedido pelo jump list ou atalho (`--jogar=<id>`) ainda não atendido; limpa o pedido. */
   takeShortcutPlay(): Promise<string | null>
   /** Avisa quando chega um pedido novo do jump list ou atalho (pegue com `takeShortcutPlay`). */
@@ -244,6 +262,11 @@ export const IpcChannels = {
   forceStopShaders: 'shaders:force-stop',
   setShaderOptions: 'shaders:options',
   shadersUpdate: 'shaders:update',
+  getGameSettings: 'game-settings:get',
+  setGameSettings: 'game-settings:set',
+  undoGameSettingsPreset: 'game-settings:undo',
+  discardGameSettings: 'game-settings:discard',
+  gameSettingsUpdate: 'game-settings:update',
   takeShortcutPlay: 'play:take-shortcut',
   shortcutPlay: 'play:shortcut',
   createDesktopShortcut: 'play:desktop-shortcut',

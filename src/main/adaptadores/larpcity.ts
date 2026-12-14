@@ -8,7 +8,8 @@ import {
   logsDaPasta,
   nada,
   preloadLarp,
-  serieDaVersao
+  serieDaVersao,
+  settingsNaInstalacao
 } from './comum'
 import type { Adapter, ContextoAdaptador } from './tipos'
 
@@ -103,5 +104,6 @@ export const larpcity: Adapter = {
   uninstall: nada,
 
   dataPaths: () => ['data', 'game-dir.txt', 'options.ini', 'controls.ini', 'mods', 'mfg'],
+  settingsJogo: settingsNaInstalacao,
   pastasCache: cacheNaInstalacao
 }

@@ -5,7 +5,8 @@ import {
   lerTexto,
   logsDaPasta,
   nada,
-  porCimaComCompleto
+  porCimaComCompleto,
+  settingsNaInstalacao
 } from './comum'
 import type { Adapter, ComandoJogo } from './tipos'
 
@@ -71,6 +72,7 @@ export const larpAmd: Adapter = {
     'controls.ini',
     'bindings.ini'
   ],
+  settingsJogo: settingsNaInstalacao,
   // O launch2.ps1 usa cache\ na instalação (a não ser que o launcher.ini dê um cache_dir).
   pastasCache: cacheNaInstalacao,
 

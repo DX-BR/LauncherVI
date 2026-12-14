@@ -433,7 +433,46 @@ export const en: Record<Chave, string> = {
   'atual.reiniciar': 'Restart and update',
   'atual.faixa': 'LauncherVI {versao} is ready to install.',
   'atual.explicacao':
-    'The launcher checks for new versions on startup and every 6 hours, downloads them in the background and installs on restart. Installed projects, saves and settings stay where they are.'
+    'The launcher checks for new versions on startup and every 6 hours, downloads them in the background and installs on restart. Installed projects, saves and settings stay where they are.',
+  'configJogo.abaProjeto': 'Project',
+  'configJogo.abaConfig': 'Game settings',
+  'configJogo.titulo': 'Game settings',
+  'configJogo.naoExiste':
+    "settings.ini doesn't exist yet: play once so the project creates it, then come back here.",
+  'configJogo.presets': 'Presets',
+  'configJogo.presetsExplica':
+    'Changes graphics quality, texture detail and upscaler mode at once. Shows what changes before applying.',
+  'configJogo.preset.desempenho': 'Performance',
+  'configJogo.preset.equilibrado': 'Balanced',
+  'configJogo.preset.qualidade': 'Quality',
+  'configJogo.sugerido': 'suggested for your PC',
+  'configJogo.presetNada': 'The {preset} preset changes nothing: the file is already like that.',
+  'configJogo.presetMuda': 'The {preset} preset changes these options ({n}):',
+  'configJogo.presetBackup':
+    'Before applying, LauncherVI keeps a copy of settings.ini so you can undo.',
+  'configJogo.aplicar': 'Apply',
+  'configJogo.presetAplicado': '{preset} preset applied.',
+  'configJogo.backupPreset': '{preset} preset applied on {quando}.',
+  'configJogo.backup': 'Copy of settings.ini kept on {quando}.',
+  'configJogo.desfazer': 'Undo',
+  'configJogo.desfazerJogando': 'Close the game to undo.',
+  'configJogo.desfeito': 'settings.ini is back to what it was before the preset.',
+  'configJogo.jogando': 'The game is open: changes are kept and written when it closes.',
+  'configJogo.pendentes': 'Kept changes: {n}.',
+  'configJogo.descartar': 'Discard',
+  'configJogo.adiado': 'Kept: goes into settings.ini when the game closes.',
+  'configJogo.gravado': '{opcao}: saved.',
+  'configJogo.buscar': 'Search option',
+  'configJogo.nadaAchado': 'No option with that name.',
+  'configJogo.semSecao': 'No section',
+  'configJogo.reinicio': 'next session',
+  'configJogo.guardado': 'kept',
+  'configJogo.variavel': 'The {variavel} variable overrides this value.',
+  'configJogo.padraoVale': 'The default means {valor}.',
+  'configJogo.foraDaLista': '{valor} (not in the list)',
+  'configJogo.padrao': 'default',
+  'configJogo.voltarPadrao': 'Default',
+  'configJogo.voltarPadraoDica': 'Back to default: the game uses its own value.'
 }
 
 export const TEXTOS_COMPAT_EN: TextosCompat = {

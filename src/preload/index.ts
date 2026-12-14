@@ -75,6 +75,18 @@ const api: LauncherApi = {
     ipcRenderer.on(IpcChannels.shadersUpdate, ouvinte)
     return () => ipcRenderer.removeListener(IpcChannels.shadersUpdate, ouvinte)
   },
+  getGameSettings: (projetoId) => ipcRenderer.invoke(IpcChannels.getGameSettings, projetoId),
+  setGameSettings: (projetoId, mudancas, preset) =>
+    ipcRenderer.invoke(IpcChannels.setGameSettings, projetoId, mudancas, preset),
+  undoGameSettingsPreset: (projetoId) =>
+    ipcRenderer.invoke(IpcChannels.undoGameSettingsPreset, projetoId),
+  discardGameSettings: (projetoId) =>
+    ipcRenderer.invoke(IpcChannels.discardGameSettings, projetoId),
+  onGameSettingsUpdate: (callback) => {
+    const ouvinte = (_e: Electron.IpcRendererEvent, id: string): void => callback(id)
+    ipcRenderer.on(IpcChannels.gameSettingsUpdate, ouvinte)
+    return () => ipcRenderer.removeListener(IpcChannels.gameSettingsUpdate, ouvinte)
+  },
   takeShortcutPlay: () => ipcRenderer.invoke(IpcChannels.takeShortcutPlay),
   onShortcutPlay: (callback) => {
     const ouvinte = (): void => callback()

@@ -10,7 +10,8 @@ import {
   logsDaPasta,
   nada,
   pastaNovaComCompleto,
-  preloadLarp
+  preloadLarp,
+  settingsNaInstalacao
 } from './comum'
 import type { Adapter, ContextoAdaptador } from './tipos'
 
@@ -117,5 +118,6 @@ export const neo: Adapter = {
   uninstall: nada,
 
   dataPaths: () => ['data', 'game-dir.txt', 'options.ini', 'controls.ini'],
+  settingsJogo: settingsNaInstalacao,
   pastasCache: cacheNaInstalacao
 }

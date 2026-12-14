@@ -9,6 +9,7 @@ import {
   logsDaPasta,
   nada,
   porCimaComCompleto,
+  settingsNaInstalacao,
   threadsPreload
 } from './comum'
 import type { Adapter, ContextoAdaptador } from './tipos'
@@ -121,5 +122,6 @@ export const delusion: Adapter = {
 
   uninstall: nada,
   dataPaths: () => ['data', 'options.ini', 'controls.ini'],
+  settingsJogo: settingsNaInstalacao,
   pastasCache: cacheNaInstalacao
 }

@@ -150,6 +150,7 @@ export const minixs: Adapter = {
 
   uninstall: async () => undefined,
   dataPaths: () => ['controls.ini'],
+  settingsJogo: async () => join(pastaDadosMinixs(), 'data', '7952987A', 'settings.ini'),
   pastasCache: async () => [
     { caminho: join(pastaDadosMinixs(), 'cache'), rotulo: 'Shaders e pipelines', externa: true }
   ],

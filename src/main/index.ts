@@ -41,6 +41,8 @@ import { ehPasta } from './instalacao/pastas'
 import { criarExecutor, processosNaPasta } from './instalacao/processos'
 import { Jogador } from './jogo/jogador'
 import { PreparadorShaders } from './jogo/shaders'
+import { ConfigJogo } from './jogo/configJogo'
+import { PRESETS_JOGO, type MudancaJogo, type PresetJogo } from '@shared/settingsJogo'
 import { THREADS_SHADERS, type OpcoesShaders, type ThreadsShaders } from '@shared/shaders'
 import type { OpcoesJogar, SessaoJogo } from '@shared/jogo'
 import { validarPastaJogo } from './pastaJogo'
@@ -96,6 +98,8 @@ let presenca: PresencaDiscord | null = null
 
 /** Contador de online (criado no registerIpc); ao fechar, manda "saí" antes de sair. */
 let contador: Contador | null = null
+/** Configurações do jogo: as mudanças guardadas com o jogo aberto são gravadas ao sair. */
+let configJogoAberta: ConfigJogo | null = null
 
 async function registerIpc(): Promise<void> {
   ipcMain.handle(IpcChannels.getAppInfo, (): AppInfo => ({
@@ -366,6 +370,8 @@ async function registerIpc(): Promise<void> {
           )
           .then(() => medidorCache.invalidar(sessao.projetoId))
       // Só o launcher do projeto aberto, sem o jogo, não conta como jogando.
+      // Fim da partida: grava as configurações do jogo guardadas enquanto ele estava aberto.
+      if (sessao.fase !== 'rodando') void configJogo.aoFecharJogo(sessao.projetoId)
       const jogando = jogador.listar().find((s) => s.fase === 'rodando' && s.noJogo !== false)
       contador?.definirJogo(jogando?.projetoId ?? null)
       void atualizarPresenca(jogando ?? null)
@@ -406,6 +412,36 @@ async function registerIpc(): Promise<void> {
   )
   ipcMain.handle(IpcChannels.setShaderOptions, (_e, id: unknown, opcoes: unknown) =>
     preparador.definirOpcoes(projetoPorId(id), lerOpcoesShaders(opcoes))
+  )
+
+  // ---- configurações do jogo (settings.ini) ----
+  const configJogo: ConfigJogo = new ConfigJogo({
+    pastaLocal: pastaLocal(),
+    adaptador: (p) => adaptadorDe(p.adaptador),
+    instalacao: (id) => instalador.obter(id),
+    jogando: (id): boolean =>
+      jogador.listar().some((s) => s.projetoId === id && s.fase === 'rodando'),
+    notificar: (id) => {
+      for (const w of BrowserWindow.getAllWindows()) {
+        w.webContents.send(IpcChannels.gameSettingsUpdate, id)
+      }
+    },
+    registrar: (linha) => logLauncher.info(linha)
+  })
+  configJogoAberta = configJogo
+  ipcMain.handle(IpcChannels.getGameSettings, (_e, id: unknown) =>
+    configJogo.info(projetoPorId(id))
+  )
+  ipcMain.handle(
+    IpcChannels.setGameSettings,
+    (_e, id: unknown, mudancas: unknown, preset: unknown) =>
+      configJogo.gravar(projetoPorId(id), lerMudancasJogo(mudancas), lerPresetJogo(preset))
+  )
+  ipcMain.handle(IpcChannels.undoGameSettingsPreset, (_e, id: unknown) =>
+    configJogo.desfazer(projetoPorId(id))
+  )
+  ipcMain.handle(IpcChannels.discardGameSettings, (_e, id: unknown) =>
+    configJogo.descartarPendentes(projetoPorId(id))
   )
 
   // ---- Discord: "<projeto> <versão>" com cronômetro desde que o jogo abriu ----
@@ -810,6 +846,23 @@ function lerOpcoesJogar(opcoes: unknown): OpcoesJogar {
   return r
 }
 
+/** Valida as mudanças do settings.ini vindas do renderer (a classe confere chave e valor). */
+function lerMudancasJogo(mudancas: unknown): MudancaJogo[] {
+  if (!Array.isArray(mudancas)) return []
+  const r: MudancaJogo[] = []
+  for (const m of mudancas as unknown[]) {
+    if (typeof m !== 'object' || m === null) continue
+    const { secao, chave, valor } = m as Record<string, unknown>
+    if (typeof chave !== 'string' || typeof valor !== 'string') continue
+    if (secao !== null && typeof secao !== 'string') continue
+    r.push({ secao, chave, valor })
+  }
+  return r
+}
+
+const lerPresetJogo = (preset: unknown): PresetJogo | null =>
+  (PRESETS_JOGO as readonly unknown[]).includes(preset) ? (preset as PresetJogo) : null
+
 /** Valida as opções de preparação de shaders vindas do renderer. */
 function lerOpcoesShaders(opcoes: unknown): OpcoesShaders {
   if (typeof opcoes !== 'object' || opcoes === null) return {}
@@ -926,8 +979,10 @@ if (!app.requestSingleInstanceLock()) {
   app.on('window-all-closed', () => {
     if (process.platform === 'darwin') return
     presenca?.fechar()
+    // Mudanças do settings.ini guardadas com o jogo aberto: grava antes de sair.
+    const pendentes = configJogoAberta?.gravarTodosPendentes() ?? Promise.resolve()
     // Manda "saí" ao contador (no máximo 1,5 s) para sair da conta na hora.
-    const saida = contador?.desligar() ?? Promise.resolve()
+    const saida = Promise.all([contador?.desligar(), pendentes])
     void Promise.race([saida, new Promise((r) => setTimeout(r, 1500))]).finally(() => app.quit())
   })
 }

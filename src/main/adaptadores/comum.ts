@@ -124,4 +124,8 @@ export const cacheNaInstalacao = async (pasta: string): Promise<PastaCache[]> =>
 ]
 
 /** Pasta de logs na instalação (logs\play.log dos scripts e os zips do zip-logs). */
+/** settings.ini do larp com o LARP_DATA_DIR em `data\` na instalação (title id 7952987A). */
+export const settingsNaInstalacao = async (pasta: string): Promise<string> =>
+  join(pasta, 'data', '7952987A', 'settings.ini')
+
 export const logsDaPasta = (pasta: string): string[] => [join(pasta, 'logs')]

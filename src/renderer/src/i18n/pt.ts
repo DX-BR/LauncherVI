@@ -433,7 +433,47 @@ export const pt = {
   'atual.reiniciar': 'Reiniciar e atualizar',
   'atual.faixa': 'O LauncherVI {versao} está pronto para instalar.',
   'atual.explicacao':
-    'O launcher procura versões novas ao abrir e a cada 6 horas, baixa em segundo plano e instala ao reiniciar. Os projetos instalados, os saves e as configurações continuam onde estão.'
+    'O launcher procura versões novas ao abrir e a cada 6 horas, baixa em segundo plano e instala ao reiniciar. Os projetos instalados, os saves e as configurações continuam onde estão.',
+  'configJogo.abaProjeto': 'Projeto',
+  'configJogo.abaConfig': 'Configurações do jogo',
+  'configJogo.titulo': 'Configurações do jogo',
+  'configJogo.naoExiste':
+    'O settings.ini ainda não existe: jogue uma vez para o projeto criar e volte aqui.',
+  'configJogo.presets': 'Presets',
+  'configJogo.presetsExplica':
+    'Muda de uma vez as qualidades gráficas, o detalhe das texturas e o modo do upscaler. Mostra o que muda antes de aplicar.',
+  'configJogo.preset.desempenho': 'Desempenho',
+  'configJogo.preset.equilibrado': 'Equilibrado',
+  'configJogo.preset.qualidade': 'Qualidade',
+  'configJogo.sugerido': 'sugerido para o seu PC',
+  'configJogo.presetNada': 'O preset {preset} não muda nada: o arquivo já está assim.',
+  'configJogo.presetMuda': 'O preset {preset} muda estas opções ({n}):',
+  'configJogo.presetBackup':
+    'Antes de aplicar, o LauncherVI guarda uma cópia do settings.ini para dar para desfazer.',
+  'configJogo.aplicar': 'Aplicar',
+  'configJogo.presetAplicado': 'Preset {preset} aplicado.',
+  'configJogo.backupPreset': 'Preset {preset} aplicado em {quando}.',
+  'configJogo.backup': 'Cópia do settings.ini guardada em {quando}.',
+  'configJogo.desfazer': 'Desfazer',
+  'configJogo.desfazerJogando': 'Feche o jogo para desfazer.',
+  'configJogo.desfeito': 'O settings.ini voltou ao que era antes do preset.',
+  'configJogo.jogando':
+    'O jogo está aberto: as mudanças ficam guardadas e são gravadas quando ele fechar.',
+  'configJogo.pendentes': 'Mudanças guardadas: {n}.',
+  'configJogo.descartar': 'Descartar',
+  'configJogo.adiado': 'Guardado: vai para o settings.ini quando o jogo fechar.',
+  'configJogo.gravado': '{opcao}: gravado.',
+  'configJogo.buscar': 'Buscar opção',
+  'configJogo.nadaAchado': 'Nenhuma opção com esse nome.',
+  'configJogo.semSecao': 'Sem seção',
+  'configJogo.reinicio': 'na próxima partida',
+  'configJogo.guardado': 'guardado',
+  'configJogo.variavel': 'A variável {variavel} passa por cima deste valor.',
+  'configJogo.padraoVale': 'O padrão vale {valor}.',
+  'configJogo.foraDaLista': '{valor} (fora da lista)',
+  'configJogo.padrao': 'padrão (default)',
+  'configJogo.voltarPadrao': 'Padrão',
+  'configJogo.voltarPadraoDica': 'Voltar ao padrão (default): o jogo usa o valor dele.'
 } as const
 
 export type Chave = keyof typeof pt

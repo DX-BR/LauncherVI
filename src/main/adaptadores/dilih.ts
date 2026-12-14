@@ -2,7 +2,14 @@ import { mkdir, writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { basename, join } from 'node:path'
 import { copiarSeExistir, existe, vazia } from '../instalacao/pastas'
-import { cacheNaInstalacao, gravarGameDir, lerTexto, nada, pastaNovaComCompleto } from './comum'
+import {
+  cacheNaInstalacao,
+  gravarGameDir,
+  lerTexto,
+  nada,
+  pastaNovaComCompleto,
+  settingsNaInstalacao
+} from './comum'
 import type { Adapter } from './tipos'
 
 const EXE_JOGO = 'game_scarlett_master.exe'
@@ -95,6 +102,7 @@ export const dilih: Adapter = {
   ],
   uninstall: nada,
   dataPaths: () => ['data', 'game-dir.txt', 'options.ini', 'controls.ini'],
+  settingsJogo: settingsNaInstalacao,
   // O launch.ps1 e o larp-launcher usam `cache\` na instalação (LARP_CACHE_DIR), não o %LOCALAPPDATA%\larp.
   pastasCache: cacheNaInstalacao
 }
