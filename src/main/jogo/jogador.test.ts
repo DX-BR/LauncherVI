@@ -10,6 +10,7 @@ import { adaptadorDe } from '../adaptadores'
 import type { ComandoJogo } from '../adaptadores/tipos'
 import { carregarCatalogo } from '../catalog'
 import type { Executor } from '../instalacao/processos'
+import type { AcaoProcessos, ProcessoPartida } from './fechar'
 import { Jogador, type OpcoesJogador } from './jogador'
 import { scriptTerminal, ultimasLinhas } from './processo'
 
@@ -430,5 +431,115 @@ describe('scriptTerminal', () => {
     expect(s).toContain('cd /d "C:\\A 100%%"')
     expect(s).toContain('call "C:\\A 100%%\\configure.cmd" -GameDir "D:\\Jogo x"')
     expect(s.split('\r\n')[0]).toBe('@echo off')
+  })
+})
+
+describe('Fechar jogo', () => {
+  /** Processos falsos da partida: `aoFechar` decide o que cada um faz com o WM_CLOSE. */
+  function sistema(
+    inicial: (ProcessoPartida & { aoFechar: 'sai' | 'ignora' })[],
+    aoSairTodos: () => void
+  ): {
+    processosPartida: OpcoesJogador['processosPartida']
+    acoes: AcaoProcessos[]
+    vivos: () => ProcessoPartida[]
+  } {
+    let vivos = [...inicial]
+    const acoes: AcaoProcessos[] = []
+    const tirar = (pids: number[]): void => {
+      vivos = vivos.filter((p) => !pids.includes(p.pid))
+      if (!vivos.length) aoSairTodos()
+    }
+    return {
+      acoes,
+      vivos: () => vivos,
+      processosPartida: async (acao) => {
+        acoes.push(acao)
+        const antes = vivos.map(({ pid, nome, janela }) => ({ pid, nome, janela }))
+        if (acao === 'fechar')
+          tirar(vivos.filter((p) => p.janela && p.aoFechar === 'sai').map((p) => p.pid))
+        if (acao === 'forcar') tirar(vivos.map((p) => p.pid))
+        return antes
+      }
+    }
+  }
+  const rapido = { esperaFecharMs: 30, intervaloFecharMs: 5 }
+
+  it('o jogo fecha com o pedido (WM_CLOSE) e a partida termina sem diagnóstico de força', async () => {
+    const sis = sistema(
+      [
+        { pid: 10, nome: 'cmd.exe', janela: false, aoFechar: 'ignora' },
+        { pid: 11, nome: 'larp.exe', janela: true, aoFechar: 'sai' }
+      ],
+      () => undefined
+    )
+    const m = montar('larpcity', { ...rapido, processosPartida: sis.processosPartida })
+    await m.jogador.jogar(projeto('larpcity'))
+    const r = await m.jogador.fecharJogo(projeto('larpcity'))
+    expect(r).toEqual({ fechou: true, abertos: [] })
+    expect(sis.acoes).not.toContain('forcar')
+    m.sair(0)
+    await esperar(() => m.sessoes.at(-1)?.fase === 'encerrado')
+    expect(m.sessoes.at(-1)?.forcado).toBeUndefined()
+    await expect(m.jogador.fecharJogo(projeto('larpcity'))).rejects.toThrow(/não está rodando/)
+  })
+
+  it('o jogo ignora o pedido: não força sozinho; forçar encerra a árvore e explica', async () => {
+    const m0: { sair: (c: number | null) => void } = { sair: () => undefined }
+    const sis = sistema([{ pid: 11, nome: 'larp.exe', janela: true, aoFechar: 'ignora' }], () =>
+      m0.sair(-1)
+    )
+    const m = montar('larpcity', { ...rapido, processosPartida: sis.processosPartida })
+    m0.sair = m.sair
+    await m.jogador.jogar(projeto('larpcity'))
+    const r = await m.jogador.fecharJogo(projeto('larpcity'))
+    expect(r).toEqual({ fechou: false, abertos: ['larp.exe'] })
+    expect(sis.vivos()).toHaveLength(1)
+    expect(sis.acoes).not.toContain('forcar')
+
+    const f = await m.jogador.forcarFechar(projeto('larpcity'))
+    expect(f.ok).toBe(true)
+    expect(f.mensagem).toMatch(/larp\.exe/)
+    await esperar(() => m.sessoes.at(-1)?.fase === 'encerrado')
+    const fim = m.sessoes.at(-1)
+    expect(fim?.forcado).toBe(true)
+    expect(fim?.diagnostico?.titulo).toMatch(/à força/)
+  })
+
+  it('o jogo já saiu ou ainda não tem janela', async () => {
+    const vazio = sistema([], () => undefined)
+    const a = montar('larpcity', { ...rapido, processosPartida: vazio.processosPartida })
+    await a.jogador.jogar(projeto('larpcity'))
+    expect(await a.jogador.fecharJogo(projeto('larpcity'))).toEqual({ fechou: true, abertos: [] })
+    expect((await a.jogador.forcarFechar(projeto('larpcity'))).mensagem).toMatch(/já tinha fechado/)
+    a.sair(0)
+    await esperar(() => a.sessoes.at(-1)?.fase === 'encerrado')
+    // Forçar sem nada para encerrar não marca a partida como forçada.
+    expect(a.sessoes.at(-1)?.forcado).toBeUndefined()
+
+    const semJanela = sistema(
+      [{ pid: 20, nome: 'vodka-launcher.exe', janela: false, aoFechar: 'ignora' }],
+      () => undefined
+    )
+    const b = montar('vodka', { ...rapido, processosPartida: semJanela.processosPartida })
+    await b.jogador.jogar(projeto('vodka'))
+    expect(await b.jogador.fecharJogo(projeto('vodka'))).toEqual({
+      fechou: false,
+      abertos: ['vodka-launcher.exe'],
+      semJanela: true
+    })
+  })
+
+  it('safe-mode.marker deixado no cache na partida vira aviso; 0xCFFFFFFF é explicado', async () => {
+    const m = montar('larpcity')
+    await m.jogador.jogar(projeto('larpcity'))
+    await mkdir(join(pastaInst, 'cache'), { recursive: true })
+    await writeFile(join(pastaInst, 'cache', 'safe-mode.marker'), '')
+    m.sair(0xcfffffff)
+    await esperar(() => m.sessoes.at(-1)?.fase === 'encerrado')
+    const fim = m.sessoes.at(-1)
+    expect(fim?.codigoHex).toBe('0xCFFFFFFF')
+    expect(fim?.diagnostico?.titulo).toMatch(/travou/)
+    expect(fim?.aviso).toMatch(/Modo Seguro/)
   })
 })

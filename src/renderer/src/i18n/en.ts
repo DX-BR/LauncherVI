@@ -95,6 +95,18 @@ export const en: Record<Chave, string> = {
   'jogo.abrirLogs': 'Open logs folder',
   'jogo.zipLogs': 'Create logs zip',
   'jogo.gerandoZip': 'Creating zip…',
+  'jogo.atalho': 'Desktop shortcut',
+  'jogo.atalhoDica': 'Creates a desktop shortcut that opens LauncherVI and starts this project',
+  'jogo.fechar': 'Close game',
+  'jogo.fechando': 'Closing…',
+  'jogo.fecharDica':
+    'Close from the game, with Alt+F4 or with this button, never from Task Manager: when killed, the game does not save its cache and the next session may start in Safe Mode.',
+  'jogo.naoFechou': 'The game did not close within 10 seconds ({abertos}).',
+  'jogo.semJanela': 'The game has no window yet to receive the request ({abertos}).',
+  'jogo.forcarExplica':
+    'Forcing ends only the processes LauncherVI started in this session. The game does not save its cache on exit and the next session may start in Safe Mode.',
+  'jogo.forcar': 'Force',
+  'jogo.forcando': 'Ending…',
 
   'versoes.titulo': 'Versions',
   'versoes.deTeste': 'Test versions',
@@ -324,6 +336,9 @@ export const en: Record<Chave, string> = {
   'config.contador': 'Show how many are online',
   'config.contadorNota':
     'The launcher tells a server it is open, with an anonymous code and the project running (no name or PC data). When off, it sends nothing.',
+  'config.discord': 'Show the session on Discord',
+  'config.discordNota':
+    'With Discord open, your profile shows the project and version running, with the play time. Without Discord open, it does nothing.',
   'visual.titulo': 'Projects layout',
   'visual.explicacao': 'How the home screen shows the projects. You can also switch it there.',
   'visual.grade': 'Card grid',

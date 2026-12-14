@@ -58,6 +58,16 @@ const api: LauncherApi = {
   nvidiaShaderHeap: (projetoId) => ipcRenderer.invoke(IpcChannels.nvidiaShaderHeap, projetoId),
   openLogsFolder: (projetoId) => ipcRenderer.invoke(IpcChannels.openLogsFolder, projetoId),
   zipLogs: (projetoId) => ipcRenderer.invoke(IpcChannels.zipLogs, projetoId),
+  closeGame: (projetoId) => ipcRenderer.invoke(IpcChannels.closeGame, projetoId),
+  forceCloseGame: (projetoId) => ipcRenderer.invoke(IpcChannels.forceCloseGame, projetoId),
+  takeShortcutPlay: () => ipcRenderer.invoke(IpcChannels.takeShortcutPlay),
+  onShortcutPlay: (callback) => {
+    const ouvinte = (): void => callback()
+    ipcRenderer.on(IpcChannels.shortcutPlay, ouvinte)
+    return () => ipcRenderer.removeListener(IpcChannels.shortcutPlay, ouvinte)
+  },
+  createDesktopShortcut: (projetoId) =>
+    ipcRenderer.invoke(IpcChannels.createDesktopShortcut, projetoId),
   listVersions: (projetoId, opcoes) =>
     ipcRenderer.invoke(IpcChannels.listVersions, projetoId, opcoes),
   getRelease: (projetoId, tag) => ipcRenderer.invoke(IpcChannels.getRelease, projetoId, tag),
@@ -73,6 +83,7 @@ const api: LauncherApi = {
   setProjectsView: (visual) => ipcRenderer.invoke(IpcChannels.setProjectsView, visual),
   setPreReleaseAll: (ativo) => ipcRenderer.invoke(IpcChannels.setPreReleaseAll, ativo),
   setOnlineCounter: (ativo) => ipcRenderer.invoke(IpcChannels.setOnlineCounter, ativo),
+  setDiscord: (ativo) => ipcRenderer.invoke(IpcChannels.setDiscord, ativo),
   getOnlineCount: () => ipcRenderer.invoke(IpcChannels.getOnlineCount),
   onOnlineUpdate: (callback) => {
     const ouvinte = (_e: Electron.IpcRendererEvent, conta: ContaOnline | null): void =>

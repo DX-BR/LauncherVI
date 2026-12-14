@@ -23,4 +23,8 @@ export interface Configuracoes {
   contadorOnline: boolean
   /** O launcher tem um servidor de contador configurado (senão a opção não aparece). */
   contadorDisponivel: boolean
+  /** Mostrar a partida no Discord (Rich Presence). */
+  discord: boolean
+  /** O launcher tem uma Application do Discord configurada (senão a opção não aparece). */
+  discordDisponivel: boolean
 }

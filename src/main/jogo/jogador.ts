@@ -9,12 +9,21 @@ import type {
   OpcoesJogar,
   RecursosJogo,
   ResultadoAcao,
+  ResultadoFechar,
   SessaoJogo
 } from '@shared/jogo'
 import type { Adapter, ComandoJogo, ContextoAdaptador } from '../adaptadores/tipos'
 import { existe } from '../instalacao/pastas'
 import type { Executor } from '../instalacao/processos'
-import { codigoComSinal, codigoHex, diagnosticar } from './codigos'
+import {
+  avisoModoSeguro,
+  codigoComSinal,
+  codigoHex,
+  diagnosticar,
+  diagnosticoForcado,
+  MARCADOR_MODO_SEGURO
+} from './codigos'
+import { processosPartida, type AlvoPartida, type ProcessosPartida } from './fechar'
 import {
   abrirTerminal,
   executarElevado,
@@ -47,9 +56,16 @@ export interface OpcoesJogador {
   agora?: () => Date
   /** Intervalo entre as olhadas no jogo depois que o launcher do projeto fecha. */
   intervaloJogoMs?: number
+  processosPartida?: ProcessosPartida
+  /** Quanto esperar o jogo fechar depois de pedir (padrão: 10 s). */
+  esperaFecharMs?: number
+  /** Intervalo entre as olhadas enquanto espera o jogo fechar. */
+  intervaloFecharMs?: number
 }
 
 export class ErroJogo extends Error {}
+
+const nomes = (ps: { nome: string }[]): string[] => [...new Set(ps.map((p) => p.nome))]
 
 /** Pasta onde o crashes.log do jogo fica (dentro de data\ da instalação). */
 const CRASHES = join('data', '7952987A', 'crashes.log')
@@ -63,11 +79,18 @@ const VRAM_HEAP_GRANDE = 7.5
 const INTERVALO_JOGO_MS = 10_000
 /** Olhadas seguidas sem o jogo para encerrar (o launcher pode fechar logo antes de o jogo abrir). */
 const OLHADAS_SEM_JOGO = 2
+/** Quanto esperar o jogo fechar depois do WM_CLOSE antes de oferecer forçar. */
+const ESPERA_FECHAR_MS = 10_000
+const INTERVALO_FECHAR_MS = 750
 
 /** Jogar, configurar e as ferramentas (ajuste NVIDIA, logs) de cada projeto instalado. */
 export class Jogador {
   private readonly sessoes = new Map<string, SessaoJogo>()
   private readonly iniciando = new Set<string>()
+  /** Processos de cada partida rodando (para o "Fechar jogo"), por projeto. */
+  private readonly alvos = new Map<string, { iniciadoEm: string; alvo: AlvoPartida }>()
+  /** Partidas encerradas à força (`<projeto> <iniciadoEm>`). */
+  private readonly forcadas = new Set<string>()
   private readonly agora: () => Date
 
   constructor(private readonly op: OpcoesJogador) {
@@ -178,6 +201,10 @@ export class Jogador {
       this.publicar(falha)
       return falha
     }
+    this.alvos.set(projeto.id, {
+      iniciadoEm: sessao.iniciadoEm,
+      alvo: { raiz: proc.pid, desde: inicio, pasta: inst.pasta }
+    })
     this.publicar(sessao)
     if (!comando.codigoDoJogo) void this.vigiarJogo(sessao, inst.pasta, comando.arquivo)
     void proc.fim
@@ -215,6 +242,62 @@ export class Jogador {
     }
   }
 
+  /**
+   * Pede para o jogo fechar (WM_CLOSE na janela de cada processo da partida) e espera até
+   * ~10 s. Não força nada: se não fechar, a tela pergunta antes de chamar `forcarFechar`.
+   */
+  async fecharJogo(projeto: Projeto): Promise<ResultadoFechar> {
+    const alvo = this.alvoRodando(projeto)
+    const listar = this.op.processosPartida ?? processosPartida
+    const pedidos = (await listar('fechar', alvo)).filter((p) => p.janela).map((p) => p.pid)
+    if (!pedidos.length) {
+      const abertos = await listar('listar', alvo)
+      return abertos.length
+        ? { fechou: false, abertos: nomes(abertos), semJanela: true }
+        : { fechou: true, abertos: [] }
+    }
+    const limite = Date.now() + (this.op.esperaFecharMs ?? ESPERA_FECHAR_MS)
+    const intervalo = this.op.intervaloFecharMs ?? INTERVALO_FECHAR_MS
+    for (;;) {
+      await new Promise((r) => setTimeout(r, intervalo))
+      const abertos = await listar('listar', alvo)
+      if (!abertos.some((p) => pedidos.includes(p.pid))) return { fechou: true, abertos: [] }
+      if (Date.now() >= limite) return { fechou: false, abertos: nomes(abertos) }
+    }
+  }
+
+  /** Encerra à força só a árvore de processos que o LauncherVI abriu nesta partida. */
+  async forcarFechar(projeto: Projeto): Promise<ResultadoAcao> {
+    const alvo = this.alvoRodando(projeto)
+    const listar = this.op.processosPartida ?? processosPartida
+    const chave = `${projeto.id} ${this.sessoes.get(projeto.id)?.iniciadoEm ?? ''}`
+    this.forcadas.add(chave)
+    const encerrados = await listar('forcar', alvo).catch((e: unknown) => {
+      this.forcadas.delete(chave)
+      throw e
+    })
+    if (!encerrados.length) {
+      this.forcadas.delete(chave)
+      return { ok: true, mensagem: 'O jogo já tinha fechado.' }
+    }
+    await new Promise((r) => setTimeout(r, this.op.intervaloFecharMs ?? INTERVALO_FECHAR_MS))
+    const restam = await listar('listar', alvo)
+    if (restam.length)
+      return {
+        ok: false,
+        mensagem: `Não deu para encerrar ${nomes(restam).join(', ')}. Se o jogo roda como administrador, feche-o pelo próprio jogo ou com Alt+F4.`
+      }
+    return { ok: true, mensagem: `Encerrado à força: ${nomes(encerrados).join(', ')}.` }
+  }
+
+  private alvoRodando(projeto: Projeto): AlvoPartida {
+    const sessao = this.sessoes.get(projeto.id)
+    const a = this.alvos.get(projeto.id)
+    if (sessao?.fase !== 'rodando' || !a || a.iniciadoEm !== sessao.iniciadoEm)
+      throw new ErroJogo(`${projeto.nome} não está rodando pelo LauncherVI.`)
+    return a.alvo
+  }
+
   private async esperarJogoFechar(pasta: string): Promise<void> {
     const intervalo = this.op.intervaloJogoMs ?? INTERVALO_JOGO_MS
     let semJogo = 0
@@ -247,7 +330,11 @@ export class Jogador {
       const final = ultimasLinhas(saida)
       if (final) fim.final = final
     }
-    if (codigo !== null && codigo !== 0 && comando.codigoDoJogo) {
+    const forcado = this.forcadas.delete(`${projeto.id} ${sessao.iniciadoEm}`)
+    if (forcado) {
+      fim.forcado = true
+      fim.diagnostico = diagnosticoForcado()
+    } else if (codigo !== null && codigo !== 0 && comando.codigoDoJogo) {
       const crashLog = await this.crashLogRecente(inst.pasta, inicio)
       const gpu = (await this.op.hardware().catch(() => null))?.gpuPrincipal ?? null
       const ad = this.op.adaptador(projeto)
@@ -260,6 +347,8 @@ export class Jogador {
       })
       if (d) fim.diagnostico = d
     }
+    if (await this.marcadorModoSeguro(projeto, inst.pasta, inicio)) fim.aviso = avisoModoSeguro()
+    if (this.alvos.get(projeto.id)?.iniciadoEm === sessao.iniciadoEm) this.alvos.delete(projeto.id)
     this.publicar(fim)
   }
 
@@ -421,6 +510,27 @@ export class Jogador {
     }
     const carimbo = this.agora().toISOString().replace(/[:.]/g, '-')
     return join(pasta, `${rotulo}-${carimbo}.log`)
+  }
+
+  /** O jogo deixou o safe-mode.marker no cache durante esta partida (não saiu normalmente). */
+  private async marcadorModoSeguro(
+    projeto: Projeto,
+    pasta: string,
+    inicio: Date
+  ): Promise<boolean> {
+    const caches = await this.op
+      .adaptador(projeto)
+      .pastasCache(pasta)
+      .catch(() => [])
+    for (const c of caches) {
+      try {
+        const st = await stat(join(c.caminho, MARCADOR_MODO_SEGURO))
+        if (st.mtimeMs >= inicio.getTime() - 1000) return true
+      } catch {
+        // sem marcador nesta pasta
+      }
+    }
+    return false
   }
 
   /** Fim do crashes.log, só se ele foi escrito depois que o jogo começou. */

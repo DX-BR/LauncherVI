@@ -100,6 +100,19 @@ export const es: Record<Chave, string> = {
   'jogo.abrirLogs': 'Abrir carpeta de logs',
   'jogo.zipLogs': 'Crear zip de los logs',
   'jogo.gerandoZip': 'Creando zip…',
+  'jogo.atalho': 'Acceso directo en el escritorio',
+  'jogo.atalhoDica':
+    'Crea en el escritorio un acceso directo que abre LauncherVI e inicia este proyecto',
+  'jogo.fechar': 'Cerrar juego',
+  'jogo.fechando': 'Cerrando…',
+  'jogo.fecharDica':
+    'Cierra desde el juego, con Alt+F4 o con este botón, nunca desde el Administrador de tareas: si se cierra a la fuerza, el juego no guarda la caché y la próxima partida puede abrir en Modo Seguro.',
+  'jogo.naoFechou': 'El juego no se cerró en 10 segundos ({abertos}).',
+  'jogo.semJanela': 'El juego todavía no tiene ventana para recibir el pedido ({abertos}).',
+  'jogo.forcarExplica':
+    'Forzar termina solo los procesos que LauncherVI abrió en esta partida. El juego no guarda la caché al salir y la próxima partida puede abrir en Modo Seguro.',
+  'jogo.forcar': 'Forzar',
+  'jogo.forcando': 'Terminando…',
 
   'versoes.titulo': 'Versiones',
   'versoes.deTeste': 'Versiones de prueba',
@@ -331,6 +344,9 @@ export const es: Record<Chave, string> = {
   'config.contador': 'Mostrar cuántos están en línea',
   'config.contadorNota':
     'El launcher avisa a un servidor que está abierto, con un código anónimo y el proyecto en ejecución (sin nombre ni datos del PC). Desactivado, no envía nada.',
+  'config.discord': 'Mostrar la partida en Discord',
+  'config.discordNota':
+    'Con Discord abierto, tu perfil muestra el proyecto y la versión que están corriendo, con el tiempo de juego. Sin Discord abierto, no hace nada.',
   'visual.titulo': 'Diseño de los proyectos',
   'visual.explicacao':
     'Cómo muestra los proyectos la pantalla de inicio. También puedes cambiarlo allí.',

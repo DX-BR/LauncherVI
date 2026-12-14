@@ -58,6 +58,20 @@ export interface SessaoJogo {
    * de jogar ou depois de fechar o jogo) não conta como jogando.
    */
   noJogo?: boolean
+  /** O LauncherVI encerrou a partida à força (botão "Fechar jogo" > Forçar). */
+  forcado?: boolean
+  /** Aviso sobre a próxima partida (ex.: vai abrir em Modo Seguro). */
+  aviso?: string
+}
+
+/** Resultado do pedido para o jogo fechar (botão "Fechar jogo"). */
+export interface ResultadoFechar {
+  /** Os processos com janela fecharam no tempo (ou o jogo já tinha fechado). */
+  fechou: boolean
+  /** Processos da partida ainda abertos, quando não fechou. */
+  abertos: string[]
+  /** Nenhum processo da partida tinha janela para receber o pedido. */
+  semJanela?: boolean
 }
 
 export interface ResultadoAcao {

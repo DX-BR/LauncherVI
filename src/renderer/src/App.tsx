@@ -7,6 +7,7 @@ import { DadosProvider, useDados } from './dados'
 import { I18nProvider, idiomaDoSistema, useI18n } from './i18n'
 import { TelaConfiguracoes } from './TelaConfiguracoes'
 import { TelaDownloads } from './TelaDownloads'
+import { pedirJogar } from './pedidoJogar'
 import { TelaProjeto } from './TelaProjeto'
 import { Cenario } from './visual/Cenario'
 import { IconeConfig, IconeDownload, IconeJogos } from './visual/Icones'
@@ -85,6 +86,18 @@ function Conteudo(): React.JSX.Element {
     void window.launcher.getAppInfo().then((info) => setVersao(info.version))
     void window.launcher.getOnlineCount().then(setOnline)
     return window.launcher.onOnlineUpdate(setOnline)
+  }, [])
+  // Jump list e atalhos da área de trabalho: abre o projeto e joga.
+  useEffect(() => {
+    const pegar = (): void => {
+      void window.launcher.takeShortcutPlay().then((id) => {
+        if (!id) return
+        pedirJogar(id)
+        setTela({ tipo: 'projeto', id })
+      })
+    }
+    pegar()
+    return window.launcher.onShortcutPlay(pegar)
   }, [])
   const conteudo = useRef<HTMLElement>(null)
   // O conteúdo rola dentro do painel: cada tela nova começa do topo.

@@ -158,6 +158,23 @@ function Preferencias({
           <p className="observacao">{t('config.contadorNota')}</p>
         </>
       )}
+      {config.discordDisponivel && (
+        <>
+          <label className="marcar">
+            <input
+              type="checkbox"
+              checked={config.discord}
+              disabled={ocupado}
+              onChange={(e) => {
+                const ativo = e.target.checked
+                agir(async () => definir(await window.launcher.setDiscord(ativo)))
+              }}
+            />
+            {t('config.discord')}
+          </label>
+          <p className="observacao">{t('config.discordNota')}</p>
+        </>
+      )}
       <Retorno erro={erro} ok={null} />
     </section>
   )

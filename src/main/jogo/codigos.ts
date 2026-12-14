@@ -31,6 +31,7 @@ export const CODIGOS = {
   stackBuffer: -1073740791, // 0xC0000409 (fail fast: WaterTarget sem cópia)
   dllNotFound: -1073741515, // 0xC0000135
   breakpoint: -2147483645, // 0x80000003 (assert do jogo)
+  travado: -805306369, // 0xCFFFFFFF (processo travado encerrado pelo watchdog do jogo ou pelo Windows)
   gpuNaoSuportada: 78 // VODKA
 } as const
 
@@ -54,6 +55,24 @@ function corrigirGpuErrada(ctx: ContextoDiagnostico): string[] {
   if (usaOptionsIni(ctx.adaptador))
     c.push('No options.ini da instalação, defina stream_budget = 2000 (ou outro valor menor).')
   return c
+}
+
+/** Arquivo que o larp deixa no cache quando não sai normalmente; a próxima partida abre em Modo Seguro. */
+export const MARCADOR_MODO_SEGURO = 'safe-mode.marker'
+
+export function avisoModoSeguro(): string {
+  return 'O jogo não saiu normalmente e deixou o safe-mode.marker no cache: a próxima partida vai abrir em Modo Seguro. Para evitar, feche pelo jogo, com Alt+F4 ou pelo botão "Fechar jogo", nunca pelo Gerenciador de Tarefas.'
+}
+
+export function diagnosticoForcado(): Diagnostico {
+  return {
+    titulo: 'O jogo foi fechado à força',
+    explicacao:
+      'O LauncherVI encerrou os processos da partida a pedido. O jogo não teve como gravar o cache de shaders e pipelines ao sair.',
+    correcoes: [
+      'Na próxima vez, feche pelo jogo, com Alt+F4 ou pelo botão "Fechar jogo" e espere alguns segundos.'
+    ]
+  }
 }
 
 /** Explica um código de saída do jogo; null quando o código não é conhecido (ou é 0). */
@@ -138,6 +157,16 @@ export function diagnosticar(codigo: number, ctx: ContextoDiagnostico): Diagnost
         correcoes: [ttpf, resolucao]
       }
     }
+    case CODIGOS.travado:
+      return {
+        titulo: 'O jogo travou e foi encerrado',
+        explicacao:
+          'O jogo parou de responder e foi encerrado (pelo próprio watchdog, depois de 30 s travado, ou pelo Windows). Como não saiu normalmente, a próxima partida pode abrir em Modo Seguro.',
+        correcoes: [
+          'Atualize o driver da placa de vídeo.',
+          'Se travar sempre no mesmo ponto, gere o zip de logs e relate no repositório do projeto.'
+        ]
+      }
     case CODIGOS.dllNotFound:
       return {
         titulo: 'Falta uma biblioteca (DLL)',

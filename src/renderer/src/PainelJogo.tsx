@@ -6,11 +6,13 @@ import type {
   OpcoesJogar,
   RecursosJogo,
   ResultadoAcao,
+  ResultadoFechar,
   SessaoJogo
 } from '@shared/jogo'
 import { useProjeto } from './dados'
 import { mensagemErro } from './erros'
 import { useI18n } from './i18n'
+import { aoPedirJogar, tomarPedidoJogar } from './pedidoJogar'
 
 const NOME_CONSOLE: Record<ConsoleJogo, string> = {
   'series-s': 'Series S',
@@ -87,6 +89,7 @@ function Sessao({ sessao: s }: { sessao: SessaoJogo }): React.JSX.Element {
           </ul>
         </div>
       )}
+      {s.aviso && <p className="alerta">{s.aviso}</p>}
       {!ok && !s.diagnostico && s.final && <pre className="saida">{s.final}</pre>}
       {!ok && (
         <p className="observacao">
@@ -118,6 +121,8 @@ export function PainelJogo({
   const [ocupado, setOcupado] = useState<string | null>(null)
   const [erro, setErro] = useState<string | null>(null)
   const [resultado, setResultado] = useState<ResultadoAcao | null>(null)
+  /** O jogo não fechou com o pedido: pergunta antes de forçar. */
+  const [naoFechou, setNaoFechou] = useState<ResultadoFechar | null>(null)
 
   useEffect(() => {
     let vivo = true
@@ -143,9 +148,25 @@ export function PainelJogo({
       .finally(() => setOcupado(null))
   }
 
+  // Pedido do jump list ou atalho: joga assim que os recursos e as opções estiverem prontos.
+  const [pedidos, setPedidos] = useState(0)
+  useEffect(() => aoPedirJogar(() => setPedidos((n) => n + 1)), [])
+  const podeJogar =
+    !!recursos && !ocupado && !bloqueado && !inst.pastaAusente && sessao?.fase !== 'rodando'
+  useEffect(() => {
+    if (!podeJogar || !tomarPedidoJogar(id)) return
+    queueMicrotask(() =>
+      agir('jogar', async () => {
+        await window.launcher.play(id, opcoes)
+      })
+    )
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [podeJogar, pedidos, id])
+
   if (!recursos) return <div className="jogo">{erro && <p className="erro">{erro}</p>}</div>
 
   const rodando = sessao?.fase === 'rodando'
+  const perguntarForcar = rodando && naoFechou !== null
   const travado = !!ocupado || bloqueado || !!inst.pastaAusente
   const pendente = recursos.configurar?.pendente ?? null
   const modo = opcoes.modo ?? 'launcher'
@@ -172,6 +193,21 @@ export function PainelJogo({
               ? t('jogo.iniciando')
               : t('jogo.jogar')}
         </button>
+        {rodando && (
+          <button
+            type="button"
+            disabled={!!ocupado || perguntarForcar}
+            title={t('jogo.fecharDica')}
+            onClick={() =>
+              agir('fechar', async () => {
+                const r = await window.launcher.closeGame(id)
+                setNaoFechou(r.fechou ? null : r)
+              })
+            }
+          >
+            {ocupado === 'fechar' ? t('jogo.fechando') : t('jogo.fechar')}
+          </button>
+        )}
         {recursos.modos.length > 0 && (
           <Escolha
             nome={`modo-${id}`}
@@ -200,6 +236,34 @@ export function PainelJogo({
         </p>
       )}
       {sessao && <Sessao sessao={sessao} />}
+      {rodando && !perguntarForcar && <p className="observacao">{t('jogo.fecharDica')}</p>}
+      {perguntarForcar && (
+        <div className="confirmacao">
+          <p>
+            {t(naoFechou.semJanela ? 'jogo.semJanela' : 'jogo.naoFechou', {
+              abertos: naoFechou.abertos.join(', ')
+            })}{' '}
+            {t('jogo.forcarExplica')}
+          </p>
+          <div className="botoes">
+            <button
+              type="button"
+              disabled={!!ocupado}
+              onClick={() =>
+                agir('forcar', async () => {
+                  setResultado(await window.launcher.forceCloseGame(id))
+                  setNaoFechou(null)
+                })
+              }
+            >
+              {ocupado === 'forcar' ? t('jogo.forcando') : t('jogo.forcar')}
+            </button>
+            <button type="button" disabled={!!ocupado} onClick={() => setNaoFechou(null)}>
+              {t('acao.voltar')}
+            </button>
+          </div>
+        </div>
+      )}
 
       <div className="botoes ferramentas">
         {recursos.configurar && (
@@ -238,6 +302,18 @@ export function PainelJogo({
           onClick={() => agir('logs', () => window.launcher.openLogsFolder(id))}
         >
           {t('jogo.abrirLogs')}
+        </button>
+        <button
+          type="button"
+          disabled={!!ocupado}
+          title={t('jogo.atalhoDica')}
+          onClick={() =>
+            agir('atalho', async () => {
+              setResultado(await window.launcher.createDesktopShortcut(id))
+            })
+          }
+        >
+          {t('jogo.atalho')}
         </button>
         {recursos.zipLogs && (
           <button

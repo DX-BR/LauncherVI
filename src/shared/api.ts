@@ -20,7 +20,7 @@ import type {
   OpcoesInstalar,
   ResultadoDesinstalar
 } from './instalacoes'
-import type { OpcoesJogar, RecursosJogo, ResultadoAcao, SessaoJogo } from './jogo'
+import type { OpcoesJogar, RecursosJogo, ResultadoAcao, ResultadoFechar, SessaoJogo } from './jogo'
 import type { ListaVersoes, ResumoProjeto } from './releases'
 
 export interface AppInfo {
@@ -133,6 +133,16 @@ export interface LauncherApi {
   openLogsFolder(projetoId: string): Promise<void>
   /** Gera o zip de logs e o mostra no Explorer. */
   zipLogs(projetoId: string): Promise<ResultadoAcao>
+  /** Pede para o jogo da partida em andamento fechar e espera até ~10 s (não força). */
+  closeGame(projetoId: string): Promise<ResultadoFechar>
+  /** Encerra à força a árvore de processos que o LauncherVI abriu na partida. */
+  forceCloseGame(projetoId: string): Promise<ResultadoAcao>
+  /** Projeto pedido pelo jump list ou atalho (`--jogar=<id>`) ainda não atendido; limpa o pedido. */
+  takeShortcutPlay(): Promise<string | null>
+  /** Avisa quando chega um pedido novo do jump list ou atalho (pegue com `takeShortcutPlay`). */
+  onShortcutPlay(callback: () => void): () => void
+  /** Cria na área de trabalho um atalho que abre o launcher e joga o projeto. */
+  createDesktopShortcut(projetoId: string): Promise<ResultadoAcao>
   getSettings(): Promise<Configuracoes>
   /** null: segue o idioma do sistema. */
   setLanguage(idioma: Idioma | null): Promise<Configuracoes>
@@ -142,6 +152,8 @@ export interface LauncherApi {
   setPreReleaseAll(ativo: boolean): Promise<Configuracoes>
   /** Liga/desliga o contador de jogadores online (desligado, o launcher não manda nada). */
   setOnlineCounter(ativo: boolean): Promise<Configuracoes>
+  /** Liga/desliga a partida no Discord (Rich Presence). */
+  setDiscord(ativo: boolean): Promise<Configuracoes>
   /** Última conta do contador; null se desligado ou sem resposta do servidor. */
   getOnlineCount(): Promise<ContaOnline | null>
   /** Recebe cada conta nova; devolve a função que cancela a inscrição. */
@@ -193,6 +205,11 @@ export const IpcChannels = {
   nvidiaShaderHeap: 'play:nvidia-shader-heap',
   openLogsFolder: 'play:open-logs',
   zipLogs: 'play:zip-logs',
+  closeGame: 'play:close',
+  forceCloseGame: 'play:force-close',
+  takeShortcutPlay: 'play:take-shortcut',
+  shortcutPlay: 'play:shortcut',
+  createDesktopShortcut: 'play:desktop-shortcut',
   listVersions: 'releases:list-versions',
   getRelease: 'releases:get-one',
   changeVersion: 'installs:change-version',
@@ -210,6 +227,7 @@ export const IpcChannels = {
   openLauncherFolder: 'storage:open',
   getSettings: 'settings:get',
   setOnlineCounter: 'settings:online-counter',
+  setDiscord: 'settings:discord',
   getOnlineCount: 'online:get',
   onlineUpdate: 'online:update',
   setLanguage: 'settings:language',

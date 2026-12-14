@@ -12,7 +12,16 @@ import {
   type VisualProjetos
 } from '@shared/configuracoes'
 import type { EscolhaPastaJogo, InfoHardware } from '@shared/hardware'
+import {
+  ARG_JOGAR,
+  idiomaDoLocal,
+  nomeAtalho,
+  progressoBarra,
+  projetoDoArgumento,
+  tarefasJogar
+} from './barraTarefas'
 import { carregarCatalogo } from './catalog'
+import { DISCORD_CLIENT_ID, PresencaDiscord } from './discord'
 import { Contador, URL_CONTADOR, URL_RELEASES } from './contador'
 import { ObservacoesPlaca, pastaD3DSCache, pastasCachePlaca } from './instalacao/cacheGpu'
 import type { OpcoesInstalar } from '@shared/instalacoes'
@@ -29,7 +38,7 @@ import { Instalador } from './instalacao/instalador'
 import { ehPasta } from './instalacao/pastas'
 import { criarExecutor, processosNaPasta } from './instalacao/processos'
 import { Jogador } from './jogo/jogador'
-import type { OpcoesJogar } from '@shared/jogo'
+import type { OpcoesJogar, SessaoJogo } from '@shared/jogo'
 import { validarPastaJogo } from './pastaJogo'
 import { ArmazemPreferencias } from './preferencias'
 import { validarPastaInstalacao } from './pastaInstalacao'
@@ -71,6 +80,14 @@ function createWindow(): void {
     void win.loadFile(join(__dirname, '../renderer/index.html'))
   }
 }
+
+const ID_APP = 'com.dx.launchervi'
+
+/** Projeto pedido pelo jump list ou por um atalho (`--jogar=<id>`), até a tela pegá-lo. */
+let pedidoJogar: string | null = projetoDoArgumento(process.argv)
+
+/** Partida no Discord (criada no registerIpc); ao fechar, limpa a presença. */
+let presenca: PresencaDiscord | null = null
 
 /** Contador de online (criado no registerIpc); ao fechar, manda "saí" antes de sair. */
 let contador: Contador | null = null
@@ -161,12 +178,29 @@ async function registerIpc(): Promise<void> {
     return usarPasta(pasta)
   })
 
-  const downloads = new GerenciadorDownloads({
+  // ---- barra de tarefas: progresso no ícone (vermelho quando algo falhou e ninguém viu) ----
+  const falhasNaoVistas = new Set<string>()
+  const atualizarBarra = (): void => {
+    const p = progressoBarra(downloads.listar(), falhasNaoVistas.size)
+    for (const w of BrowserWindow.getAllWindows()) w.setProgressBar(p.valor, { mode: p.modo })
+  }
+  app.on('browser-window-focus', () => {
+    if (!falhasNaoVistas.size) return
+    falhasNaoVistas.clear()
+    atualizarBarra()
+  })
+
+  const downloads: GerenciadorDownloads = new GerenciadorDownloads({
     fetch: buscarNaRede,
     notificar: (estado) => {
       for (const w of BrowserWindow.getAllWindows()) {
         w.webContents.send(IpcChannels.downloadUpdate, estado)
       }
+      if (estado.fase === 'erro' && !BrowserWindow.getFocusedWindow())
+        falhasNaoVistas.add(estado.id)
+      else if (estado.fase !== 'erro') falhasNaoVistas.delete(estado.id)
+      atualizarBarra()
+      if (estado.fase === 'concluido') void atualizarJumpList()
     }
   })
   // ---- auto-update do próprio launcher ----
@@ -271,14 +305,42 @@ async function registerIpc(): Promise<void> {
           )
           .then(() => medidorCache.invalidar(sessao.projetoId))
       // Só o launcher do projeto aberto, sem o jogo, não conta como jogando.
-      contador?.definirJogo(
-        jogador.listar().find((s) => s.fase === 'rodando' && s.noJogo !== false)?.projetoId ?? null
-      )
+      const jogando = jogador.listar().find((s) => s.fase === 'rodando' && s.noJogo !== false)
+      contador?.definirJogo(jogando?.projetoId ?? null)
+      void atualizarPresenca(jogando ?? null)
       for (const w of BrowserWindow.getAllWindows()) {
         w.webContents.send(IpcChannels.playUpdate, sessao)
       }
     }
   })
+  // ---- Discord: "<projeto> <versão>" com cronômetro desde que o jogo abriu ----
+  presenca = new PresencaDiscord({
+    clientId: DISCORD_CLIENT_ID,
+    registrar: (linha) => logLauncher.info(linha)
+  })
+  presenca.ligar(await prefs.discord())
+  /** Quando cada partida passou a contar como jogando (chave: projeto + início da sessão). */
+  let inicioJogando: { chave: string; quando: number } | null = null
+  async function atualizarPresenca(s: SessaoJogo | null): Promise<void> {
+    if (!s) {
+      inicioJogando = null
+      presenca?.definir(null)
+      return
+    }
+    const chave = `${s.projetoId} ${s.iniciadoEm}`
+    if (inicioJogando?.chave !== chave) inicioJogando = { chave, quando: Date.now() }
+    const quando = inicioJogando.quando
+    const projeto = carregarCatalogo().projetos.find((p) => p.id === s.projetoId)
+    const inst = await instalador.obter(s.projetoId).catch(() => null)
+    // A partida pode ter mudado enquanto lia a instalação.
+    if (inicioJogando?.chave !== chave) return
+    presenca?.definir({
+      projeto: projeto?.nome ?? s.projetoId,
+      versao: inst?.tag ?? '',
+      inicio: quando
+    })
+  }
+
   ipcMain.handle(IpcChannels.getPlayInfo, async (_e, id: unknown) => {
     const projeto = projetoPorId(id)
     return {
@@ -286,9 +348,68 @@ async function registerIpc(): Promise<void> {
       padrao: await jogador.opcoesPadrao(projeto)
     }
   })
-  ipcMain.handle(IpcChannels.play, (_e, id: unknown, opcoes: unknown) =>
-    jogador.jogar(projetoPorId(id), lerOpcoesJogar(opcoes))
-  )
+  ipcMain.handle(IpcChannels.play, async (_e, id: unknown, opcoes: unknown) => {
+    const projeto = projetoPorId(id)
+    const sessao = await jogador.jogar(projeto, lerOpcoesJogar(opcoes))
+    if (sessao.fase === 'rodando')
+      void prefs
+        .registrarPartida(projeto.id, sessao.iniciadoEm)
+        .then(atualizarJumpList)
+        .catch(() => undefined)
+    return sessao
+  })
+
+  // ---- jump list e atalhos: "Jogar <projeto>" abre o launcher com --jogar=<id> ----
+  const argumentosJogar = (id: string): string[] =>
+    app.isPackaged ? [`${ARG_JOGAR}${id}`] : [app.getAppPath(), `${ARG_JOGAR}${id}`]
+  const linhaArgs = (args: string[]): string =>
+    args.map((a) => (/[\s"]/.test(a) ? `"${a.replace(/"/g, '')}"` : a)).join(' ')
+  async function atualizarJumpList(): Promise<void> {
+    if (process.platform !== 'win32') return
+    try {
+      const projetos = carregarCatalogo().projetos
+      const ids = new Set((await instalador.listar(projetos)).map((i) => i.projetoId))
+      const idioma = (await prefs.idioma()) ?? idiomaDoLocal(app.getLocale())
+      const tarefas = tarefasJogar(
+        projetos.filter((p) => ids.has(p.id)),
+        await prefs.ultimaPartida(),
+        idioma
+      )
+      app.setUserTasks(
+        tarefas.map((t) => ({
+          program: process.execPath,
+          arguments: linhaArgs(argumentosJogar(t.projetoId)),
+          iconPath: process.execPath,
+          iconIndex: 0,
+          title: t.titulo,
+          description: t.descricao
+        }))
+      )
+    } catch (e) {
+      logLauncher.info(`jump list: ${e instanceof Error ? e.message : String(e)}`)
+    }
+  }
+  void atualizarJumpList()
+  ipcMain.handle(IpcChannels.takeShortcutPlay, () => {
+    const id = pedidoJogar
+    pedidoJogar = null
+    return id && carregarCatalogo().projetos.some((p) => p.id === id) ? id : null
+  })
+  ipcMain.handle(IpcChannels.createDesktopShortcut, (_e, id: unknown) => {
+    const projeto = projetoPorId(id)
+    const caminho = join(app.getPath('desktop'), nomeAtalho(projeto.nome))
+    const ok = shell.writeShortcutLink(caminho, 'create', {
+      target: process.execPath,
+      args: linhaArgs(argumentosJogar(projeto.id)),
+      description: `Jogar ${projeto.nome} pelo LauncherVI`,
+      icon: process.execPath,
+      iconIndex: 0,
+      appUserModelId: ID_APP
+    })
+    return ok
+      ? { ok: true, mensagem: 'Atalho criado na área de trabalho.', caminho }
+      : { ok: false, mensagem: 'Não deu para criar o atalho na área de trabalho.' }
+  })
   ipcMain.handle(IpcChannels.listPlaySessions, () => jogador.listar())
   ipcMain.handle(IpcChannels.configureProject, (_e, id: unknown) =>
     jogador.configurar(projetoPorId(id))
@@ -300,6 +421,10 @@ async function registerIpc(): Promise<void> {
     const erro = await shell.openPath(await jogador.pastaLogs(projetoPorId(id)))
     if (erro) throw new Error(erro)
   })
+  ipcMain.handle(IpcChannels.closeGame, (_e, id: unknown) => jogador.fecharJogo(projetoPorId(id)))
+  ipcMain.handle(IpcChannels.forceCloseGame, (_e, id: unknown) =>
+    jogador.forcarFechar(projetoPorId(id))
+  )
   ipcMain.handle(IpcChannels.zipLogs, async (_e, id: unknown) => {
     const r = await jogador.zipLogs(projetoPorId(id))
     if (r.ok && r.caminho) shell.showItemInFolder(r.caminho)
@@ -329,7 +454,10 @@ async function registerIpc(): Promise<void> {
         apagarSaves: marcada('apagarSaves'),
         apagarCache: marcada('apagarCache')
       })
-      .finally(() => medidorCache.invalidar(projeto.id))
+      .finally(() => {
+        medidorCache.invalidar(projeto.id)
+        void atualizarJumpList()
+      })
   })
   ipcMain.handle(IpcChannels.openInstallFolder, async (_e, id: unknown) => {
     const inst = (await instalador.listar(carregarCatalogo().projetos)).find(
@@ -456,7 +584,9 @@ async function registerIpc(): Promise<void> {
       preReleasePadrao: dados.preReleasePadrao,
       temFundo: !!dados.fundo,
       contadorOnline: dados.contadorOnline ?? true,
-      contadorDisponivel: !!URL_CONTADOR
+      contadorDisponivel: !!URL_CONTADOR,
+      discord: dados.discord ?? true,
+      discordDisponivel: !!DISCORD_CLIENT_ID
     }
   }
   ipcMain.handle(IpcChannels.getSettings, configuracoes)
@@ -464,6 +594,7 @@ async function registerIpc(): Promise<void> {
     if (idioma !== null && !IDIOMAS.includes(idioma as (typeof IDIOMAS)[number]))
       throw new Error('Idioma inválido.')
     await prefs.definirIdioma(idioma as (typeof IDIOMAS)[number] | null)
+    void atualizarJumpList()
     return configuracoes()
   })
   ipcMain.handle(IpcChannels.setProjectsView, async (_e, visual: unknown) => {
@@ -481,6 +612,12 @@ async function registerIpc(): Promise<void> {
     await prefs.definirContadorOnline(ativo)
     if (ativo) contador?.ligar()
     else await contador?.desligar()
+    return configuracoes()
+  })
+  ipcMain.handle(IpcChannels.setDiscord, async (_e, ativo: unknown) => {
+    if (typeof ativo !== 'boolean') throw new Error('Valor inválido para o Discord.')
+    await prefs.definirDiscord(ativo)
+    presenca?.ligar(ativo)
     return configuracoes()
   })
   ipcMain.handle(IpcChannels.chooseInstallFolder, async (e) => {
@@ -654,7 +791,12 @@ if (servidorE2E && process.env['LAUNCHERVI_E2E_DADOS']) {
 if (!app.requestSingleInstanceLock()) {
   app.quit()
 } else {
-  app.on('second-instance', () => {
+  app.on('second-instance', (_e, argv) => {
+    const id = projetoDoArgumento(argv)
+    if (id) {
+      pedidoJogar = id
+      for (const w of BrowserWindow.getAllWindows()) w.webContents.send(IpcChannels.shortcutPlay)
+    }
     const [win] = BrowserWindow.getAllWindows()
     if (win) {
       if (win.isMinimized()) win.restore()
@@ -663,7 +805,7 @@ if (!app.requestSingleInstanceLock()) {
   })
 
   void app.whenReady().then(async () => {
-    app.setAppUserModelId('com.dx.launchervi')
+    app.setAppUserModelId(ID_APP)
     await registerIpc()
     createWindow()
 
@@ -674,6 +816,7 @@ if (!app.requestSingleInstanceLock()) {
 
   app.on('window-all-closed', () => {
     if (process.platform === 'darwin') return
+    presenca?.fechar()
     // Manda "saí" ao contador (no máximo 1,5 s) para sair da conta na hora.
     const saida = contador?.desligar() ?? Promise.resolve()
     void Promise.race([saida, new Promise((r) => setTimeout(r, 1500))]).finally(() => app.quit())

@@ -95,6 +95,19 @@ export const pt = {
   'jogo.abrirLogs': 'Abrir pasta de logs',
   'jogo.zipLogs': 'Gerar zip de logs',
   'jogo.gerandoZip': 'Gerando zip…',
+  'jogo.atalho': 'Atalho na área de trabalho',
+  'jogo.atalhoDica':
+    'Cria na área de trabalho um atalho que abre o LauncherVI e já inicia este projeto',
+  'jogo.fechar': 'Fechar jogo',
+  'jogo.fechando': 'Fechando…',
+  'jogo.fecharDica':
+    'Feche pelo jogo, com Alt+F4 ou por este botão, nunca pelo Gerenciador de Tarefas: fechado à força, o jogo não grava o cache e a próxima partida pode abrir em Modo Seguro.',
+  'jogo.naoFechou': 'O jogo não fechou em 10 segundos ({abertos}).',
+  'jogo.semJanela': 'O jogo ainda não tem janela para receber o pedido ({abertos}).',
+  'jogo.forcarExplica':
+    'Forçar encerra só os processos que o LauncherVI abriu nesta partida. O jogo não grava o cache ao sair e a próxima partida pode abrir em Modo Seguro.',
+  'jogo.forcar': 'Forçar',
+  'jogo.forcando': 'Encerrando…',
 
   'versoes.titulo': 'Versões',
   'versoes.deTeste': 'Versões de teste',
@@ -324,6 +337,9 @@ export const pt = {
   'config.contador': 'Mostrar quantos estão online',
   'config.contadorNota':
     'O launcher avisa um servidor que está aberto, com um código anônimo e o projeto que está rodando (sem nome nem dados do PC). Desligado, não manda nada.',
+  'config.discord': 'Mostrar a partida no Discord',
+  'config.discordNota':
+    'Com o Discord aberto, seu perfil mostra o projeto e a versão que estão rodando, com o tempo de jogo. Sem o Discord aberto, não faz nada.',
   'visual.titulo': 'Visual dos projetos',
   'visual.explicacao': 'Como a tela inicial mostra os projetos. Também dá para trocar por lá.',
   'visual.grade': 'Cards em grade',

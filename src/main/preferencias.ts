@@ -21,6 +21,8 @@ const preferenciasSchema = z.object({
   pastaJogo: z.string().optional(),
   /** Contador de jogadores online ligado (ausente: ligado). */
   contadorOnline: z.boolean().optional(),
+  /** Mostrar a partida no Discord (Rich Presence); ausente: ligado. */
+  discord: z.boolean().optional(),
   /** Código anônimo deste PC no contador (sorteado na primeira vez). */
   idContador: z
     .string()
@@ -35,7 +37,9 @@ const preferenciasSchema = z.object({
         modo: z.enum(['launcher', 'direto']).optional()
       })
     )
-    .default({})
+    .default({}),
+  /** Por projeto: quando foi jogado pela última vez (ISO), para a ordem do jump list. */
+  ultimaPartida: z.record(z.string(), z.string()).default({})
 })
 export type Preferencias = z.infer<typeof preferenciasSchema>
 
@@ -132,6 +136,26 @@ export class ArmazemPreferencias {
   async definirOpcoesJogo(projetoId: string, op: OpcoesJogar): Promise<void> {
     const dados = await this.obter()
     dados.jogo[projetoId] = { ...dados.jogo[projetoId], ...op }
+    await this.salvar(dados)
+  }
+
+  async ultimaPartida(): Promise<Record<string, string>> {
+    return { ...(await this.obter()).ultimaPartida }
+  }
+
+  async registrarPartida(projetoId: string, quando: string): Promise<void> {
+    const dados = await this.obter()
+    dados.ultimaPartida[projetoId] = quando
+    await this.salvar(dados)
+  }
+
+  async discord(): Promise<boolean> {
+    return (await this.obter()).discord ?? true
+  }
+
+  async definirDiscord(ativo: boolean): Promise<void> {
+    const dados = await this.obter()
+    dados.discord = ativo
     await this.salvar(dados)
   }
 
