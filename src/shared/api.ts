@@ -14,12 +14,7 @@ import type { ConferenciaJogo } from './conferenciaJogo'
 import type { Configuracoes, Idioma, VisualProjetos } from './configuracoes'
 import type { ContaOnline } from './contador'
 import type { EstadoDownload } from './downloads'
-import type {
-  BuscaPastaJogo,
-  EscolhaPastaJogo,
-  InfoHardware,
-  ResultadoPastaJogo
-} from './hardware'
+import type { BuscaPastaJogo, EscolhaPastaJogo, InfoHardware, ResultadoPastaJogo } from './hardware'
 import type {
   InfoBackup,
   InfoInstalacao,
