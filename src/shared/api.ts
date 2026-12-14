@@ -25,6 +25,7 @@ import type {
 } from './instalacoes'
 import type { OpcoesJogar, RecursosJogo, ResultadoAcao, ResultadoFechar, SessaoJogo } from './jogo'
 import type { ListaVersoes, ResumoProjeto } from './releases'
+import type { FonteSaves, ResultadoCopiaSaves, SavesProjeto } from './saves'
 import type { AndamentoShaders, InfoShaders, OpcoesShaders } from './shaders'
 import type { InfoConfigJogo, MudancaJogo, PresetJogo, ResultadoConfigJogo } from './settingsJogo'
 
@@ -103,6 +104,16 @@ export interface LauncherApi {
   backupNow(projetoId: string): Promise<string>
   /** Abre no Explorer a pasta de um backup (sem `nome`: a pasta com todos os do projeto). */
   openBackupFolder(projetoId: string, nome?: string): Promise<void>
+  /** Saves do projeto (missão, porcentagem e data), lidos sem gravar. */
+  listSaves(projetoId: string): Promise<SavesProjeto>
+  /** Outros projetos instalados e launchers conhecidos que têm saves para copiar. */
+  listSaveSources(projetoId: string): Promise<FonteSaves[]>
+  /** Abre o seletor de um .zip ou de uma pasta com saves; null se cancelado. */
+  chooseSaveSource(tipo: 'zip' | 'pasta'): Promise<FonteSaves | null>
+  /** Troca os saves do projeto pelos da fonte (backup dos atuais antes). */
+  copySaves(projetoId: string, fonteId: string): Promise<ResultadoCopiaSaves>
+  /** Abre no Explorer a pasta de saves do projeto. */
+  openSavesFolder(projetoId: string): Promise<void>
   /** Remove a instalação; os saves vão para o backup, a não ser que `apagarSaves`. */
   uninstallProject(projetoId: string, opcoes: OpcoesDesinstalar): Promise<ResultadoDesinstalar>
   /** Abre no Explorer a pasta da instalação. */
@@ -208,6 +219,8 @@ export interface LauncherApi {
   setOnlineCounter(ativo: boolean): Promise<Configuracoes>
   /** Liga/desliga a partida no Discord (Rich Presence). */
   setDiscord(ativo: boolean): Promise<Configuracoes>
+  /** Liga/desliga o backup dos saves antes de cada Jogar (só quando eles mudaram). */
+  setBackupBeforePlay(ativo: boolean): Promise<Configuracoes>
   /** Última conta do contador; null se desligado ou sem resposta do servidor. */
   getOnlineCount(): Promise<ContaOnline | null>
   /** Recebe cada conta nova; devolve a função que cancela a inscrição. */
@@ -287,6 +300,11 @@ export const IpcChannels = {
   listBackups: 'backups:list',
   backupNow: 'backups:now',
   openBackupFolder: 'backups:open',
+  listSaves: 'saves:list',
+  listSaveSources: 'saves:sources',
+  chooseSaveSource: 'saves:choose',
+  copySaves: 'saves:copy',
+  openSavesFolder: 'saves:open',
   getCacheInfo: 'cache:info',
   clearCache: 'cache:clear',
   clearGpuCache: 'cache:clear-gpu',
@@ -298,6 +316,7 @@ export const IpcChannels = {
   getSettings: 'settings:get',
   setOnlineCounter: 'settings:online-counter',
   setDiscord: 'settings:discord',
+  setBackupBeforePlay: 'settings:backup-before-play',
   getOnlineCount: 'online:get',
   onlineUpdate: 'online:update',
   setLanguage: 'settings:language',

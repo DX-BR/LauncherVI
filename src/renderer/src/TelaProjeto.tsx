@@ -12,6 +12,7 @@ import { useI18n } from './i18n'
 import { PainelInstalacao } from './PainelInstalacao'
 import { SecaoBackups } from './SecaoBackups'
 import { SecaoCache } from './SecaoCache'
+import { SecaoSaves } from './SecaoSaves'
 import { FaixaChecagem, LinhaPaginacao } from './SecaoChecagem'
 import { SecaoVersoes } from './SecaoVersoes'
 import { Capa } from './visual/Capa'
@@ -43,6 +44,8 @@ export function TelaProjeto({
   const ativo = !!download && downloadAtivo(download.fase)
   const rodando = sessao?.fase === 'rodando'
   const [aba, setAba] = useState<'projeto' | 'config'>('projeto')
+  /** Conta as cópias de saves (o backup do destino aparece na lista de backups). */
+  const [savesTrocados, setSavesTrocados] = useState(0)
   /** Preset já escolhido ao abrir a aba (vindo do aviso de crash) e quantas vezes foi pedido. */
   const [presetPedido, setPresetPedido] = useState<{ preset: PresetJogo; n: number } | null>(null)
   const config = useConfigJogo(p.id, `${inst?.pasta}:${inst?.tag}:${sessao?.fase}`)
@@ -188,11 +191,19 @@ export function TelaProjeto({
             resumo={resumo}
           />
 
+          <SecaoSaves
+            projeto={p}
+            instalacao={inst}
+            bloqueado={ativo || rodando}
+            versao={`${inst?.tag}:${download?.fase}:${sessao?.fase}`}
+            onMudou={() => setSavesTrocados((n) => n + 1)}
+          />
+
           <SecaoBackups
             projeto={p}
             instalacao={inst}
             bloqueado={ativo || rodando}
-            versao={`${inst?.tag}:${download?.fase}:${mensagens.length}`}
+            versao={`${inst?.tag}:${download?.fase}:${mensagens.length}:${sessao?.fase}:${savesTrocados}`}
           />
 
           <SecaoCache

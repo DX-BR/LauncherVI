@@ -197,9 +197,7 @@ export const pt = {
 
   'backups.titulo': 'Backups dos saves',
   'backups.explicacao':
-    'Feitos antes de atualizar, reparar, trocar de versão e desinstalar (até 10 por projeto). Caches e logs ficam de fora.',
-  'backups.savesFora':
-    'Os saves deste projeto ficam fora da pasta da instalação e não entram no backup.',
+    'Feitos antes de jogar (quando os saves mudaram), atualizar, reparar, trocar de versão, copiar saves e desinstalar (até 10 por projeto). Caches e logs ficam de fora.',
   'backups.nenhum': 'Nenhum backup ainda.',
   'backups.fazerAgora': 'Fazer backup agora',
   'backups.fazendo': 'Copiando…',
@@ -207,6 +205,30 @@ export const pt = {
   'backups.abrir': 'Abrir',
   'backups.abrirTodos': 'Abrir pasta dos backups',
   'backups.manual': 'feito por você',
+
+  'saves.titulo': 'Saves',
+  'saves.nenhum': 'Nenhum save ainda.',
+  'saves.semTitulo': '(sem título)',
+  'saves.slot': 'Slot {n}',
+  'saves.copiarDe': 'Copiar de outro…',
+  'saves.abrirPasta': 'Abrir pasta',
+  'saves.copiarExplica':
+    'Os projetos derivam do mesmo jogo, então os saves de um servem no outro. Só a pasta saves vai; as configurações de {projeto} ficam.',
+  'saves.procurando': 'Procurando saves…',
+  'saves.semFontes': 'Nenhum outro projeto ou launcher com saves neste PC.',
+  'saves.resumoFonte': '{n} saves, o mais recente: {missao} ({data})',
+  'saves.usarEstes': 'Usar estes',
+  'saves.confirma':
+    'Os saves de {projeto} vão ser trocados pelos de {origem} ({n}). Os atuais vão para um backup antes.',
+  'saves.trocar': 'Trocar saves',
+  'saves.trocando': 'Copiando…',
+  'saves.outrasOrigens':
+    'Também dá para importar um .zip ou outra pasta (ex.: a do DropItLikeItsHot aberto pelo larp-launcher fora do LauncherVI).',
+  'saves.importarZip': 'Importar .zip…',
+  'saves.outraPasta': 'Outra pasta…',
+  'saves.copiados': '{n} saves copiados de {origem}.',
+  'saves.copiadosComBackup':
+    '{n} saves copiados de {origem}. Os anteriores estão no backup {pasta}.',
 
   'cache.titulo': 'Cache e espaço',
   'cache.explicacao':
@@ -427,6 +449,9 @@ export const pt = {
   'config.discord': 'Mostrar a partida no Discord',
   'config.discordNota':
     'Com o Discord aberto, seu perfil mostra o projeto e a versão que estão rodando, com o tempo de jogo. Sem o Discord aberto, não faz nada.',
+  'config.backupAntes': 'Backup dos saves antes de cada partida',
+  'config.backupAntesNota':
+    'Só quando os saves mudaram desde o último backup. Entra no limite de 10 backups por projeto.',
   'visual.titulo': 'Visual dos projetos',
   'visual.explicacao': 'Como a tela inicial mostra os projetos. Também dá para trocar por lá.',
   'visual.grade': 'Cards em grade',

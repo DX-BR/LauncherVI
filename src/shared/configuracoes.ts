@@ -27,4 +27,6 @@ export interface Configuracoes {
   discord: boolean
   /** O launcher tem uma Application do Discord configurada (senão a opção não aparece). */
   discordDisponivel: boolean
+  /** Backup dos saves antes de cada Jogar, quando eles mudaram desde o último. */
+  backupAntesDeJogar: boolean
 }

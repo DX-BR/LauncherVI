@@ -233,7 +233,17 @@ function criarVodka(o: OpcoesVodka): Adapter {
         compartilhada: true
       }
     ],
-    cacheFicaAoDesinstalar: (cache, pastas) => cacheVodkaFica(cache, pastas, o.pastaConfig())
+    cacheFicaAoDesinstalar: (cache, pastas) => cacheVodkaFica(cache, pastas, o.pastaConfig()),
+    // Saves na pasta do vodka-launcher (a mesma no modo direto): entram no backup, mas a pasta
+    // não é do LauncherVI e não sai ao desinstalar.
+    savesExternos: async () => [
+      {
+        caminho: resolve(pastasDadosVodka(o.pastaConfig()).dados),
+        nome: `${o.rotulo}-data`,
+        doLauncher: false
+      }
+    ],
+    pastaDados: async () => resolve(pastasDadosVodka(o.pastaConfig()).dados)
   }
 }
 

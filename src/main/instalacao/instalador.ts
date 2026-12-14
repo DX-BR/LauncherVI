@@ -31,7 +31,11 @@ import type {
   VersaoNova
 } from '../adaptadores/tipos'
 import type { ContextoFinalizar, GerenciadorDownloads } from '../download/gerenciador'
+import type { ResultadoCopiaSaves, SavesProjeto } from '@shared/saves'
+import { listarSaves } from '../saves/lerSaves'
+import { pastaSavesDe, substituirSaves } from '../saves/saves'
 import {
+  assinaturaSaves,
   fazerBackup,
   listarBackups,
   restaurarExternos,
@@ -462,6 +466,67 @@ export class Instalador {
       )
       if (!backup) throw new ErroInstalacao('Ainda não há saves nem configurações para guardar.')
       return backup
+    })
+  }
+
+  /** Pasta `saves` do projeto instalado (null: não instalado). */
+  async pastaSaves(projeto: Projeto): Promise<string | null> {
+    const inst = await this.op.estado.obter(projeto.id)
+    return inst ? pastaSavesDe(this.op.adaptador(projeto), inst.pasta) : null
+  }
+
+  /** Saves do projeto instalado, lidos sem gravar (etapa 9.1). */
+  async saves(projeto: Projeto): Promise<SavesProjeto> {
+    const pasta = await this.pastaSaves(projeto)
+    return { pasta, saves: pasta ? await listarSaves(pasta) : [] }
+  }
+
+  /**
+   * Troca os saves do projeto pelos de `origem` (uma pasta `saves`), com backup dos atuais antes
+   * (etapa 9.2). Recusa com o jogo aberto ou outra operação em andamento.
+   */
+  async copiarSaves(
+    projeto: Projeto,
+    origem: string,
+    rotuloOrigem: string
+  ): Promise<ResultadoCopiaSaves> {
+    return this.exclusivo(projeto.id, async () => {
+      const inst = await this.instalacao(projeto)
+      if (this.op.jogoAberto?.(projeto.id))
+        throw new ErroInstalacao(
+          `${projeto.nome} está aberto. Feche o jogo antes de trocar os saves.`
+        )
+      await this.conferirParado(projeto, [inst.pasta])
+      const ad = this.op.adaptador(projeto)
+      const destino = await pastaSavesDe(ad, inst.pasta)
+      const saves = await listarSaves(origem)
+      if (saves.length === 0) throw new ErroInstalacao(`Não há saves em ${rotuloOrigem}.`)
+      const backup = await fazerBackup(
+        this.pastaBackups(projeto.id),
+        await this.itensBackup(ad, inst, false),
+        `antes de copiar os saves de ${rotuloOrigem}`,
+        this.agora()
+      )
+      await substituirSaves(origem, destino)
+      this.op.registrar?.(
+        `saves: ${projeto.id} recebeu os saves de ${origem} (backup: ${backup ?? 'nenhum'})`
+      )
+      return { backup, copiados: saves.length }
+    })
+  }
+
+  /**
+   * Backup automático antes de jogar (etapa 9.3): só se os saves mudaram desde o último backup.
+   * Devolve a pasta do backup, ou null se não precisou. Com outra operação em andamento, lança.
+   */
+  async backupAntesDeJogar(projeto: Projeto): Promise<string | null> {
+    return this.exclusivo(projeto.id, async () => {
+      const inst = await this.instalacao(projeto)
+      const ad = this.op.adaptador(projeto)
+      const itens = await this.itensBackup(ad, inst, false)
+      const [ultimo] = await listarBackups(this.pastaBackups(projeto.id))
+      if (ultimo?.manifesto.assinatura === (await assinaturaSaves(itens))) return null
+      return fazerBackup(this.pastaBackups(projeto.id), itens, 'antes de jogar', this.agora())
     })
   }
 

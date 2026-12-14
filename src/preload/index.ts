@@ -107,12 +107,18 @@ const api: LauncherApi = {
   backupNow: (projetoId) => ipcRenderer.invoke(IpcChannels.backupNow, projetoId),
   openBackupFolder: (projetoId, nome) =>
     ipcRenderer.invoke(IpcChannels.openBackupFolder, projetoId, nome),
+  listSaves: (projetoId) => ipcRenderer.invoke(IpcChannels.listSaves, projetoId),
+  listSaveSources: (projetoId) => ipcRenderer.invoke(IpcChannels.listSaveSources, projetoId),
+  chooseSaveSource: (tipo) => ipcRenderer.invoke(IpcChannels.chooseSaveSource, tipo),
+  copySaves: (projetoId, fonteId) => ipcRenderer.invoke(IpcChannels.copySaves, projetoId, fonteId),
+  openSavesFolder: (projetoId) => ipcRenderer.invoke(IpcChannels.openSavesFolder, projetoId),
   getSettings: () => ipcRenderer.invoke(IpcChannels.getSettings),
   setLanguage: (idioma) => ipcRenderer.invoke(IpcChannels.setLanguage, idioma),
   setProjectsView: (visual) => ipcRenderer.invoke(IpcChannels.setProjectsView, visual),
   setPreReleaseAll: (ativo) => ipcRenderer.invoke(IpcChannels.setPreReleaseAll, ativo),
   setOnlineCounter: (ativo) => ipcRenderer.invoke(IpcChannels.setOnlineCounter, ativo),
   setDiscord: (ativo) => ipcRenderer.invoke(IpcChannels.setDiscord, ativo),
+  setBackupBeforePlay: (ativo) => ipcRenderer.invoke(IpcChannels.setBackupBeforePlay, ativo),
   getOnlineCount: () => ipcRenderer.invoke(IpcChannels.getOnlineCount),
   onOnlineUpdate: (callback) => {
     const ouvinte = (_e: Electron.IpcRendererEvent, conta: ContaOnline | null): void =>

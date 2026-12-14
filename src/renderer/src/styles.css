@@ -902,6 +902,53 @@ details summary {
   font-variant-numeric: tabular-nums;
 }
 
+/* ---- saves ---- */
+
+.lista-saves {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lista-saves li {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  padding: 6px 0;
+  font-size: 13px;
+  border-top: 1px solid var(--borda);
+}
+
+.lista-saves .missao {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lista-saves .porcentagem {
+  font-variant-numeric: tabular-nums;
+}
+
+.fonte-saves {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 0;
+  border-top: 1px solid var(--borda);
+}
+
+.aviso-troca {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 6px;
+  border-top: 1px solid var(--borda);
+}
+
 /* ---- cache e espaço ---- */
 
 .lista-cache {

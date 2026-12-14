@@ -1,4 +1,5 @@
-import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { createHash } from 'node:crypto'
+import { mkdir, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { basename, join, relative, sep } from 'node:path'
 import { z } from 'zod'
 import { apagarPasta, copiarSeExistir, existe, vazia } from './pastas'
@@ -22,6 +23,8 @@ export interface ItemBackup {
 const manifestoSchema = z.object({
   criadoEm: z.string(),
   motivo: z.string(),
+  /** Assinatura dos saves no momento do backup (`assinaturaSaves`); ausente nos antigos. */
+  assinatura: z.string().optional(),
   pastas: z.array(
     z.object({ papel: z.enum(['atual', 'anterior', 'externo']), tag: z.string(), nome: z.string() })
   )
@@ -37,6 +40,48 @@ const MANIFESTO = 'backup.json'
 function ficaNoBackup(relativo: string): boolean {
   const partes = relativo.split(sep).map((p) => p.toLowerCase())
   return !partes.some((p) => p.includes('cache') || p === 'logs' || p === 'crashdumps')
+}
+
+/** Arquivos (caminho relativo, tamanho e data) de um arquivo ou pasta, sem caches e logs. */
+async function listarArquivos(raiz: string, rel: string, saida: string[]): Promise<void> {
+  const caminho = join(raiz, rel)
+  let s
+  try {
+    s = await stat(caminho)
+  } catch {
+    return
+  }
+  if (s.isFile()) {
+    saida.push(`${rel.toLowerCase()}|${s.size}|${Math.trunc(s.mtimeMs)}`)
+    return
+  }
+  if (!s.isDirectory()) return
+  let nomes: string[]
+  try {
+    nomes = await readdir(caminho)
+  } catch {
+    return
+  }
+  for (const n of nomes) {
+    const filho = rel === '.' ? n : join(rel, n)
+    if (ficaNoBackup(filho)) await listarArquivos(raiz, filho, saida)
+  }
+}
+
+/**
+ * Assinatura do que o backup guardaria (caminho, tamanho e data de cada arquivo), para saber se
+ * os saves mudaram desde o último. Só as pastas "atual" e "externo": a "anterior" não muda.
+ */
+export async function assinaturaSaves(itens: ItemBackup[]): Promise<string> {
+  const linhas: string[] = []
+  for (const item of itens) {
+    if (item.papel === 'anterior') continue
+    const nome = item.nome ?? basename(item.pasta)
+    const deste: string[] = []
+    for (const rel of item.caminhos) await listarArquivos(item.pasta, rel, deste)
+    linhas.push(...deste.map((l) => `${item.papel}:${nome}:${l}`))
+  }
+  return createHash('sha256').update(linhas.sort().join('\n')).digest('hex')
 }
 
 function carimbo(d: Date): string {
@@ -59,7 +104,12 @@ export async function fazerBackup(
 ): Promise<string | null> {
   let destino = join(base, carimbo(agora))
   for (let i = 2; await existe(destino); i++) destino = join(base, `${carimbo(agora)}-${i}`)
-  const manifesto: Manifesto = { criadoEm: agora.toISOString(), motivo, pastas: [] }
+  const manifesto: Manifesto = {
+    criadoEm: agora.toISOString(),
+    motivo,
+    assinatura: await assinaturaSaves(itens),
+    pastas: []
+  }
   try {
     for (const item of itens) {
       const nome = item.nome ?? basename(item.pasta)

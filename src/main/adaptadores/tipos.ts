@@ -209,6 +209,11 @@ export interface Adapter {
   cacheFicaAoDesinstalar?(cache: PastaCache, pastas: string[]): Promise<string | null>
   /** Saves fora da pasta da instalação (entram no backup). */
   savesExternos?(pasta: string): Promise<SavesExternos[]>
+  /**
+   * Pasta de dados do larp (LARP_DATA_DIR), onde ficam `7952987A\saves` e o settings.ini.
+   * Ausente: `data\` dentro da instalação.
+   */
+  pastaDados?(pasta: string): Promise<string>
   /** Versão que o próprio pacote diz ter (para quem se atualiza sozinho). */
   lerVersao?(pasta: string): Promise<string | null>
 }

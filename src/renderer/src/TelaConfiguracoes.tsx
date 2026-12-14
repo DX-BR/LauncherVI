@@ -159,6 +159,19 @@ function Preferencias({
           <p className="observacao">{t('config.contadorNota')}</p>
         </>
       )}
+      <label className="marcar">
+        <input
+          type="checkbox"
+          checked={config.backupAntesDeJogar}
+          disabled={ocupado}
+          onChange={(e) => {
+            const ativo = e.target.checked
+            agir(async () => definir(await window.launcher.setBackupBeforePlay(ativo)))
+          }}
+        />
+        {t('config.backupAntes')}
+      </label>
+      <p className="observacao">{t('config.backupAntesNota')}</p>
       {config.discordDisponivel && (
         <>
           <label className="marcar">

@@ -205,9 +205,7 @@ export const es: Record<Chave, string> = {
 
   'backups.titulo': 'Copias de seguridad de las partidas',
   'backups.explicacao':
-    'Se hacen antes de actualizar, reparar, cambiar de versión y desinstalar (hasta 10 por proyecto). La caché y los logs quedan fuera.',
-  'backups.savesFora':
-    'Este proyecto guarda las partidas fuera de la carpeta de instalación, así que no entran en la copia de seguridad.',
+    'Se hacen antes de jugar (si las partidas cambiaron), actualizar, reparar, cambiar de versión, copiar partidas y desinstalar (hasta 10 por proyecto). La caché y los logs quedan fuera.',
   'backups.nenhum': 'Todavía no hay copias de seguridad.',
   'backups.fazerAgora': 'Hacer copia ahora',
   'backups.fazendo': 'Copiando…',
@@ -215,6 +213,30 @@ export const es: Record<Chave, string> = {
   'backups.abrir': 'Abrir',
   'backups.abrirTodos': 'Abrir carpeta de copias de seguridad',
   'backups.manual': 'hecha por ti',
+
+  'saves.titulo': 'Partidas guardadas',
+  'saves.nenhum': 'Todavía no hay partidas guardadas.',
+  'saves.semTitulo': '(sin título)',
+  'saves.slot': 'Ranura {n}',
+  'saves.copiarDe': 'Copiar de otro…',
+  'saves.abrirPasta': 'Abrir carpeta',
+  'saves.copiarExplica':
+    'Todos los proyectos vienen del mismo juego, así que las partidas de uno sirven en otro. Solo se copia la carpeta saves; la configuración de {projeto} se queda.',
+  'saves.procurando': 'Buscando partidas…',
+  'saves.semFontes': 'No hay otro proyecto ni launcher con partidas en este PC.',
+  'saves.resumoFonte': '{n} partidas, la más reciente: {missao} ({data})',
+  'saves.usarEstes': 'Usar estas',
+  'saves.confirma':
+    'Las partidas de {projeto} se cambiarán por las de {origem} ({n}). Las actuales van antes a una copia de seguridad.',
+  'saves.trocar': 'Cambiar partidas',
+  'saves.trocando': 'Copiando…',
+  'saves.outrasOrigens':
+    'También puedes importar un .zip u otra carpeta (p. ej. la de DropItLikeItsHot abierto con larp-launcher fuera de LauncherVI).',
+  'saves.importarZip': 'Importar .zip…',
+  'saves.outraPasta': 'Otra carpeta…',
+  'saves.copiados': '{n} partidas copiadas de {origem}.',
+  'saves.copiadosComBackup':
+    '{n} partidas copiadas de {origem}. Las anteriores están en la copia {pasta}.',
 
   'cache.titulo': 'Caché y espacio en disco',
   'cache.explicacao':
@@ -436,6 +458,9 @@ export const es: Record<Chave, string> = {
   'config.discord': 'Mostrar la partida en Discord',
   'config.discordNota':
     'Con Discord abierto, tu perfil muestra el proyecto y la versión que están corriendo, con el tiempo de juego. Sin Discord abierto, no hace nada.',
+  'config.backupAntes': 'Copia de seguridad de las partidas antes de jugar',
+  'config.backupAntesNota':
+    'Solo si las partidas cambiaron desde la última copia. Cuenta en el límite de 10 copias por proyecto.',
   'visual.titulo': 'Diseño de los proyectos',
   'visual.explicacao':
     'Cómo muestra los proyectos la pantalla de inicio. También puedes cambiarlo allí.',

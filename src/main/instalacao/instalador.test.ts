@@ -20,6 +20,8 @@ import { INDICE_D3D, ObservacoesPlaca } from './cacheGpu'
 import { Instalador, type OpcoesInstalador } from './instalador'
 import { existe } from './pastas'
 import type { Executor } from './processos'
+import { arquivoSave, gravarSave } from '../saves/fixtures'
+import { listarSaves } from '../saves/lerSaves'
 
 const projeto = (id: string): Projeto => carregarCatalogo().projetos.find((p) => p.id === id)!
 
@@ -781,6 +783,68 @@ describe('Instalador', () => {
     expect(await m.instalador.backups('clancy')).toEqual([
       expect.objectContaining({ pasta: backup, motivo: 'manual', versoes: ['v1'] })
     ])
+  })
+
+  it('saves: lista, copia de outra pasta com backup antes e mantém o settings.ini', async () => {
+    const p = projeto('clancy')
+    const m = await montar(p, [{ tag: 'v1', zip: [{ nome: 'VERSION', dados: '1' }] }])
+    await m.instalador.instalar(p, 'padrao')
+    await m.esperar()
+    const dados = join(raiz, 'apps', 'clancy', 'v1', 'data', '7952987A')
+    expect(await m.instalador.saves(p)).toEqual({ pasta: join(dados, 'saves'), saves: [] })
+    await gravarSave(
+      join(dados, 'saves'),
+      'SARC0000',
+      1,
+      arquivoSave('Velho', 40, new Date(2026, 11, 1))
+    )
+    await writeFile(join(dados, 'settings.ini'), 'meu ini')
+    const origem = join(raiz, 'outro', 'saves')
+    await gravarSave(origem, 'SARC0004', 1, arquivoSave('Novo', 3, new Date(2026, 11, 12)))
+
+    m.definirJogosAbertos((id) => id === 'clancy')
+    await expect(m.instalador.copiarSaves(p, origem, 'Outro')).rejects.toThrow(/aberto/)
+    m.definirJogosAbertos(() => false)
+
+    const r = await m.instalador.copiarSaves(p, origem, 'Outro')
+    expect(r.copiados).toBe(1)
+    expect((await m.instalador.saves(p)).saves.map((s) => s.missao)).toEqual(['Novo'])
+    expect(await ler(dados, 'settings.ini')).toBe('meu ini')
+    const [b] = await m.instalador.backups('clancy')
+    expect(b).toMatchObject({ pasta: r.backup, motivo: 'antes de copiar os saves de Outro' })
+    expect(
+      (await listarSaves(join(r.backup!, 'v1', 'data', '7952987A', 'saves'))).map((s) => s.missao)
+    ).toEqual(['Velho'])
+    await expect(m.instalador.copiarSaves(p, join(raiz, 'nada'), 'Nada')).rejects.toThrow(
+      /Não há saves/
+    )
+  })
+
+  it('backup antes de jogar: só quando os saves mudaram desde o último backup', async () => {
+    const p = projeto('clancy')
+    const m = await montar(p, [{ tag: 'v1', zip: [{ nome: 'VERSION', dados: '1' }] }])
+    await m.instalador.instalar(p, 'padrao')
+    await m.esperar()
+    const saves = join(raiz, 'apps', 'clancy', 'v1', 'data', '7952987A', 'saves')
+    const pasta = await gravarSave(saves, 'SARC0000', 1, arquivoSave('A', 1, new Date(2026, 11, 1)))
+    const primeiro = await m.instalador.backupAntesDeJogar(p)
+    expect(primeiro).not.toBeNull()
+    expect(await m.instalador.backupAntesDeJogar(p)).toBeNull()
+    // Cache e logs não contam como mudança.
+    await mkdir(join(raiz, 'apps', 'clancy', 'v1', 'data', 'logs'), { recursive: true })
+    await writeFile(join(raiz, 'apps', 'clancy', 'v1', 'data', 'logs', 'x.log'), 'log')
+    expect(await m.instalador.backupAntesDeJogar(p)).toBeNull()
+    await writeFile(join(pasta, '0'), arquivoSave('B', 2, new Date(2026, 11, 2)))
+    const segundo = await m.instalador.backupAntesDeJogar(p)
+    expect(segundo).not.toBeNull()
+    expect((await m.instalador.backups('clancy')).map((x) => x.motivo)).toEqual([
+      'antes de jogar',
+      'antes de jogar'
+    ])
+    // Um backup manual sem mudança também vale como "o último".
+    await writeFile(join(pasta, '0'), arquivoSave('C', 3, new Date(2026, 11, 3)))
+    await m.instalador.backupAgora(p)
+    expect(await m.instalador.backupAntesDeJogar(p)).toBeNull()
   })
 
   it('instala na pasta de instalação escolhida e a remove (vazia) ao desinstalar', async () => {

@@ -1,6 +1,6 @@
 import { appendFileSync, existsSync, mkdirSync, rmSync, statSync } from 'node:fs'
 import { copyFile, readFile, rm, stat } from 'node:fs/promises'
-import { dirname, extname, isAbsolute, join } from 'node:path'
+import { basename, dirname, extname, isAbsolute, join } from 'node:path'
 import { app, BrowserWindow, dialog, ipcMain, net, shell } from 'electron'
 import { autoUpdater, type Logger } from 'electron-updater'
 import { IpcChannels, type AppInfo } from '@shared/api'
@@ -48,6 +48,9 @@ import type { OpcoesJogar, SessaoJogo } from '@shared/jogo'
 import { validarPastaJogo } from './pastaJogo'
 import { ConferidorJogo } from './conferenciaJogo'
 import { ArmazemPreferencias } from './preferencias'
+import type { FonteSaves } from '@shared/saves'
+import { listarSaves, savesEmDados } from './saves/lerSaves'
+import { dadosOutrosLaunchers, fontesOutrosLaunchers, savesEscolhidos } from './saves/saves'
 import { validarPastaInstalacao } from './pastaInstalacao'
 import { listarVersoes, resumirProjeto } from './releases'
 
@@ -483,6 +486,19 @@ async function registerIpc(): Promise<void> {
     const projeto = projetoPorId(id)
     // "Preparar sozinho antes de jogar" ligado e versão nova: prepara antes (falha não impede).
     await preparador.prepararAntesDeJogar(projeto)
+    // Backup dos saves, se mudaram desde o último (etapa 9.3). Falha não impede de jogar.
+    const jaRodando = jogador
+      .listar()
+      .some((s) => s.projetoId === projeto.id && s.fase === 'rodando')
+    if (!jaRodando && (await prefs.backupAntesDeJogar()))
+      await instalador
+        .backupAntesDeJogar(projeto)
+        .then((b) => b && logLauncher.info(`backup antes de jogar ${projeto.id}: ${b}`))
+        .catch((e: unknown) =>
+          logLauncher.info(
+            `backup antes de jogar ${projeto.id}: ${e instanceof Error ? e.message : String(e)}`
+          )
+        )
     const sessao = await jogador.jogar(projeto, lerOpcoesJogar(opcoes))
     if (sessao.fase === 'rodando')
       void prefs
@@ -653,6 +669,94 @@ async function registerIpc(): Promise<void> {
     if (erro) throw new Error(erro)
   })
 
+  // ---- saves entre projetos (etapa 9) ----
+  ipcMain.handle(IpcChannels.listSaves, (_e, id: unknown) => instalador.saves(projetoPorId(id)))
+  ipcMain.handle(IpcChannels.openSavesFolder, async (_e, id: unknown) => {
+    const pasta = await instalador.pastaSaves(projetoPorId(id))
+    if (!pasta) throw new Error('Este projeto não está instalado.')
+    if (!(await ehPasta(pasta)))
+      throw new Error(`A pasta ${pasta} ainda não existe (o jogo cria no primeiro save).`)
+    const erro = await shell.openPath(pasta)
+    if (erro) throw new Error(erro)
+  })
+  /** .zip ou pasta escolhidos pelo usuário (um por vez; o .zip fica extraído em tmp\saves). */
+  let escolhida: { id: string; pasta: string; rotulo: string } | null = null
+  const tmpSaves = join(pastaLocal(), 'tmp', 'saves')
+  const limparEscolhida = async (): Promise<void> => {
+    escolhida = null
+    await rm(tmpSaves, { recursive: true, force: true }).catch(() => undefined)
+  }
+  ipcMain.handle(IpcChannels.listSaveSources, async (_e, id: unknown) => {
+    const destino = projetoPorId(id)
+    const fontes: FonteSaves[] = []
+    const vistas: string[] = []
+    const projetos = carregarCatalogo().projetos
+    for (const p of projetos) {
+      const pasta = await instalador.pastaSaves(p)
+      if (!pasta) continue
+      vistas.push(pasta)
+      if (p.id === destino.id) continue
+      const saves = await listarSaves(pasta)
+      if (saves.length)
+        fontes.push({ id: `projeto:${p.id}`, tipo: 'projeto', rotulo: p.nome, pasta, saves })
+    }
+    // Pastas iguais à de um projeto (o VODKA usa a do vodka-launcher) não repetem.
+    fontes.push(...(await fontesOutrosLaunchers(vistas)))
+    return fontes
+  })
+  ipcMain.handle(IpcChannels.chooseSaveSource, async (e, tipo: unknown) => {
+    if (tipo !== 'zip' && tipo !== 'pasta') throw new Error('Tipo inválido.')
+    const janela = BrowserWindow.fromWebContents(e.sender)
+    const opcoes: Electron.OpenDialogOptions =
+      tipo === 'zip'
+        ? {
+            title: 'Escolha o .zip com os saves',
+            properties: ['openFile'],
+            filters: [{ name: 'Zip', extensions: ['zip'] }]
+          }
+        : {
+            title: 'Escolha a pasta com os saves (a instalação de um projeto ou a pasta saves)',
+            properties: ['openDirectory']
+          }
+    const r = janela
+      ? await dialog.showOpenDialog(janela, opcoes)
+      : await dialog.showOpenDialog(opcoes)
+    const caminho = r.filePaths[0]
+    if (r.canceled || !caminho) return null
+    await limparEscolhida()
+    const pasta = await savesEscolhidos(caminho, tmpSaves)
+    const id = `escolhida:${Date.now()}`
+    escolhida = { id, pasta, rotulo: basename(caminho) }
+    const fonte: FonteSaves = {
+      id,
+      tipo: 'escolhida',
+      rotulo: escolhida.rotulo,
+      pasta,
+      saves: await listarSaves(pasta)
+    }
+    return fonte
+  })
+  ipcMain.handle(IpcChannels.copySaves, async (_e, id: unknown, fonteId: unknown) => {
+    const destino = projetoPorId(id)
+    if (typeof fonteId !== 'string') throw new Error('Origem dos saves inválida.')
+    // Só origens que o main conhece: o renderer não escolhe caminhos.
+    let origem: { pasta: string; rotulo: string } | null = null
+    const [tipo, chave = ''] = fonteId.split(/:(.*)/s)
+    if (tipo === 'projeto') {
+      const p = projetoPorId(chave)
+      if (p.id === destino.id) throw new Error('A origem e o destino são o mesmo projeto.')
+      const pasta = await instalador.pastaSaves(p)
+      if (pasta) origem = { pasta, rotulo: p.nome }
+    } else if (tipo === 'launcher') {
+      const l = dadosOutrosLaunchers().find((x) => x.id === chave)
+      if (l) origem = { pasta: savesEmDados(l.dados), rotulo: l.rotulo }
+    } else if (tipo === 'escolhida' && escolhida?.id === fonteId) origem = escolhida
+    if (!origem) throw new Error('Origem dos saves desconhecida; escolha de novo.')
+    const r = await instalador.copiarSaves(destino, origem.pasta, origem.rotulo)
+    if (tipo === 'escolhida') await limparEscolhida()
+    return r
+  })
+
   // ---- cache e espaço ----
   ipcMain.handle(IpcChannels.clearCache, async (_e, id: unknown, caminhos: unknown) => {
     const projeto = projetoPorId(id)
@@ -725,7 +829,8 @@ async function registerIpc(): Promise<void> {
       contadorOnline: dados.contadorOnline ?? true,
       contadorDisponivel: !!URL_CONTADOR,
       discord: dados.discord ?? true,
-      discordDisponivel: !!DISCORD_CLIENT_ID
+      discordDisponivel: !!DISCORD_CLIENT_ID,
+      backupAntesDeJogar: dados.backupAntesDeJogar ?? true
     }
   }
   ipcMain.handle(IpcChannels.getSettings, configuracoes)
@@ -757,6 +862,11 @@ async function registerIpc(): Promise<void> {
     if (typeof ativo !== 'boolean') throw new Error('Valor inválido para o Discord.')
     await prefs.definirDiscord(ativo)
     presenca?.ligar(ativo)
+    return configuracoes()
+  })
+  ipcMain.handle(IpcChannels.setBackupBeforePlay, async (_e, ativo: unknown) => {
+    if (typeof ativo !== 'boolean') throw new Error('Valor inválido para o backup antes de jogar.')
+    await prefs.definirBackupAntesDeJogar(ativo)
     return configuracoes()
   })
   ipcMain.handle(IpcChannels.chooseInstallFolder, async (e) => {

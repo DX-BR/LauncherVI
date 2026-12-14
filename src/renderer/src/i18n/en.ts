@@ -197,9 +197,7 @@ export const en: Record<Chave, string> = {
 
   'backups.titulo': 'Save backups',
   'backups.explicacao':
-    'Made before updating, repairing, switching versions and uninstalling (up to 10 per project). Caches and logs are left out.',
-  'backups.savesFora':
-    'This project keeps its saves outside the install folder, so they are not in the backup.',
+    'Made before playing (when the saves changed), updating, repairing, switching versions, copying saves and uninstalling (up to 10 per project). Caches and logs are left out.',
   'backups.nenhum': 'No backups yet.',
   'backups.fazerAgora': 'Back up now',
   'backups.fazendo': 'Copying…',
@@ -207,6 +205,30 @@ export const en: Record<Chave, string> = {
   'backups.abrir': 'Open',
   'backups.abrirTodos': 'Open backups folder',
   'backups.manual': 'made by you',
+
+  'saves.titulo': 'Saves',
+  'saves.nenhum': 'No saves yet.',
+  'saves.semTitulo': '(untitled)',
+  'saves.slot': 'Slot {n}',
+  'saves.copiarDe': 'Copy from another…',
+  'saves.abrirPasta': 'Open folder',
+  'saves.copiarExplica':
+    'All projects come from the same game, so saves from one work in another. Only the saves folder is copied; the settings of {projeto} stay.',
+  'saves.procurando': 'Looking for saves…',
+  'saves.semFontes': 'No other project or launcher with saves on this PC.',
+  'saves.resumoFonte': '{n} saves, latest: {missao} ({data})',
+  'saves.usarEstes': 'Use these',
+  'saves.confirma':
+    'The saves of {projeto} will be replaced by the ones from {origem} ({n}). The current ones go to a backup first.',
+  'saves.trocar': 'Replace saves',
+  'saves.trocando': 'Copying…',
+  'saves.outrasOrigens':
+    'You can also import a .zip or another folder (e.g. DropItLikeItsHot run by larp-launcher outside LauncherVI).',
+  'saves.importarZip': 'Import .zip…',
+  'saves.outraPasta': 'Other folder…',
+  'saves.copiados': '{n} saves copied from {origem}.',
+  'saves.copiadosComBackup':
+    '{n} saves copied from {origem}. The previous ones are in the backup {pasta}.',
 
   'cache.titulo': 'Cache and disk space',
   'cache.explicacao':
@@ -427,6 +449,9 @@ export const en: Record<Chave, string> = {
   'config.discord': 'Show the session on Discord',
   'config.discordNota':
     'With Discord open, your profile shows the project and version running, with the play time. Without Discord open, it does nothing.',
+  'config.backupAntes': 'Back up the saves before each session',
+  'config.backupAntesNota':
+    'Only when the saves changed since the last backup. Counts toward the limit of 10 backups per project.',
   'visual.titulo': 'Projects layout',
   'visual.explicacao': 'How the home screen shows the projects. You can also switch it there.',
   'visual.grade': 'Card grid',

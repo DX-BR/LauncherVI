@@ -156,5 +156,6 @@ export const minixs: Adapter = {
   ],
   savesExternos: async () => [
     { caminho: join(pastaDadosMinixs(), 'data'), nome: 'minixs-data', doLauncher: true }
-  ]
+  ],
+  pastaDados: async () => join(pastaDadosMinixs(), 'data')
 }
