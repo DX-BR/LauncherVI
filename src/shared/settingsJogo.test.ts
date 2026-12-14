@@ -136,8 +136,9 @@ describe('gravarSettingsJogo', () => {
       { secao: 'picture', chave: 'upscaler', valor: 'dlss' },
       { secao: 'untested', chave: 'water_quality', valor: 'low' }
     ])
-    const a = texto.split('\n')
-    const b = novo.split('\n')
+    // O checkout pode trazer o .ini com CRLF (core.autocrlf no CI).
+    const a = texto.split(/\r?\n/)
+    const b = novo.split(/\r?\n/)
     expect(b).toHaveLength(a.length)
     const diferentes = a.flatMap((l, i) => (l === b[i] ? [] : [[l, b[i]]]))
     expect(diferentes).toEqual([

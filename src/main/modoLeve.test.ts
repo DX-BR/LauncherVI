@@ -177,7 +177,8 @@ describe('criarPrioridadeWindows', () => {
     const prioridade = criarPrioridadeWindows()
     const antes = getPriority(process.pid)
     prioridade(process.pid, 'abaixo')
-    expect(getPriority(process.pid)).not.toBe(antes)
+    // O runner do CI já roda "abaixo do normal": vale o nível, não a mudança.
+    expect(getPriority(process.pid)).toBe(constants.priority.PRIORITY_BELOW_NORMAL)
     prioridade(process.pid, 'abaixo') // de novo: não guarda a baixada como original
     prioridade(process.pid, 'normal')
     expect(getPriority(process.pid)).toBe(antes)
