@@ -93,6 +93,79 @@ function montar(
 const esperar = (cond: () => boolean): Promise<void> => vi.waitFor(() => expect(cond()).toBe(true))
 
 describe('Jogador', () => {
+  describe('jogar sem mods', () => {
+    const scriptLarp = async (): Promise<void> => {
+      await mkdir(join(pastaInst, 'bin'), { recursive: true })
+      await writeFile(
+        join(pastaInst, 'bin', 'launch.ps1'),
+        '$p = Start-Process -FilePath $exe -NoNewWindow -PassThru -RedirectStandardOutput $log\r\nexit $p.ExitCode'
+      )
+    }
+
+    it('LarpCity: LARP_NO_MODS=1 entra pelo intermediário, com a saída de sempre', async () => {
+      await scriptLarp()
+      const { jogador, sessoes, comandos, sair } = montar('larpcity', {
+        temMods: async () => true
+      })
+      expect((await jogador.recursos(projeto('larpcity'))).semMods).toBe(true)
+      const s = await jogador.jogar(projeto('larpcity'), { console: 'series-s', semMods: true })
+      expect(s.semMods).toBe(true)
+      const c = comandos[0]!
+      expect(c.arquivo).toBe(join(base, 'tmp', 'jogar-sem-mods.ps1'))
+      expect(c.args).toEqual(['-SeriesS'])
+      expect(c.env).toEqual({
+        LVI_SCRIPT: join(pastaInst, 'bin', 'launch.ps1'),
+        LVI_INJETAR: 'LARP_NO_MODS=1',
+        LVI_MANTER_SAIDA: '1'
+      })
+      expect(c.descricao).toBe('series-s.cmd sem mods')
+      expect(await readFile(c.arquivo, 'utf8')).toContain('LVI_MANTER_SAIDA')
+      // Caiu numa partida sem mods: não oferece tentar sem mods de novo.
+      sair(1)
+      await esperar(() => sessoes.at(-1)?.fase === 'encerrado')
+      expect(sessoes.at(-1)?.ajuda?.semMods).toBeUndefined()
+    })
+
+    it('crash com mods na pasta oferece tentar de novo sem mods; sem mods, não', async () => {
+      await scriptLarp()
+      let temMods = true
+      const { jogador, sessoes, sair } = montar('larpcity', { temMods: async () => temMods })
+      await jogador.jogar(projeto('larpcity'))
+      sair(1)
+      await esperar(() => sessoes.at(-1)?.fase === 'encerrado')
+      expect(sessoes.at(-1)?.ajuda).toEqual({ semMods: true })
+
+      temMods = false
+      await jogador.jogar(projeto('larpcity'))
+      sair(1)
+      await esperar(() => sessoes.filter((x) => x.fase === 'encerrado').length === 2)
+      expect(sessoes.at(-1)?.ajuda).toEqual({})
+      expect((await jogador.recursos(projeto('larpcity'))).semMods).toBe(false)
+    })
+
+    it('larp-amd pelo launcher: vai pelo modo direto sem trocar o modo escolhido', async () => {
+      await mkdir(join(pastaInst, 'bin'), { recursive: true })
+      await writeFile(join(pastaInst, 'bin', 'launch2.ps1'), 'Start-Process larp.exe')
+      const { jogador, comandos, salvas } = montar('larp-amd', { temMods: async () => true })
+      await jogador.jogar(projeto('larp-amd'), { modo: 'launcher', semMods: true })
+      expect(comandos[0]?.env?.['LVI_SCRIPT']).toBe(join(pastaInst, 'bin', 'launch2.ps1'))
+      expect(salvas['larp-amd']?.modo).toBe('launcher')
+    })
+
+    it('sem script com Start-Process (DropItLikeItsHot, VODKA) não oferece nem joga sem mods', async () => {
+      for (const id of ['dilih', 'vodka']) {
+        const { jogador } = montar(id, { temMods: async () => true })
+        expect((await jogador.recursos(projeto(id))).semMods).toBe(false)
+        await expect(jogador.jogar(projeto(id), { semMods: true })).rejects.toThrow(
+          /não tem como iniciar sem mods/
+        )
+      }
+      // LarpCity sem o launch.ps1 com Start-Process também não.
+      const { jogador } = montar('larpcity', { temMods: async () => true })
+      expect((await jogador.recursos(projeto('larpcity'))).semMods).toBe(false)
+    })
+  })
+
   it('LarpCity: grava a pasta do jogo, inicia e traduz o código de saída', async () => {
     const { jogador, sessoes, comandos, sair, salvas } = montar('larpcity')
     const s = await jogador.jogar(projeto('larpcity'), { console: 'series-x' })

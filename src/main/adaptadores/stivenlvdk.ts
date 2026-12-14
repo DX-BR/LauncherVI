@@ -1,5 +1,12 @@
 import { join } from 'node:path'
-import { gravarGameDir, logsDaPasta, nada, porCimaComCompleto, settingsNaInstalacao } from './comum'
+import {
+  gravarGameDir,
+  logsDaPasta,
+  modsNaInstalacao,
+  nada,
+  porCimaComCompleto,
+  settingsNaInstalacao
+} from './comum'
 import type { Adapter } from './tipos'
 
 /** Configurações do jogo que o pacote traz com os padrões do StivenLVDK. */
@@ -48,6 +55,7 @@ export const stivenlvdk: Adapter = {
   pastasLogs: logsDaPasta,
 
   uninstall: nada,
+  mods: modsNaInstalacao,
   dataPaths: () => ['data', 'game-dir.txt', 'options.ini', 'controls.ini'],
   settingsJogo: settingsNaInstalacao,
   pastasCache: async (pasta) => [

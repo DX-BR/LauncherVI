@@ -282,11 +282,17 @@ describe('Instalador', () => {
     expect(await ler(apps, 'v1', 'game-dir.txt')).toBe('\uFEFFD:\\Jogo\r\n')
     await mkdir(join(apps, 'v1', 'data'))
     await writeFile(join(apps, 'v1', 'data', 'save.dat'), 'save')
+    // Os mods (etapa 12 do PLANO_RECURSOS) também vão para a pasta nova.
+    await mkdir(join(apps, 'v1', 'mods', 'Kit'), { recursive: true })
+    await writeFile(join(apps, 'v1', 'mods', 'Mod.asi'), 'asi')
+    await writeFile(join(apps, 'v1', 'mods', 'Kit', 'a.txt'), 'a')
 
     m.publicarNova('v2')
     await m.instalador.atualizar(p)
     await m.esperar()
     expect(await ler(apps, 'v2', 'data', 'save.dat')).toBe('save')
+    expect(await ler(apps, 'v2', 'mods', 'Mod.asi')).toBe('asi')
+    expect(await ler(apps, 'v2', 'mods', 'Kit', 'a.txt')).toBe('a')
     expect(await existe(join(apps, 'v1'))).toBe(true)
     expect((await m.instalador.listar([p]))[0]?.anterior).toMatchObject({
       tag: 'v1',

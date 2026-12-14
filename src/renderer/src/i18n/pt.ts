@@ -106,6 +106,9 @@ export const pt = {
   'jogo.semJanela': 'O jogo ainda não tem janela para receber o pedido ({abertos}).',
   'jogo.forcarExplica':
     'Forçar encerra só os processos que o LauncherVI abriu nesta partida. O jogo não grava o cache ao sair e a próxima partida pode abrir em Modo Seguro.',
+  'jogo.jogarSemMods': 'Jogar sem mods',
+  'jogo.jogarSemModsDica':
+    'Só nesta partida, com LARP_NO_MODS=1: os mods ficam na pasta, mas o jogo não os carrega.',
   'jogo.forcar': 'Forçar',
   'crash.ajuda': 'O que fazer agora',
   'crash.voltarExplica':
@@ -121,6 +124,9 @@ export const pt = {
     'Caiu por falta de memória ou com a placa de vídeo parando de responder. O preset Desempenho deixa o jogo mais leve, e a checagem do PC confere a paginação e outros ajustes do Windows.',
   'crash.presetDesempenho': 'Usar o preset Desempenho',
   'crash.checarPc': 'Checar o PC',
+  'crash.semModsExplica':
+    'Há mods na pasta mods. Para saber se foi um deles, jogue uma vez sem eles: se não cair, desligue os mods um a um.',
+  'crash.semMods': 'Tentar de novo sem mods',
   'instalacao.pulada':
     'A atualização para a {tag} não está sendo oferecida porque ela caiu e você voltou de versão.',
   'instalacao.oferecerDeNovo': 'Oferecer de novo',
@@ -229,6 +235,35 @@ export const pt = {
   'saves.copiados': '{n} saves copiados de {origem}.',
   'saves.copiadosComBackup':
     '{n} saves copiados de {origem}. Os anteriores estão no backup {pasta}.',
+
+  'mods.titulo': 'Mods',
+  'mods.explicacao':
+    'Mods da pasta mods do larp, baixados das releases de cada autor com o SHA-256 conferido. Os arquivos que você pôs à mão nunca são substituídos.',
+  'mods.verificar': 'Verificar atualizações',
+  'mods.abrirPasta': 'Abrir pasta mods',
+  'mods.carregando': 'Consultando os mods…',
+  'mods.instalar': 'Instalar',
+  'mods.instalando': 'Baixando…',
+  'mods.atualizarPara': 'Atualizar para {tag}',
+  'mods.reinstalar': 'Instalar de novo',
+  'mods.ligar': 'Ligar',
+  'mods.desligar': 'Desligar',
+  'mods.remover': 'Remover',
+  'mods.removerConfirma':
+    'Remover o {mod}? Saem só os arquivos que o LauncherVI instalou; logs e arquivos que o mod criou ficam na pasta.',
+  'mods.ligado': 'ligado',
+  'mods.desligado': 'desligado',
+  'mods.versao': 'versão {tag}',
+  'mods.requer': 'Precisa de {mods}.',
+  'mods.incompativel': 'Não funciona junto com {mods}.',
+  'mods.licenca': 'Licença {licenca}',
+  'mods.editados': 'Configurações que você mudou: {arquivos}.',
+  'mods.faltando': 'Faltam arquivos: {arquivos}. Instale de novo para repor.',
+  'mods.mantidos': 'Suas configurações foram mantidas: {arquivos}.',
+  'mods.manuais': 'Postos à mão (o LauncherVI não mexe neles): {arquivos}.',
+  'mods.manuaisCompartilhada':
+    'Em {pasta}, que o larp também carrega em todos os projetos: {arquivos}.',
+  'mods.jogoAberto': 'Feche o jogo para mexer nos mods.',
 
   'cache.titulo': 'Cache e espaço',
   'cache.explicacao':

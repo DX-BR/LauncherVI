@@ -621,6 +621,9 @@ export class Instalador {
               await copiarSeExistir(join(inst.pasta, rel), join(destino, rel))
           }
           await ad.update(ctx, { pasta: destino, modo: 'pasta-nova', anterior: inst.pasta })
+          // Os mods vão junto, a não ser que a versão nova já traga a própria pasta mods.
+          if (ad.mods && (await vazia(ad.mods.pasta(destino))))
+            await copiarSeExistir(ad.mods.pasta(inst.pasta), ad.mods.pasta(destino))
           await ad.configure(ctx, destino)
         } catch (e) {
           await apagarPasta(destino)

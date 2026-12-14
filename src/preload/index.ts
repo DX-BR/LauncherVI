@@ -114,6 +114,12 @@ const api: LauncherApi = {
   chooseSaveSource: (tipo) => ipcRenderer.invoke(IpcChannels.chooseSaveSource, tipo),
   copySaves: (projetoId, fonteId) => ipcRenderer.invoke(IpcChannels.copySaves, projetoId, fonteId),
   openSavesFolder: (projetoId) => ipcRenderer.invoke(IpcChannels.openSavesFolder, projetoId),
+  getMods: (projetoId, opcoes) => ipcRenderer.invoke(IpcChannels.getMods, projetoId, opcoes),
+  installMod: (projetoId, modId) => ipcRenderer.invoke(IpcChannels.installMod, projetoId, modId),
+  setModEnabled: (projetoId, modId, ligado) =>
+    ipcRenderer.invoke(IpcChannels.setModEnabled, projetoId, modId, ligado),
+  removeMod: (projetoId, modId) => ipcRenderer.invoke(IpcChannels.removeMod, projetoId, modId),
+  openModsFolder: (projetoId) => ipcRenderer.invoke(IpcChannels.openModsFolder, projetoId),
   getSettings: () => ipcRenderer.invoke(IpcChannels.getSettings),
   setLanguage: (idioma) => ipcRenderer.invoke(IpcChannels.setLanguage, idioma),
   setProjectsView: (visual) => ipcRenderer.invoke(IpcChannels.setProjectsView, visual),

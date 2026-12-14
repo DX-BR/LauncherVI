@@ -224,13 +224,16 @@ export interface FimPartida {
   inst: Instalacao
   /** A pasta guardada da versão anterior ainda existe. */
   anteriorExiste: boolean
+  /** Dá para tentar de novo sem mods (havia mods e a partida não foi sem eles). */
+  podeSemMods?: boolean
   agora: Date
 }
 
 /**
  * O que oferecer depois de uma partida que caiu: voltar para a versão de antes (até
  * `DIAS_VOLTAR_VERSAO` depois da troca) e, quando faltou memória ou a placa parou de responder,
- * o preset Desempenho e a checagem do PC. null quando a partida não caiu.
+ * o preset Desempenho e a checagem do PC; com mods na pasta, jogar de novo sem eles. null quando a
+ * partida não caiu.
  */
 export function ajudaDepoisDoCrash(f: FimPartida): AjudaCrash | null {
   if (f.forcado) return null
@@ -253,5 +256,6 @@ export function ajudaDepoisDoCrash(f: FimPartida): AjudaCrash | null {
     ajuda.voltar = { tag: troca.tag, baixar: !guardada }
   }
   if (memoria) ajuda.memoria = true
+  if (f.podeSemMods) ajuda.semMods = true
   return ajuda
 }

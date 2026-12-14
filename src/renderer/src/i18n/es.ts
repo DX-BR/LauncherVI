@@ -112,6 +112,9 @@ export const es: Record<Chave, string> = {
   'jogo.semJanela': 'El juego todavía no tiene ventana para recibir el pedido ({abertos}).',
   'jogo.forcarExplica':
     'Forzar termina solo los procesos que LauncherVI abrió en esta partida. El juego no guarda la caché al salir y la próxima partida puede abrir en Modo Seguro.',
+  'jogo.jogarSemMods': 'Jugar sin mods',
+  'jogo.jogarSemModsDica':
+    'Solo en esta partida, con LARP_NO_MODS=1: los mods se quedan en la carpeta, pero el juego no los carga.',
   'jogo.forcar': 'Forzar',
   'crash.ajuda': 'Qué hacer ahora',
   'crash.voltarExplica':
@@ -128,6 +131,9 @@ export const es: Record<Chave, string> = {
     'Se cerró por falta de memoria o con la tarjeta gráfica dejando de responder. El preset Rendimiento aligera el juego, y la revisión del PC comprueba el archivo de paginación y otros ajustes de Windows.',
   'crash.presetDesempenho': 'Usar el preset Rendimiento',
   'crash.checarPc': 'Revisar el PC',
+  'crash.semModsExplica':
+    'Hay mods en la carpeta mods. Para saber si fue uno de ellos, juega una vez sin ellos: si no se cierra, desactiva los mods uno por uno.',
+  'crash.semMods': 'Intentar de nuevo sin mods',
   'instalacao.pulada':
     'La actualización a la {tag} no se ofrece porque se cerró con errores y volviste de versión.',
   'instalacao.oferecerDeNovo': 'Ofrecer de nuevo',
@@ -237,6 +243,35 @@ export const es: Record<Chave, string> = {
   'saves.copiados': '{n} partidas copiadas de {origem}.',
   'saves.copiadosComBackup':
     '{n} partidas copiadas de {origem}. Las anteriores están en la copia {pasta}.',
+
+  'mods.titulo': 'Mods',
+  'mods.explicacao':
+    'Mods de la carpeta mods de larp, descargados de las releases de cada autor con el SHA-256 verificado. Los archivos que pusiste a mano nunca se reemplazan.',
+  'mods.verificar': 'Buscar actualizaciones',
+  'mods.abrirPasta': 'Abrir carpeta mods',
+  'mods.carregando': 'Consultando los mods…',
+  'mods.instalar': 'Instalar',
+  'mods.instalando': 'Descargando…',
+  'mods.atualizarPara': 'Actualizar a {tag}',
+  'mods.reinstalar': 'Instalar de nuevo',
+  'mods.ligar': 'Activar',
+  'mods.desligar': 'Desactivar',
+  'mods.remover': 'Quitar',
+  'mods.removerConfirma':
+    '¿Quitar {mod}? Solo se borran los archivos que instaló LauncherVI; los logs y archivos que creó el mod se quedan en la carpeta.',
+  'mods.ligado': 'activado',
+  'mods.desligado': 'desactivado',
+  'mods.versao': 'versión {tag}',
+  'mods.requer': 'Necesita {mods}.',
+  'mods.incompativel': 'No funciona junto con {mods}.',
+  'mods.licenca': 'Licencia {licenca}',
+  'mods.editados': 'Ajustes que cambiaste: {arquivos}.',
+  'mods.faltando': 'Faltan archivos: {arquivos}. Instala de nuevo para reponerlos.',
+  'mods.mantidos': 'Se mantuvieron tus ajustes: {arquivos}.',
+  'mods.manuais': 'Puestos a mano (LauncherVI no los toca): {arquivos}.',
+  'mods.manuaisCompartilhada':
+    'En {pasta}, que larp también carga en todos los proyectos: {arquivos}.',
+  'mods.jogoAberto': 'Cierra el juego para cambiar los mods.',
 
   'cache.titulo': 'Caché y espacio en disco',
   'cache.explicacao':

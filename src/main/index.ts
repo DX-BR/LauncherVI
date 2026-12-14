@@ -20,7 +20,8 @@ import {
   projetoDoArgumento,
   tarefasJogar
 } from './barraTarefas'
-import { carregarCatalogo } from './catalog'
+import { carregarCatalogo, carregarCatalogoMods } from './catalog'
+import { GerenciadorMods } from './mods/mods'
 import { ChecagemPc, exesDaPasta, type PastaUsada } from './checagem/checagem'
 import { CORRECOES, type IdCorrecao } from '@shared/checagem'
 import { DISCORD_CLIENT_ID, PresencaDiscord } from './discord'
@@ -368,6 +369,7 @@ async function registerIpc(): Promise<void> {
   ipcMain.handle(IpcChannels.getOnlineCount, () => contador?.conta() ?? null)
 
   const jogador: Jogador = new Jogador({
+    temMods: (p) => gerenciadorMods.temMods(p),
     pastaLocal: pastaLocal(),
     adaptador: (p) => adaptadorDe(p.adaptador),
     instalacao: (id) => instalador.obter(id),
@@ -715,6 +717,52 @@ async function registerIpc(): Promise<void> {
     if (erro) throw new Error(erro)
   })
 
+  // ---- mods da pasta mods do larp (etapa 12) ----
+  const jogandoProjeto = (id: string): boolean =>
+    jogador.listar().some((s) => s.projetoId === id && s.fase === 'rodando')
+  const gerenciadorMods: GerenciadorMods = new GerenciadorMods({
+    pastaLocal: pastaLocal(),
+    catalogo: carregarCatalogoMods,
+    adaptador: (p) => adaptadorDe(p.adaptador),
+    instalacao: (id) => instalador.obter(id),
+    ocupado: (id) =>
+      jogandoProjeto(id)
+        ? 'Feche o jogo antes de mexer nos mods.'
+        : instalador.emOperacao(id)
+          ? 'Espere a operação em andamento (download ou instalação) terminar.'
+          : preparador.preparando(id)
+            ? 'Espere a preparação dos shaders terminar.'
+            : null,
+    releases: async (repo, forcar) => {
+      const r = await cliente.listarReleases(repo, { forcar })
+      return { releases: r.releases, ...(r.aviso && { aviso: r.aviso }) }
+    },
+    semMods: (p) => jogador.aceitaSemMods(p),
+    pastasExtras: () =>
+      process.env['LOCALAPPDATA'] ? [join(process.env['LOCALAPPDATA'], 'larp', 'mods')] : [],
+    fetch: buscarNaRede,
+    registrar: (linha) => logLauncher.info(linha)
+  })
+  ipcMain.handle(IpcChannels.getMods, (_e, id: unknown, opcoes: unknown) => {
+    const forcar =
+      typeof opcoes === 'object' && opcoes !== null && 'forcar' in opcoes && opcoes.forcar === true
+    return gerenciadorMods.info(projetoPorId(id), { forcar })
+  })
+  ipcMain.handle(IpcChannels.installMod, (_e, id: unknown, modId: unknown) =>
+    gerenciadorMods.instalar(projetoPorId(id), modId)
+  )
+  ipcMain.handle(IpcChannels.setModEnabled, (_e, id: unknown, modId: unknown, ligado: unknown) => {
+    if (typeof ligado !== 'boolean') throw new Error('Valor inválido para ligar o mod.')
+    return gerenciadorMods.ligar(projetoPorId(id), modId, ligado)
+  })
+  ipcMain.handle(IpcChannels.removeMod, (_e, id: unknown, modId: unknown) =>
+    gerenciadorMods.remover(projetoPorId(id), modId)
+  )
+  ipcMain.handle(IpcChannels.openModsFolder, async (_e, id: unknown) => {
+    const erro = await shell.openPath(await gerenciadorMods.pastaParaAbrir(projetoPorId(id)))
+    if (erro) throw new Error(erro)
+  })
+
   // ---- saves entre projetos (etapa 9) ----
   ipcMain.handle(IpcChannels.listSaves, (_e, id: unknown) => instalador.saves(projetoPorId(id)))
   ipcMain.handle(IpcChannels.openSavesFolder, async (_e, id: unknown) => {
@@ -1010,7 +1058,7 @@ function lerOpcoesInstalar(opcoes: unknown): OpcoesInstalar {
   return r
 }
 
-/** Valida console e modo vindos do renderer. */
+/** Valida console, modo e "sem mods" vindos do renderer. */
 function lerOpcoesJogar(opcoes: unknown): OpcoesJogar {
   if (typeof opcoes !== 'object' || opcoes === null) return {}
   const r: OpcoesJogar = {}
@@ -1018,6 +1066,7 @@ function lerOpcoesJogar(opcoes: unknown): OpcoesJogar {
     r.console = opcoes.console
   if ('modo' in opcoes && (opcoes.modo === 'launcher' || opcoes.modo === 'direto'))
     r.modo = opcoes.modo
+  if ('semMods' in opcoes && opcoes.semMods === true) r.semMods = true
   return r
 }
 

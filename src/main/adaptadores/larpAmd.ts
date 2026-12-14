@@ -6,7 +6,8 @@ import {
   logsDaPasta,
   nada,
   porCimaComCompleto,
-  settingsNaInstalacao
+  settingsNaInstalacao,
+  modsNaInstalacao
 } from './comum'
 import type { Adapter, ComandoJogo } from './tipos'
 
@@ -64,6 +65,7 @@ export const larpAmd: Adapter = {
   pastasLogs: logsDaPasta,
 
   uninstall: nada,
+  mods: modsNaInstalacao,
   dataPaths: () => [
     'data',
     'game-dir.txt',

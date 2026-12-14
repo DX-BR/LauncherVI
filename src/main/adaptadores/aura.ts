@@ -6,7 +6,8 @@ import {
   logsDaPasta,
   nada,
   pastaNovaComCompleto,
-  settingsNaInstalacao
+  settingsNaInstalacao,
+  modsNaInstalacao
 } from './comum'
 import type { Adapter, ComandoJogo, PastaCache } from './tipos'
 
@@ -90,6 +91,7 @@ export const aura: Adapter = {
   pastasLogs: logsDaPasta,
 
   uninstall: nada,
+  mods: modsNaInstalacao,
   dataPaths: () => ['data', 'options.ini', 'game-dir.txt'],
   settingsJogo: settingsNaInstalacao,
   pastasCache: cacheAura

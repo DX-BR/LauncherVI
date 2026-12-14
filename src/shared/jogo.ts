@@ -8,6 +8,8 @@ export type ModoJogo = 'launcher' | 'direto'
 export interface OpcoesJogar {
   console?: ConsoleJogo
   modo?: ModoJogo
+  /** Só nesta partida: `LARP_NO_MODS=1` (não fica salvo). */
+  semMods?: boolean
 }
 
 /** O que a tela oferece para o projeto instalado. */
@@ -24,6 +26,8 @@ export interface RecursosJogo {
   zipLogs: boolean
   /** Sem a pasta do jogo escolhida não dá para jogar (o projeto não pergunta sozinho). */
   precisaPastaJogo: boolean
+  /** "Jogar sem mods": o projeto aceita e há mods na pasta. */
+  semMods: boolean
 }
 
 export interface Diagnostico {
@@ -38,6 +42,8 @@ export interface AjudaCrash {
   voltar?: { tag: string; baixar: boolean }
   /** Caiu por falta de memória ou com a placa parando de responder: preset Desempenho e checagem. */
   memoria?: boolean
+  /** Caiu com mods na pasta: "Tentar de novo sem mods". */
+  semMods?: boolean
 }
 
 export type FaseJogo = 'rodando' | 'encerrado' | 'falhou'
@@ -72,6 +78,8 @@ export interface SessaoJogo {
   aviso?: string
   /** A partida caiu: botões de ajuda no aviso. */
   ajuda?: AjudaCrash
+  /** Partida com `LARP_NO_MODS=1` ("Jogar sem mods"). */
+  semMods?: boolean
 }
 
 /** Resultado do pedido para o jogo fechar (botão "Fechar jogo"). */

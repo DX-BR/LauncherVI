@@ -1,5 +1,5 @@
-import { copyFile, mkdir, readdir, rename, rm, stat } from 'node:fs/promises'
-import { basename, isAbsolute, join, relative } from 'node:path'
+import { copyFile, mkdir, readdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises'
+import { basename, extname, isAbsolute, join, relative } from 'node:path'
 import type { Projeto } from '@shared/catalog'
 import type { InfoHardware } from '@shared/hardware'
 import type { Instalacao } from '@shared/instalacoes'
@@ -36,6 +36,7 @@ import {
   type ProcessoIniciado,
   type ResultadoElevado
 } from './processo'
+import { comandoComInjecao, SCRIPT_INJETAR } from './shaders'
 
 export interface OpcoesJogador {
   /** %LOCALAPPDATA%\LauncherVI (logs\ e tmp\). */
@@ -53,6 +54,8 @@ export interface OpcoesJogador {
   processosNaPasta: (pasta: string, comJogo?: boolean) => Promise<string[]>
   executar: Executor
   notificar: (sessao: SessaoJogo) => void
+  /** A pasta `mods` do projeto tem algo que o larp carrega (para oferecer jogar sem mods). */
+  temMods?: (projeto: Projeto) => Promise<boolean>
   // Pontos de troca para os testes.
   iniciar?: (c: ComandoJogo, log: string) => Promise<ProcessoIniciado>
   terminal?: (script: string, conteudo: string) => Promise<void>
@@ -123,8 +126,50 @@ export class Jogador {
           ? { mb: (gpu.vramGb ?? 8) >= VRAM_HEAP_GRANDE ? 2048 : 1024 }
           : null,
       zipLogs: !!ad.ferramenta?.zipLogs,
-      precisaPastaJogo: ad.precisaPastaJogo(ad.modos?.[0] ?? 'launcher')
+      precisaPastaJogo: ad.precisaPastaJogo(ad.modos?.[0] ?? 'launcher'),
+      semMods:
+        !!inst &&
+        (await this.aceitaSemMods(projeto)) &&
+        !!(await this.op.temMods?.(projeto).catch(() => false))
     }
+  }
+
+  /**
+   * "Jogar sem mods" (`LARP_NO_MODS=1`): o projeto tem pasta `mods` e é iniciado por um script do
+   * larp que abre o núcleo com `Start-Process`. O script apaga as `LARP_*` que recebe, então a
+   * variável entra pelo mesmo intermediário da preparação de shaders, logo antes do núcleo abrir.
+   * Pelo launcher próprio do projeto não dá para garantir: vai pelo modo direto, se houver.
+   */
+  private async modoSemMods(
+    ad: Adapter,
+    pasta: string,
+    op: { console: ConsoleJogo; modo: ModoJogo; pastaJogo: string | null }
+  ): Promise<{ modo: ModoJogo; comando: ComandoJogo } | null> {
+    if (!ad.mods) return null
+    const modos: ModoJogo[] = [
+      op.modo,
+      ...(ad.modos?.includes('direto') ? ['direto' as const] : [])
+    ]
+    for (const modo of modos) {
+      const comando = ad.launch(pasta, { ...op, modo })
+      if (extname(comando.arquivo).toLowerCase() !== '.ps1' || !comando.codigoDoJogo) continue
+      const texto = await readFile(comando.arquivo, 'utf8').catch(() => '')
+      if (/\bStart-Process\b/i.test(texto)) return { modo, comando }
+    }
+    return null
+  }
+
+  /** O projeto instalado aceita "Jogar sem mods" (veja `modoSemMods`). */
+  async aceitaSemMods(projeto: Projeto): Promise<boolean> {
+    const ad = this.op.adaptador(projeto)
+    const inst = await this.op.instalacao(projeto.id)
+    if (!ad.mods || !inst) return false
+    const padrao = await this.opcoesPadrao(projeto)
+    return !!(await this.modoSemMods(ad, inst.pasta, {
+      console: padrao.console ?? 'series-s',
+      modo: padrao.modo ?? 'launcher',
+      pastaJogo: null
+    }))
   }
 
   /** Console e modo para mostrar já escolhidos: os da última vez, senão pela VRAM. */
@@ -165,10 +210,16 @@ export class Jogador {
       pedido.console && ad.consoles.includes(pedido.console)
         ? pedido.console
         : (padrao.console ?? 'series-s')
-    const modo: ModoJogo =
+    let modo: ModoJogo =
       pedido.modo && ad.modos?.includes(pedido.modo) ? pedido.modo : (padrao.modo ?? 'launcher')
 
     const pastaJogo = await this.op.pastaJogo()
+    const semMods = pedido.semMods
+      ? await this.modoSemMods(ad, inst.pasta, { console: consoleJogo, modo, pastaJogo })
+      : null
+    if (pedido.semMods && !semMods)
+      throw new ErroJogo(`${projeto.nome} não tem como iniciar sem mods pelo LauncherVI.`)
+    if (semMods) modo = semMods.modo
     if (!pastaJogo && ad.precisaPastaJogo(modo))
       throw new ErroJogo('Escolha a pasta do jogo (painel "Pasta do jogo") antes de jogar.')
 
@@ -181,12 +232,15 @@ export class Jogador {
 
     // A pasta do jogo pode ter mudado desde a instalação: grava de novo onde o projeto lê.
     await ad.configure(this.contexto(projeto, pastaJogo), inst.pasta)
+    // O modo direto forçado pelo "sem mods" não vira o escolhido.
     await this.op.salvarOpcoes(projeto.id, {
       ...(ad.consoles.length && { console: consoleJogo }),
-      ...(ad.modos?.length && { modo })
+      ...(ad.modos?.length && { modo: semMods ? (padrao.modo ?? 'launcher') : modo })
     })
 
-    const comando = ad.launch(inst.pasta, { console: consoleJogo, modo, pastaJogo })
+    const comando = semMods
+      ? await this.comandoSemMods(semMods.comando)
+      : ad.launch(inst.pasta, { console: consoleJogo, modo, pastaJogo })
     const log = await this.arquivoLog(`jogo-${projeto.id}`)
     const inicio = this.agora()
     const sessao: SessaoJogo = {
@@ -195,6 +249,7 @@ export class Jogador {
       fase: 'rodando',
       iniciadoEm: inicio.toISOString(),
       log,
+      ...(semMods && { semMods: true }),
       // Pelo launcher do projeto, a partida só começa quando o jogo abre.
       ...(!comando.codigoDoJogo && { noJogo: false })
     }
@@ -365,6 +420,12 @@ export class Jogador {
     if (marcador) fim.aviso = avisoModoSeguro()
     // A instalação pode ter mudado durante a partida: vale a registrada agora.
     const atual = (await this.op.instalacao(projeto.id).catch(() => null)) ?? inst
+    const podeSemMods =
+      !forcado &&
+      !sessao.semMods &&
+      codigo !== 0 &&
+      !!(await this.op.temMods?.(projeto).catch(() => false)) &&
+      (await this.aceitaSemMods(projeto).catch(() => false))
     const ajuda = ajudaDepoisDoCrash({
       codigo,
       codigoDoJogo: !!comando.codigoDoJogo,
@@ -374,6 +435,7 @@ export class Jogador {
       crashLog,
       inst: atual,
       anteriorExiste: !!atual.anterior && (await existe(atual.anterior.pasta)),
+      podeSemMods,
       agora: this.agora()
     })
     if (ajuda) fim.ajuda = ajuda
@@ -505,6 +567,20 @@ export class Jogador {
   }
 
   // ---- auxiliares ----
+
+  /** O comando do projeto por dentro do SCRIPT_INJETAR, com `LARP_NO_MODS=1` e a saída de sempre. */
+  private async comandoSemMods(c: ComandoJogo): Promise<ComandoJogo> {
+    const script = join(this.op.pastaLocal, 'tmp', 'jogar-sem-mods.ps1')
+    await mkdir(join(this.op.pastaLocal, 'tmp'), { recursive: true })
+    await writeFile(script, SCRIPT_INJETAR)
+    const p = comandoComInjecao({ ...c, injetar: { LARP_NO_MODS: '1' } }, script)
+    return {
+      ...c,
+      ...p,
+      env: { ...p.env, LVI_MANTER_SAIDA: '1' },
+      descricao: `${c.descricao} sem mods`
+    }
+  }
 
   private publicar(sessao: SessaoJogo): void {
     this.sessoes.set(sessao.projetoId, sessao)

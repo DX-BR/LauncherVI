@@ -276,6 +276,53 @@ describe('comandoComInjecao', () => {
     },
     30_000
   )
+
+  it.runIf(process.platform === 'win32')(
+    'no PowerShell, com LVI_MANTER_SAIDA (Jogar sem mods): a saída vai para o play.log do script',
+    async () => {
+      const script = join(base, 'launch.ps1')
+      const wrapper = join(base, 'jogar.ps1')
+      const log = join(base, 'play.log')
+      await writeFile(
+        script,
+        [
+          'Get-ChildItem env:LARP_* | ForEach-Object { Remove-Item "env:$($_.Name)" }',
+          `$log = '${log}'`,
+          "$p = Start-Process -FilePath 'cmd.exe' -ArgumentList @('/c', 'echo', 'nomods=%LARP_NO_MODS%', '&', 'exit', '3') -NoNewWindow -PassThru -RedirectStandardOutput $log -RedirectStandardError \"$log.err\"",
+          '$null = $p.Handle',
+          '$p.WaitForExit()',
+          'exit $p.ExitCode'
+        ].join('\r\n')
+      )
+      await writeFile(wrapper, SCRIPT_INJETAR)
+      const c = comandoComInjecao(
+        {
+          arquivo: script,
+          args: [],
+          cwd: base,
+          descricao: 'x',
+          codigoDoJogo: true,
+          injetar: { LARP_NO_MODS: '1' }
+        },
+        wrapper
+      )
+      const codigo = await new Promise<number | null>((ok) => {
+        const f = spawn(
+          'powershell.exe',
+          ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', c.arquivo],
+          {
+            cwd: c.cwd,
+            windowsHide: true,
+            env: { ...process.env, ...c.env, LVI_MANTER_SAIDA: '1' }
+          }
+        )
+        f.on('close', ok)
+      })
+      expect(codigo).toBe(3)
+      expect(await readFile(log, 'utf8')).toContain('nomods=1')
+    },
+    30_000
+  )
 })
 
 describe('PreparadorShaders', () => {

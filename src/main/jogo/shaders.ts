@@ -111,7 +111,8 @@ export function lerProgresso(linha: string): ProgressoLido | null {
  * acrescenta as variáveis de `LVI_INJETAR` (linhas `NOME=valor`) ao ambiente: o script já limpou as
  * `LARP_*` e montou as dele. A saída do núcleo vem para este processo (o LauncherVI lê o progresso)
  * em vez de ir para o `logs\play.log`, que fica com a última partida. O arquivo de erro que o script
- * espera ler depois é criado vazio.
+ * espera ler depois é criado vazio. Com `LVI_MANTER_SAIDA=1` (uma partida, como o "Jogar sem mods"),
+ * a saída vai para onde o script mandou, como numa partida normal.
  */
 export const SCRIPT_INJETAR = [
   'function Start-Process {',
@@ -119,8 +120,11 @@ export const SCRIPT_INJETAR = [
   '  foreach ($l in ($env:LVI_INJETAR -split "`n")) {',
   '    if ($l -match \'^([A-Za-z_][A-Za-z0-9_]*)=(.*)$\') { Set-Item -LiteralPath "env:$($Matches[1])" -Value $Matches[2] }',
   '  }',
-  "  if ($RedirectStandardError) { [IO.File]::WriteAllText($RedirectStandardError, '') }",
   '  $p = @{ FilePath = $FilePath; NoNewWindow = $true }',
+  "  if ($env:LVI_MANTER_SAIDA -eq '1') {",
+  '    if ($RedirectStandardOutput) { $p.RedirectStandardOutput = $RedirectStandardOutput }',
+  '    if ($RedirectStandardError) { $p.RedirectStandardError = $RedirectStandardError }',
+  "  } elseif ($RedirectStandardError) { [IO.File]::WriteAllText($RedirectStandardError, '') }",
   '  if ($ArgumentList) { $p.ArgumentList = $ArgumentList }',
   '  if ($WorkingDirectory) { $p.WorkingDirectory = $WorkingDirectory }',
   '  if ($PassThru) { $p.PassThru = $true }',

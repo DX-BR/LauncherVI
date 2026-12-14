@@ -60,17 +60,20 @@ export interface AcoesCrash {
   checarPc: () => void
 }
 
-/** Botões do aviso de crash: voltar de versão, preset Desempenho e checagem do PC. */
+/** Botões do aviso de crash: voltar de versão, preset Desempenho, checagem do PC e jogar sem mods. */
 function AjudaDepoisDoCrash({
   sessao: s,
   inst,
   acoes,
-  bloqueado
+  bloqueado,
+  jogarSemMods
 }: {
   sessao: SessaoJogo
   inst: InfoInstalacao
   acoes: AcoesCrash
   bloqueado: boolean
+  /** null: o projeto não aceita mais jogar sem mods (ex.: os mods saíram da pasta). */
+  jogarSemMods: (() => void) | null
 }): React.JSX.Element | null {
   const { t } = useI18n()
   const { recarregarInstalacoes } = useDados()
@@ -85,7 +88,8 @@ function AjudaDepoisDoCrash({
       ? ajuda.voltar
       : null
   const memoria = !!ajuda.memoria
-  if (!voltar && !memoria && !feito) return null
+  const semMods = !!ajuda.semMods && !!jogarSemMods
+  if (!voltar && !memoria && !feito && !semMods) return null
 
   return (
     <div className="ajuda-crash">
@@ -147,6 +151,16 @@ function AjudaDepoisDoCrash({
           </div>
         </>
       )}
+      {semMods && (
+        <>
+          <p>{t('crash.semModsExplica')}</p>
+          <div className="botoes">
+            <button type="button" disabled={bloqueado} onClick={jogarSemMods}>
+              {t('crash.semMods')}
+            </button>
+          </div>
+        </>
+      )}
       {erro && <p className="erro">{erro}</p>}
     </div>
   )
@@ -204,12 +218,15 @@ function Sessao({ sessao: s }: { sessao: SessaoJogo }): React.JSX.Element {
 export function PainelJogo({
   instalacao: inst,
   bloqueado,
-  acoesCrash
+  acoesCrash,
+  versaoMods
 }: {
   instalacao: InfoInstalacao
   /** Download ou instalação do projeto em andamento. */
   bloqueado: boolean
   acoesCrash: AcoesCrash
+  /** Muda quando os mods do projeto mudam (o "Jogar sem mods" só aparece com mods na pasta). */
+  versaoMods: number
 }): React.JSX.Element {
   const { t } = useI18n()
   const id = inst.projetoId
@@ -241,7 +258,7 @@ export function PainelJogo({
     return () => {
       vivo = false
     }
-  }, [id, inst.tag, inst.pasta])
+  }, [id, inst.tag, inst.pasta, versaoMods])
 
   const agir = (rotulo: string, acao: () => Promise<void>): void => {
     setErro(null)
@@ -279,6 +296,10 @@ export function PainelJogo({
   const travado = !!ocupado || bloqueado || !!inst.pastaAusente
   const pendente = recursos.configurar?.pendente ?? null
   const modo = opcoes.modo ?? 'launcher'
+  const jogarSemMods = (): void =>
+    agir('semMods', async () => {
+      await window.launcher.play(id, { ...opcoes, semMods: true })
+    })
   // No VODKA o console só vale no modo direto (o launcher dele tem a própria escolha).
   const mostrarConsole =
     recursos.consoles.length > 0 && (!recursos.modos.length || modo === 'direto')
@@ -304,6 +325,16 @@ export function PainelJogo({
                 : t('jogo.iniciando')
               : t('jogo.jogar')}
         </button>
+        {recursos.semMods && !rodando && (
+          <button
+            type="button"
+            disabled={travado || preparando || !!pendente}
+            title={t('jogo.jogarSemModsDica')}
+            onClick={jogarSemMods}
+          >
+            {ocupado === 'semMods' ? t('jogo.iniciando') : t('jogo.jogarSemMods')}
+          </button>
+        )}
         {rodando && (
           <button
             type="button"
@@ -353,7 +384,8 @@ export function PainelJogo({
           sessao={sessao}
           inst={inst}
           acoes={acoesCrash}
-          bloqueado={travado || preparando}
+          bloqueado={travado || preparando || rodando}
+          jogarSemMods={recursos.semMods ? jogarSemMods : null}
         />
       )}
       {shaders.info && (

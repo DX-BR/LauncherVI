@@ -8,7 +8,8 @@ import {
   lerTexto,
   nada,
   pastaNovaComCompleto,
-  settingsNaInstalacao
+  settingsNaInstalacao,
+  modsNaInstalacao
 } from './comum'
 import type { Adapter } from './tipos'
 
@@ -101,6 +102,7 @@ export const dilih: Adapter = {
     join(pasta, 'logs')
   ],
   uninstall: nada,
+  mods: modsNaInstalacao,
   dataPaths: () => ['data', 'game-dir.txt', 'options.ini', 'controls.ini'],
   settingsJogo: settingsNaInstalacao,
   // O launch.ps1 e o larp-launcher usam `cache\` na instalação (LARP_CACHE_DIR), não o %LOCALAPPDATA%\larp.

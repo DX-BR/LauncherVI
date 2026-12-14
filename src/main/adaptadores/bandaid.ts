@@ -9,7 +9,8 @@ import {
   lerTexto,
   logsDaPasta,
   nada,
-  pastaNovaComCompleto
+  pastaNovaComCompleto,
+  modsNaInstalacao
 } from './comum'
 import type { Adapter, ContextoAdaptador, PastaCache, SavesExternos } from './tipos'
 
@@ -200,6 +201,7 @@ export const bandaid: Adapter = {
   pastasLogs: logsDaPasta,
 
   uninstall: nada,
+  mods: modsNaInstalacao,
   dataPaths: () => ['options.ini', 'controls.ini', 'game-dir.txt'],
   pastasCache: cacheBandaid,
   cacheFicaAoDesinstalar: cacheBandaidFica,

@@ -106,6 +106,9 @@ export const en: Record<Chave, string> = {
   'jogo.semJanela': 'The game has no window yet to receive the request ({abertos}).',
   'jogo.forcarExplica':
     'Forcing ends only the processes LauncherVI started in this session. The game does not save its cache on exit and the next session may start in Safe Mode.',
+  'jogo.jogarSemMods': 'Play without mods',
+  'jogo.jogarSemModsDica':
+    'This session only, with LARP_NO_MODS=1: the mods stay in the folder, but the game does not load them.',
   'jogo.forcar': 'Force',
   'crash.ajuda': 'What to do now',
   'crash.voltarExplica':
@@ -121,6 +124,9 @@ export const en: Record<Chave, string> = {
     'It crashed from running out of memory or with the graphics card no longer responding. The Performance preset makes the game lighter, and the PC check looks at the page file and other Windows settings.',
   'crash.presetDesempenho': 'Use the Performance preset',
   'crash.checarPc': 'Check the PC',
+  'crash.semModsExplica':
+    'There are mods in the mods folder. To find out whether one of them caused it, play once without them: if it does not crash, turn the mods off one by one.',
+  'crash.semMods': 'Try again without mods',
   'instalacao.pulada':
     'The update to {tag} is not being offered because it crashed and you went back a version.',
   'instalacao.oferecerDeNovo': 'Offer again',
@@ -229,6 +235,34 @@ export const en: Record<Chave, string> = {
   'saves.copiados': '{n} saves copied from {origem}.',
   'saves.copiadosComBackup':
     '{n} saves copied from {origem}. The previous ones are in the backup {pasta}.',
+
+  'mods.titulo': 'Mods',
+  'mods.explicacao':
+    "Mods for larp's mods folder, downloaded from each author's releases with the SHA-256 checked. Files you put there by hand are never replaced.",
+  'mods.verificar': 'Check for updates',
+  'mods.abrirPasta': 'Open mods folder',
+  'mods.carregando': 'Checking the mods…',
+  'mods.instalar': 'Install',
+  'mods.instalando': 'Downloading…',
+  'mods.atualizarPara': 'Update to {tag}',
+  'mods.reinstalar': 'Install again',
+  'mods.ligar': 'Turn on',
+  'mods.desligar': 'Turn off',
+  'mods.remover': 'Remove',
+  'mods.removerConfirma':
+    'Remove {mod}? Only the files LauncherVI installed are deleted; logs and files the mod created stay in the folder.',
+  'mods.ligado': 'on',
+  'mods.desligado': 'off',
+  'mods.versao': 'version {tag}',
+  'mods.requer': 'Needs {mods}.',
+  'mods.incompativel': 'Does not work together with {mods}.',
+  'mods.licenca': '{licenca} license',
+  'mods.editados': 'Settings you changed: {arquivos}.',
+  'mods.faltando': 'Missing files: {arquivos}. Install again to restore them.',
+  'mods.mantidos': 'Your settings were kept: {arquivos}.',
+  'mods.manuais': 'Put there by hand (LauncherVI leaves them alone): {arquivos}.',
+  'mods.manuaisCompartilhada': 'In {pasta}, which larp also loads for every project: {arquivos}.',
+  'mods.jogoAberto': 'Close the game to change the mods.',
 
   'cache.titulo': 'Cache and disk space',
   'cache.explicacao':

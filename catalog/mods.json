@@ -1,0 +1,125 @@
+{
+  "versao": 1,
+  "mods": [
+    {
+      "id": "vicehook",
+      "nome": "ViceHook",
+      "descricao": "Script hook e carregador de plugins .asi, com o ViceMenu (mod menu, abre no F4). Os plugins abaixo precisam dele.",
+      "repo": "0x000NULL/vicehook",
+      "licenca": "MIT",
+      "assets": "^ViceHook-[\\d.]+-windows-x64\\.zip$",
+      "subpasta": "bin",
+      "incluir": "^(ViceHook\\.dll|ViceMenu\\.asi)$",
+      "incompativel": ["kerosene"],
+      "projetos": [
+        "larpcity",
+        "larpcity-neo",
+        "delusion",
+        "dilih",
+        "larp-amd",
+        "aura",
+        "stivenlvdk",
+        "bandaid"
+      ],
+      "links": {
+        "repo": "https://github.com/0x000NULL/vicehook",
+        "releases": "https://github.com/0x000NULL/vicehook/releases"
+      }
+    },
+    {
+      "id": "kerosene",
+      "nome": "Kerosene",
+      "descricao": "Mod menu e trainer do modo história. Traz a própria cópia do ViceHook.dll, por isso não fica junto do ViceHook oficial nem dos plugins dele.",
+      "repo": "ACDevkit/Kerosene",
+      "licenca": "MIT",
+      "assets": "^Kerosene-[\\w.-]+-larp\\.zip$",
+      "subpasta": "mods",
+      "incompativel": ["vicehook"],
+      "projetos": [
+        "larpcity",
+        "larpcity-neo",
+        "delusion",
+        "dilih",
+        "larp-amd",
+        "aura",
+        "stivenlvdk",
+        "bandaid"
+      ],
+      "links": {
+        "repo": "https://github.com/ACDevkit/Kerosene",
+        "releases": "https://github.com/ACDevkit/Kerosene/releases"
+      }
+    },
+    {
+      "id": "runanywhere",
+      "nome": "RunAnywhere",
+      "descricao": "Correr e dar sprint onde o jogo obriga a andar. F6 liga e desliga dentro do jogo.",
+      "repo": "SkyJinXX/RunAnywhere",
+      "licenca": "MIT",
+      "assets": "^RunAnywhere-[\\d.]+\\.zip$",
+      "incluir": "^RunAnywhere\\.(asi|ini)$",
+      "requer": ["vicehook"],
+      "projetos": [
+        "larpcity",
+        "larpcity-neo",
+        "delusion",
+        "dilih",
+        "larp-amd",
+        "aura",
+        "stivenlvdk",
+        "bandaid"
+      ],
+      "links": {
+        "repo": "https://github.com/SkyJinXX/RunAnywhere",
+        "releases": "https://github.com/SkyJinXX/RunAnywhere/releases"
+      }
+    },
+    {
+      "id": "vicemetric",
+      "nome": "ViceMetric",
+      "descricao": "Painéis dos veículos em km/h em vez de mph.",
+      "repo": "ZdradaKali/ViceMetric",
+      "licenca": "MIT",
+      "assets": "^ViceMetric\\.(asi|ini)$",
+      "requer": ["vicehook"],
+      "projetos": [
+        "larpcity",
+        "larpcity-neo",
+        "delusion",
+        "dilih",
+        "larp-amd",
+        "aura",
+        "stivenlvdk",
+        "bandaid"
+      ],
+      "links": {
+        "repo": "https://github.com/ZdradaKali/ViceMetric",
+        "releases": "https://github.com/ZdradaKali/ViceMetric/releases"
+      }
+    },
+    {
+      "id": "viceradio",
+      "nome": "ViceRadio",
+      "descricao": "Uma estação de rádio no jogo tocando as suas músicas (a pasta Músicas do Windows, sem configurar nada).",
+      "repo": "Ember-ReD/ViceRadio",
+      "licenca": "AGPL-3.0",
+      "assets": "^viceradio-[\\d.]+\\.zip$",
+      "incluir": "^viceradio\\.asi$",
+      "requer": ["vicehook"],
+      "projetos": [
+        "larpcity",
+        "larpcity-neo",
+        "delusion",
+        "dilih",
+        "larp-amd",
+        "aura",
+        "stivenlvdk",
+        "bandaid"
+      ],
+      "links": {
+        "repo": "https://github.com/Ember-ReD/ViceRadio",
+        "releases": "https://github.com/Ember-ReD/ViceRadio/releases"
+      }
+    }
+  ]
+}

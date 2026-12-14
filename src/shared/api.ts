@@ -32,6 +32,7 @@ import type { OpcoesJogar, RecursosJogo, ResultadoAcao, ResultadoFechar, SessaoJ
 import type { ListaVersoes, ResumoProjeto } from './releases'
 import type { FonteSaves, ResultadoCopiaSaves, SavesProjeto } from './saves'
 import type { AndamentoShaders, InfoShaders, OpcoesShaders } from './shaders'
+import type { InfoMods, ResultadoMod } from './mods'
 import type { InfoConfigJogo, MudancaJogo, PresetJogo, ResultadoConfigJogo } from './settingsJogo'
 
 export interface AppInfo {
@@ -123,6 +124,19 @@ export interface LauncherApi {
   copySaves(projetoId: string, fonteId: string): Promise<ResultadoCopiaSaves>
   /** Abre no Explorer a pasta de saves do projeto. */
   openSavesFolder(projetoId: string): Promise<void>
+  /**
+   * Mods do catálogo para o projeto, com o que está instalado e a versão mais nova; null se o
+   * projeto não aceita mods ou não está instalado. `forcar` consulta as releases de novo.
+   */
+  getMods(projetoId: string, opcoes?: { forcar?: boolean }): Promise<InfoMods | null>
+  /** Instala o mod (ou atualiza para a versão mais nova), conferindo o SHA-256 da release. */
+  installMod(projetoId: string, modId: string): Promise<ResultadoMod>
+  /** Liga ou desliga o mod (os .dll/.asi vão para uma subpasta que o larp não lê). */
+  setModEnabled(projetoId: string, modId: string, ligado: boolean): Promise<ResultadoMod>
+  /** Apaga os arquivos que o LauncherVI instalou para o mod. */
+  removeMod(projetoId: string, modId: string): Promise<ResultadoMod>
+  /** Abre no Explorer a pasta mods do projeto (cria se não existir). */
+  openModsFolder(projetoId: string): Promise<void>
   /** Remove a instalação; os saves vão para o backup, a não ser que `apagarSaves`. */
   uninstallProject(projetoId: string, opcoes: OpcoesDesinstalar): Promise<ResultadoDesinstalar>
   /** Abre no Explorer a pasta da instalação. */
@@ -322,6 +336,11 @@ export const IpcChannels = {
   chooseSaveSource: 'saves:choose',
   copySaves: 'saves:copy',
   openSavesFolder: 'saves:open',
+  getMods: 'mods:info',
+  installMod: 'mods:install',
+  setModEnabled: 'mods:enable',
+  removeMod: 'mods:remove',
+  openModsFolder: 'mods:open',
   getCacheInfo: 'cache:info',
   clearCache: 'cache:clear',
   clearGpuCache: 'cache:clear-gpu',

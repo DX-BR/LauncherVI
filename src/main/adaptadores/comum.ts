@@ -8,6 +8,7 @@ import type {
   OpcoesPreparo,
   PastaCache,
   PlanoAtualizacao,
+  ModsProjeto,
   PreparoShaders,
   VersaoNova
 } from './tipos'
@@ -129,3 +130,10 @@ export const settingsNaInstalacao = async (pasta: string): Promise<string> =>
   join(pasta, 'data', '7952987A', 'settings.ini')
 
 export const logsDaPasta = (pasta: string): string[] => [join(pasta, 'logs')]
+
+/**
+ * `mods\` na instalação: o larp carrega a `mods` ao lado da pasta do núcleo (`bin\larp.exe`,
+ * `engine\aura.exe`, `bin\vodka.exe` → `<instalação>\mods`), além da `mods` ao lado do exe e da
+ * `%LOCALAPPDATA%\larp\mods` (apps/larp/src/mods.rs).
+ */
+export const modsNaInstalacao: ModsProjeto = { pasta: (pasta) => join(pasta, 'mods') }

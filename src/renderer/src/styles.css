@@ -949,6 +949,68 @@ details summary {
   border-top: 1px solid var(--borda);
 }
 
+/* ---- mods ---- */
+
+.lista-mods {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lista-mods li {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 0;
+  border-top: 1px solid var(--borda);
+}
+
+.lista-mods li p {
+  margin: 0;
+}
+
+.mod-topo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.mod-nome {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: baseline;
+}
+
+.lista-mods li.desligado .mod-nome strong,
+.lista-mods li.desligado .mod-descricao {
+  color: var(--texto-suave);
+}
+
+.selo-mod {
+  padding: 1px 8px;
+  font-size: 11px;
+  color: var(--texto-suave);
+  background: var(--etiqueta);
+  border-radius: 999px;
+}
+
+.selo-mod.ligado {
+  color: var(--ok);
+}
+
+.mod-descricao {
+  font-size: 13px;
+}
+
+.mod-detalhes {
+  font-size: 12px;
+}
+
 /* ---- cache e espaço ---- */
 
 .lista-cache {
