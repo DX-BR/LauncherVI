@@ -15,9 +15,13 @@ test('o launcher instalado baixa, instala e desinstala o Clancy pela API real', 
   test.setTimeout(10 * 60_000)
   const roaming = join(process.env['APPDATA']!, 'LauncherVI')
   const local = join(process.env['LOCALAPPDATA']!, 'LauncherVI')
-  // Máquina limpa: a interface em pt-BR para os textos baterem (o Windows do runner é em inglês).
+  // Máquina limpa: a interface em pt-BR para os textos baterem (o Windows do runner é em inglês) e o
+  // guia da primeira execução já visto (sem jogo nem projeto, ele abriria por cima da lista).
   mkdirSync(roaming, { recursive: true })
-  writeFileSync(join(roaming, 'preferencias.json'), JSON.stringify({ idioma: 'pt-BR' }))
+  writeFileSync(
+    join(roaming, 'preferencias.json'),
+    JSON.stringify({ idioma: 'pt-BR', guiaVisto: true })
+  )
 
   const app = await electron.launch({
     executablePath: EXE!,
