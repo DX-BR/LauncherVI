@@ -9,6 +9,8 @@ import type {
   TipoCacheGpu
 } from './cache'
 import type { Projeto } from './catalog'
+import type { IdCorrecao, LeituraPc, ResultadoCorrecao } from './checagem'
+import type { ConferenciaJogo } from './conferenciaJogo'
 import type { Configuracoes, Idioma, VisualProjetos } from './configuracoes'
 import type { ContaOnline } from './contador'
 import type { EstadoDownload } from './downloads'
@@ -47,8 +49,20 @@ export interface LauncherApi {
   getRelease(projetoId: string, tag: string): Promise<ResumoProjeto>
   /** GPU, CPU e RAM do PC (detectados uma vez por sessão). */
   getHardware(): Promise<InfoHardware>
+  /**
+   * Checagem do PC (paginação, HAGS, plano de energia...), só leitura. Roda uma vez ao abrir o
+   * launcher; `forcar` lê de novo.
+   */
+  checkPc(opcoes?: { forcar?: boolean }): Promise<LeituraPc>
+  /** Aplica as correções pedidas (as de administrador num só pedido do UAC) e lê de novo. */
+  fixPc(ids: IdCorrecao[]): Promise<ResultadoCorrecao>
   /** Pasta do jogo salva, revalidada agora; null se ainda não foi escolhida. */
   getGameFolder(): Promise<ResultadoPastaJogo | null>
+  /**
+   * Confere pelo SHA-256 os arquivos da raiz da pasta do jogo salva contra a versão 1.0.2.1 (só relê
+   * os que mudaram). null sem pasta válida.
+   */
+  checkGameFiles(): Promise<ConferenciaJogo | null>
   /** Abre o seletor de pasta; salva a pasta se ela for válida. */
   chooseGameFolder(): Promise<EscolhaPastaJogo>
   /** Valida e salva uma pasta (ex.: a subpasta sugerida). */
@@ -184,7 +198,10 @@ export const IpcChannels = {
   getReleases: 'releases:get',
   setPreRelease: 'releases:set-pre-release',
   getHardware: 'hardware:get',
+  checkPc: 'pc-check:read',
+  fixPc: 'pc-check:fix',
   getGameFolder: 'game-folder:get',
+  checkGameFiles: 'game-folder:check-files',
   chooseGameFolder: 'game-folder:choose',
   useGameFolder: 'game-folder:use',
   listInstalls: 'installs:list',

@@ -9,6 +9,8 @@ export interface Compatibilidade {
   nivel: NivelCompat
   motivos: string[]
   varianteRecomendada: string | null
+  /** O PC tem menos RAM que a recomendada (a tela mostra o estado da paginação junto). */
+  faltaRam?: boolean
 }
 
 const NOME_FABRICANTE: Record<FabricanteGpu, string> = {
@@ -107,15 +109,15 @@ export function avaliarCompatibilidade(
   if (req.vramMinGb && gpu.vramGb !== null && gpu.vramGb + FOLGA_GB < req.vramMinGb) {
     avisos.push(textos.vram(gb(req.vramMinGb), gb(gpu.vramGb)))
   }
-  if (req.ramRecomendadaGb && hw.ramGb + FOLGA_GB < req.ramRecomendadaGb) {
-    avisos.push(textos.ram(gb(req.ramRecomendadaGb), gb(hw.ramGb)))
-  }
+  const faltaRam = !!req.ramRecomendadaGb && hw.ramGb + FOLGA_GB < req.ramRecomendadaGb
+  if (faltaRam) avisos.push(textos.ram(gb(req.ramRecomendadaGb!), gb(hw.ramGb)))
 
   const nivel: NivelCompat = incompat.length ? 'incompativel' : avisos.length ? 'aviso' : 'ok'
   return {
     nivel,
     motivos: [...incompat, ...avisos],
     // Projeto que não serve para esta placa/CPU não tem variante recomendada.
-    varianteRecomendada: incompat.length ? null : (recomendarVariante(projeto, hw)?.id ?? null)
+    varianteRecomendada: incompat.length ? null : (recomendarVariante(projeto, hw)?.id ?? null),
+    ...(faltaRam && { faltaRam })
   }
 }

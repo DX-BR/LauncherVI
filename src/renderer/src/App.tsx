@@ -5,6 +5,7 @@ import { FaixaAtualizacao } from './AtualizacaoLauncher'
 import { CartaoProjeto } from './CartaoProjeto'
 import { DadosProvider, useDados } from './dados'
 import { I18nProvider, idiomaDoSistema, useI18n } from './i18n'
+import { ID_SECAO_CHECAGEM } from './SecaoChecagem'
 import { TelaConfiguracoes } from './TelaConfiguracoes'
 import { TelaDownloads } from './TelaDownloads'
 import { pedirJogar } from './pedidoJogar'
@@ -15,7 +16,10 @@ import { Notificacoes } from './visual/Notificacoes'
 import { AtalhoVisual } from './visual/SeletorVisual'
 
 type Tela =
-  { tipo: 'inicio' } | { tipo: 'projeto'; id: string } | { tipo: 'downloads' } | { tipo: 'config' }
+  | { tipo: 'inicio' }
+  | { tipo: 'projeto'; id: string }
+  | { tipo: 'downloads' }
+  | { tipo: 'config'; foco?: 'checagem' }
 
 function TelaInicio({
   abrir,
@@ -102,7 +106,9 @@ function Conteudo(): React.JSX.Element {
   const conteudo = useRef<HTMLElement>(null)
   // O conteúdo rola dentro do painel: cada tela nova começa do topo.
   useLayoutEffect(() => {
-    conteudo.current?.scrollTo(0, 0)
+    if (tela.tipo === 'config' && tela.foco === 'checagem')
+      document.getElementById(ID_SECAO_CHECAGEM)?.scrollIntoView({ block: 'start' })
+    else conteudo.current?.scrollTo(0, 0)
   }, [tela])
   const ativos = Object.values(downloads).filter((d) => downloadAtivo(d.fase)).length
   const abrir = (id: string): void => setTela({ tipo: 'projeto', id })
@@ -173,6 +179,7 @@ function Conteudo(): React.JSX.Element {
             projeto={projeto}
             voltar={() => setTela({ tipo: 'inicio' })}
             irConfiguracoes={irConfiguracoes}
+            irChecagem={() => setTela({ tipo: 'config', foco: 'checagem' })}
           />
         )}
         {tela.tipo === 'downloads' && <TelaDownloads abrir={abrir} />}

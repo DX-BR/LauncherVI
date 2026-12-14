@@ -8,6 +8,7 @@ import { useI18n } from './i18n'
 import { SecaoAtualizacao } from './AtualizacaoLauncher'
 import { PainelPastaJogo } from './PainelPastaJogo'
 import { PainelPc } from './PainelPc'
+import { SecaoChecagem } from './SecaoChecagem'
 import { SecaoArmazenamento } from './SecaoArmazenamento'
 
 /** Ação de configuração com estado de ocupado, erro e mensagem de sucesso próprios. */
@@ -259,6 +260,7 @@ export function TelaConfiguracoes(): React.JSX.Element {
         <div className="coluna">
           <SecaoAtualizacao />
           <PainelPc hw={hw} />
+          <SecaoChecagem />
           {info && (
             <section className="cartao secao">
               <h2>{t('config.sobre')}</h2>

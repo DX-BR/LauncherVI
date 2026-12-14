@@ -1,10 +1,12 @@
-// Idioma da interface: dicionários, formatos de data e tamanho, e os textos de compatibilidade.
+// Idioma da interface: dicionários, formatos de data e tamanho, e os textos de compatibilidade e
+// da checagem do PC.
 // As mensagens que vêm do main (erros, avisos, diagnósticos) continuam em português.
 import { createContext, useContext, useEffect, useMemo } from 'react'
 import type { Idioma } from '@shared/configuracoes'
+import { TEXTOS_CHECAGEM_PT, type TextosChecagem } from '@shared/checagem'
 import type { TextosCompat } from '@shared/compat'
-import { en, TEXTOS_COMPAT_EN } from './en'
-import { es, TEXTOS_COMPAT_ES } from './es'
+import { en, TEXTOS_CHECAGEM_EN, TEXTOS_COMPAT_EN } from './en'
+import { es, TEXTOS_CHECAGEM_ES, TEXTOS_COMPAT_ES } from './es'
 import { pt, TEXTOS_COMPAT_PT_UI, type Chave } from './pt'
 
 export type { Chave }
@@ -16,6 +18,11 @@ const COMPAT: Record<Idioma, TextosCompat> = {
   'pt-BR': TEXTOS_COMPAT_PT_UI,
   en: TEXTOS_COMPAT_EN,
   es: TEXTOS_COMPAT_ES
+}
+const CHECAGEM: Record<Idioma, TextosChecagem> = {
+  'pt-BR': TEXTOS_CHECAGEM_PT,
+  en: TEXTOS_CHECAGEM_EN,
+  es: TEXTOS_CHECAGEM_ES
 }
 
 export interface Formatos {
@@ -31,6 +38,7 @@ interface ContextoI18n {
   t: Traduzir
   fmt: Formatos
   compat: TextosCompat
+  checagem: TextosChecagem
 }
 
 /** Idioma do Windows: português vira pt-BR, espanhol vira es; o resto, inglês. */
@@ -61,7 +69,7 @@ function criar(idioma: Idioma): ContextoI18n {
       return `${num.format(b / 1024)} KB`
     }
   }
-  return { idioma, t, fmt, compat: COMPAT[idioma] }
+  return { idioma, t, fmt, compat: COMPAT[idioma], checagem: CHECAGEM[idioma] }
 }
 
 const Contexto = createContext<ContextoI18n>(criar('pt-BR'))

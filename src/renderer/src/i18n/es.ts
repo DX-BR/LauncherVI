@@ -1,4 +1,5 @@
 // Textos de la interfaz en español (las claves vienen de pt.ts).
+import type { TextosChecagem } from '@shared/checagem'
 import type { TextosCompat } from '@shared/compat'
 import type { Chave } from './pt'
 
@@ -288,6 +289,18 @@ export const es: Record<Chave, string> = {
   'pastaJogo.naoSalva': 'Esta carpeta no se guardó.',
   'pastaJogo.escolher': 'Elegir carpeta…',
   'pastaJogo.trocar': 'Cambiar carpeta…',
+  'pastaJogo.conferindo': 'Comprobando los archivos del juego (SHA-256)…',
+  'pastaJogo.conferidos': 'Archivos del juego comprobados: coinciden con la versión {versao}.',
+  'pastaJogo.diferentes':
+    'Distinto de la versión {versao}: {lista}. Es otra versión del juego o el dump está dañado; si el juego no abre o se cierra, copia esos archivos (o la carpeta entera) de nuevo.',
+  'pastaJogo.faltando':
+    'Faltan: {lista}. El dump está incompleto: copia de nuevo la carpeta entera del juego.',
+  'pastaJogo.ilegiveis': 'No se pudo leer ahora (¿en uso?): {lista}.',
+  'pastaJogo.conferirDeNovo': 'Comprobar de nuevo',
+  'pastaJogo.erroConferir': 'No se pudieron comprobar los archivos del juego: {erro}',
+  'projeto.jogoDiferente':
+    'Los archivos de la carpeta del juego no coinciden con la versión {versao}: el juego puede no abrir o cerrarse.',
+  'projeto.verPastaJogo': 'Ver la carpeta del juego',
   'pastaJogo.usarSugerida': 'Usar la subcarpeta sugerida',
 
   'pc.titulo': 'Tu PC',
@@ -301,6 +314,32 @@ export const es: Record<Chave, string> = {
   'pc.naoIdentificada': 'no identificada',
   'pc.desconhecido': 'desconocido',
   'pc.semAvx2': 'sin AVX2',
+
+  'checagem.titulo': 'Revisar el PC',
+  'checagem.explicacao':
+    'Revisa los ajustes de Windows que más cierran o traban los proyectos. Solo lee: nada cambia hasta que hagas clic en Corregir.',
+  'checagem.lendo': 'Revisando el PC…',
+  'checagem.deNovo': 'Revisar de nuevo',
+  'checagem.feitaEm': 'Revisado a las {hora}.',
+  'checagem.ruins': '{n} mal',
+  'checagem.avisos': '{n} aviso(s)',
+  'checagem.tudoOk': 'Nada que corregir.',
+  'checagem.estado.ok': 'OK',
+  'checagem.estado.aviso': 'Atención',
+  'checagem.estado.ruim': 'Mal',
+  'checagem.estado.info': 'Info',
+  'checagem.corrigir': 'Corregir',
+  'checagem.semAdmin': 'sin administrador',
+  'checagem.admin': 'pide administrador',
+  'checagem.reinicio': 'vale después de reiniciar Windows',
+  'checagem.corrigirAdmin': 'Corregir los {n} como administrador',
+  'checagem.corrigirAdminNota':
+    'Una sola solicitud de administrador de Windows (UAC) para los elementos marcados "pide administrador". Valen después de reiniciar.',
+  'checagem.erro': 'No se pudo revisar el PC: {erro}',
+  'checagem.atalhoUm': 'El PC tiene 1 elemento que puede cerrar o trabar el juego.',
+  'checagem.atalhoVarios': 'El PC tiene {n} elementos que pueden cerrar o trabar el juego.',
+  'checagem.abrir': 'Revisar el PC',
+  'checagem.paginacao': 'Archivo de paginación ahora: {estado}',
 
   'config.titulo': 'Configuración',
   'config.pastaInstalacao': 'Carpeta de instalación',
@@ -384,4 +423,103 @@ export const TEXTOS_COMPAT_ES: TextosCompat = {
   vram: (pede, tem) => `Pide ${pede} de VRAM; tu tarjeta tiene ${tem}.`,
   ram: (rec, tem) =>
     `Recomienda ${rec} de RAM; el PC tiene ${tem} (aumenta el archivo de paginación).`
+}
+
+const umaCasa = (n: number): number => Math.round(n * 10) / 10
+
+export const TEXTOS_CHECAGEM_ES: TextosChecagem = {
+  gb: (n) => `${String(umaCasa(n)).replace('.', ',')} GB`,
+  data: (iso) => iso.split('-').reverse().join('/'),
+  lista: (itens) =>
+    itens.length <= 1 ? (itens[0] ?? '') : `${itens.slice(0, -1).join(', ')} y ${itens.at(-1)}`,
+  reiniciar: 'Corregido: reinicia Windows para que tenga efecto.',
+  paginacao: {
+    titulo: 'Archivo de paginación',
+    nenhuma: (l) =>
+      `Desactivado: sin él el juego se cierra cuando falta memoria (os error 1455). Límite de memoria ahora: ${l}.`,
+    fixaPouca: (t, l, r) =>
+      `Tamaño fijo (${t}). El límite de memoria queda en ${l}, por debajo de los ${r} recomendados: el juego puede cerrarse por falta de memoria (os error 1455).`,
+    fixa: (t, l) => `Tamaño fijo (${t}); límite de memoria de ${l}.`,
+    semEspaco: (l) =>
+      `Administrado por Windows, pero su disco tiene solo ${l} libres: sin espacio para crecer, el juego puede cerrarse por falta de memoria (os error 1455). Libera espacio en ese disco.`,
+    sistema: (l) => `Administrado por Windows; límite de memoria ahora: ${l}.`,
+    correcao: 'Dejar que Windows administre el tamaño de la paginación en todos los discos.'
+  },
+  hags: {
+    titulo: 'Programación de GPU acelerada por hardware (HAGS)',
+    ligado: 'Activada.',
+    desligado: 'Desactivada.',
+    padrao: 'Predeterminado de Windows (lo deciden la tarjeta y el controlador).',
+    correcao: 'Activar HAGS.'
+  },
+  gpuExe: {
+    titulo: 'Tarjeta gráfica usada por los proyectos',
+    umaPlaca: 'Solo hay una tarjeta gráfica en el PC: no hay nada que elegir.',
+    semProjetos: 'Todavía no hay proyectos instalados.',
+    ok: (n) => `Los ${n} programas de los proyectos usan la tarjeta de alto rendimiento.`,
+    faltam: (n, total) =>
+      `${n} de ${total} programas de los proyectos pueden ejecutarse en la tarjeta integrada, donde el juego falla (0x887A0004).`,
+    correcao:
+      'Marcar los proyectos instalados y el juego para usar la tarjeta de alto rendimiento (como en Configuración > Pantalla > Gráficos de Windows).'
+  },
+  gameBar: {
+    titulo: 'Grabación de la Xbox Game Bar',
+    gravando:
+      'Activada: la Game Bar queda lista para grabar el juego, lo que pesa en la tarjeta y el disco.',
+    ok: 'Desactivada.',
+    correcao: 'Desactivar la grabación de juegos de la Game Bar.'
+  },
+  energia: {
+    titulo: 'Plan de energía',
+    alto: (n) => `${n}.`,
+    equilibrado: (n) => `${n}: el procesador puede quedarse en frecuencia baja durante el juego.`,
+    economia: (n) => `${n}: el procesador y la tarjeta quedan limitados.`,
+    outro: (n) => `${n} (plan personalizado).`,
+    desconhecido: 'No se pudo leer el plan activo.',
+    correcao: 'Activar el plan Alto rendimiento de Windows.'
+  },
+  overlays: {
+    titulo: 'Superposiciones y remapeadores de mando',
+    nenhum: 'Ninguno abierto.',
+    abertos: (l) =>
+      `Abiertos: ${l}. Se inyectan en el juego y pueden trabarlo o cerrarlo; ciérralos antes de jugar.`
+  },
+  driver: {
+    titulo: 'Controlador de la tarjeta gráfica',
+    desconhecido: 'No se pudo leer el controlador.',
+    semData: (n, v) => `${n} · versión ${v}.`,
+    velho: (n, d) =>
+      `${n}: controlador del ${d}, con más de 6 meses. Actualízalo con la app de la tarjeta (NVIDIA App, AMD Adrenalin o Intel Graphics).`,
+    ok: (n, d) => `${n}: controlador del ${d}.`
+  },
+  disco: {
+    titulo: (u, usos) => `Disco ${u} (${usos})`,
+    uso: { jogo: 'juego', projetos: 'proyectos' },
+    ssd: 'SSD',
+    hd: 'HDD: el juego carga lento y se traba al moverse por el mapa. Mejor un SSD',
+    tipoDesconhecido: 'Tipo no identificado',
+    livre: (g) => `${g} libres.`,
+    pouco: (g) => `solo ${g} libres: las actualizaciones y la caché de shaders necesitan espacio.`,
+    quase: (g) => `casi lleno (${g} libres): libera espacio antes de instalar o actualizar.`
+  },
+  smt: {
+    titulo: 'SMT / Hyper-Threading',
+    ligado: (n, t) => `${n} núcleos y ${t} hilos.`,
+    desligado: (n) =>
+      `${n} núcleos y ${n} hilos: el SMT/Hyper-Threading está desactivado o el procesador no lo tiene. Si lo tiene, actívalo en la BIOS.`,
+    desconhecido: 'No se pudo leer el procesador.'
+  },
+  ram: {
+    titulo: 'Velocidad de la RAM',
+    abaixo: (c, p) =>
+      `A ${c} MT/s, por debajo de los ${p} MT/s que admite el módulo. Activa XMP (Intel) o EXPO (AMD) en la BIOS.`,
+    ok: (c) =>
+      `A ${c} MT/s. Si el módulo es más rápido, activa XMP (Intel) o EXPO (AMD) en la BIOS.`,
+    desconhecido: 'No se pudo leer la velocidad.'
+  },
+  rebar: {
+    titulo: 'Resizable BAR',
+    detalhe:
+      'No se puede comprobar desde aquí. Si la placa base y la tarjeta lo admiten, activa "Above 4G Decoding" y "Re-Size BAR Support" en la BIOS.'
+  }
 }

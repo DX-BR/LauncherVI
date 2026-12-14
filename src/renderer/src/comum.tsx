@@ -12,7 +12,14 @@ const ROTULO_COMPAT: Record<NivelCompat, Chave> = {
 }
 
 /** Bloco com os motivos (página do projeto). */
-export function BlocoCompat({ compat }: { compat: Compatibilidade }): React.JSX.Element {
+export function BlocoCompat({
+  compat,
+  children
+}: {
+  compat: Compatibilidade
+  /** Vai embaixo dos motivos (ex.: o estado da paginação no aviso de RAM). */
+  children?: React.ReactNode
+}): React.JSX.Element {
   const { t } = useI18n()
   return (
     <div className={`compat compat-${compat.nivel}`}>
@@ -24,6 +31,7 @@ export function BlocoCompat({ compat }: { compat: Compatibilidade }): React.JSX.
           ))}
         </ul>
       )}
+      {children}
     </div>
   )
 }

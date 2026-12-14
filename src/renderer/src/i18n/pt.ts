@@ -281,6 +281,18 @@ export const pt = {
   'pastaJogo.naoSalva': 'Esta pasta não foi salva.',
   'pastaJogo.escolher': 'Escolher pasta…',
   'pastaJogo.trocar': 'Trocar pasta…',
+  'pastaJogo.conferindo': 'Conferindo os arquivos do jogo (SHA-256)…',
+  'pastaJogo.conferidos': 'Arquivos do jogo conferidos: batem com a versão {versao}.',
+  'pastaJogo.diferentes':
+    'Diferente da versão {versao}: {lista}. É outra versão do jogo ou o dump está corrompido; se o jogo não abrir ou cair, copie esses arquivos (ou a pasta inteira) de novo.',
+  'pastaJogo.faltando':
+    'Faltando: {lista}. O dump está incompleto: copie a pasta inteira do jogo de novo.',
+  'pastaJogo.ilegiveis': 'Não deu para ler agora (em uso?): {lista}.',
+  'pastaJogo.conferirDeNovo': 'Conferir de novo',
+  'pastaJogo.erroConferir': 'Não deu para conferir os arquivos do jogo: {erro}',
+  'projeto.jogoDiferente':
+    'Os arquivos da pasta do jogo não batem com a versão {versao}: o jogo pode não abrir ou cair.',
+  'projeto.verPastaJogo': 'Ver a pasta do jogo',
   'pastaJogo.usarSugerida': 'Usar a subpasta sugerida',
 
   'pc.titulo': 'Seu PC',
@@ -294,6 +306,32 @@ export const pt = {
   'pc.naoIdentificada': 'não identificada',
   'pc.desconhecido': 'desconhecido',
   'pc.semAvx2': 'sem AVX2',
+
+  'checagem.titulo': 'Checar o PC',
+  'checagem.explicacao':
+    'Confere as configurações do Windows que mais derrubam ou travam os projetos. Só lê: nada muda sem você clicar em Corrigir.',
+  'checagem.lendo': 'Checando o PC…',
+  'checagem.deNovo': 'Checar de novo',
+  'checagem.feitaEm': 'Checado às {hora}.',
+  'checagem.ruins': '{n} ruim(ns)',
+  'checagem.avisos': '{n} aviso(s)',
+  'checagem.tudoOk': 'Nada a corrigir.',
+  'checagem.estado.ok': 'OK',
+  'checagem.estado.aviso': 'Atenção',
+  'checagem.estado.ruim': 'Ruim',
+  'checagem.estado.info': 'Info',
+  'checagem.corrigir': 'Corrigir',
+  'checagem.semAdmin': 'sem administrador',
+  'checagem.admin': 'pede administrador',
+  'checagem.reinicio': 'vale depois de reiniciar o Windows',
+  'checagem.corrigirAdmin': 'Corrigir os {n} como administrador',
+  'checagem.corrigirAdminNota':
+    'Um só pedido de administrador do Windows (UAC) para os itens marcados "pede administrador". Valem depois de reiniciar.',
+  'checagem.erro': 'Não deu para checar o PC: {erro}',
+  'checagem.atalhoUm': 'O PC tem 1 item que pode derrubar ou travar o jogo.',
+  'checagem.atalhoVarios': 'O PC tem {n} itens que podem derrubar ou travar o jogo.',
+  'checagem.abrir': 'Checar o PC',
+  'checagem.paginacao': 'Arquivo de paginação agora: {estado}',
 
   'config.titulo': 'Configurações',
   'config.pastaInstalacao': 'Pasta de instalação',

@@ -13,7 +13,10 @@ const api: LauncherApi = {
   setPreRelease: (projetoId, ativo) =>
     ipcRenderer.invoke(IpcChannels.setPreRelease, projetoId, ativo),
   getHardware: () => ipcRenderer.invoke(IpcChannels.getHardware),
+  checkPc: (opcoes) => ipcRenderer.invoke(IpcChannels.checkPc, opcoes),
+  fixPc: (ids) => ipcRenderer.invoke(IpcChannels.fixPc, ids),
   getGameFolder: () => ipcRenderer.invoke(IpcChannels.getGameFolder),
+  checkGameFiles: () => ipcRenderer.invoke(IpcChannels.checkGameFiles),
   chooseGameFolder: () => ipcRenderer.invoke(IpcChannels.chooseGameFolder),
   useGameFolder: (pasta) => ipcRenderer.invoke(IpcChannels.useGameFolder, pasta),
   listInstalls: () => ipcRenderer.invoke(IpcChannels.listInstalls),

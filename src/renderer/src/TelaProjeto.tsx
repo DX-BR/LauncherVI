@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { Projeto } from '@shared/catalog'
 import { avaliarCompatibilidade } from '@shared/compat'
+import { conferenciaOk, VERSAO_JOGO } from '@shared/conferenciaJogo'
 import { downloadAtivo } from '@shared/downloads'
 import { BlocoCompat, etiquetasRequisitos, LinksProjeto } from './comum'
 import { useDados, useProjeto } from './dados'
@@ -9,6 +10,7 @@ import { useI18n } from './i18n'
 import { PainelInstalacao } from './PainelInstalacao'
 import { SecaoBackups } from './SecaoBackups'
 import { SecaoCache } from './SecaoCache'
+import { FaixaChecagem, LinhaPaginacao } from './SecaoChecagem'
 import { SecaoVersoes } from './SecaoVersoes'
 import { Capa } from './visual/Capa'
 import { Estrelas } from './visual/Estrelas'
@@ -19,14 +21,17 @@ import { estiloTema, temaDe } from './visual/temas'
 export function TelaProjeto({
   projeto: p,
   voltar,
-  irConfiguracoes
+  irConfiguracoes,
+  irChecagem
 }: {
   projeto: Projeto
   voltar: () => void
   irConfiguracoes: () => void
+  /** Abre Configurações já na "Checar o PC". */
+  irChecagem: () => void
 }): React.JSX.Element {
   const { t, compat: textosCompat } = useI18n()
-  const { hw, pastaJogo, recarregarInstalacoes } = useDados()
+  const { hw, pastaJogo, recarregarInstalacoes, conferencia } = useDados()
   const { instalacao: inst, download, sessao, resumo } = useProjeto(p.id)
   const [mensagens, setMensagens] = useState<string[]>([])
   const compat = hw ? avaliarCompatibilidade(p, hw, textosCompat) : null
@@ -68,7 +73,11 @@ export function TelaProjeto({
           ))}
         </ul>
         {p.requisitos.observacao && <p className="observacao">{p.requisitos.observacao}</p>}
-        {compat && <BlocoCompat compat={compat} />}
+        {compat && (
+          <BlocoCompat compat={compat}>
+            {compat.faltaRam && <LinhaPaginacao abrir={irChecagem} />}
+          </BlocoCompat>
+        )}
         <LinksProjeto projeto={p} />
       </section>
 
@@ -80,6 +89,16 @@ export function TelaProjeto({
           </button>
         </p>
       )}
+
+      {conferencia && !conferenciaOk(conferencia) && (
+        <p className="alerta faixa">
+          {t('projeto.jogoDiferente', { versao: VERSAO_JOGO })}{' '}
+          <button type="button" className="discreto" onClick={irConfiguracoes}>
+            {t('projeto.verPastaJogo')}
+          </button>
+        </p>
+      )}
+      <FaixaChecagem abrir={irChecagem} />
 
       {download && (
         <section className="cartao secao">

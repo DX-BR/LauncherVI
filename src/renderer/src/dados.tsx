@@ -2,6 +2,8 @@
 // versões mais novas de cada projeto, pasta do jogo e configurações.
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import type { Projeto } from '@shared/catalog'
+import type { LeituraPc } from '@shared/checagem'
+import type { ConferenciaJogo } from '@shared/conferenciaJogo'
 import type { Configuracoes } from '@shared/configuracoes'
 import type { EstadoDownload } from '@shared/downloads'
 import type { InfoHardware, ResultadoPastaJogo } from '@shared/hardware'
@@ -50,6 +52,15 @@ interface Dados {
   recarregarFundo(): void
   notificacoes: Notificacao[]
   dispensar(id: number): void
+  /** Conferência dos arquivos da pasta do jogo; undefined enquanto confere, null sem pasta. */
+  conferencia: ConferenciaJogo | null | undefined
+  erroConferencia: string | null
+  conferirJogo(): void
+  /** Última checagem do PC (roda ao abrir o launcher); null enquanto não volta. */
+  checagem: LeituraPc | null
+  erroChecagem: string | null
+  /** Lê o PC de novo (`forcar`) ou guarda uma leitura que já veio (depois de corrigir). */
+  rechecar(leitura?: LeituraPc): Promise<void>
   erro: string | null
 }
 
@@ -69,6 +80,24 @@ export function DadosProvider({ children }: { children: React.ReactNode }): Reac
   const [fundo, setFundo] = useState<string | null>(null)
   const [versaoFundo, setVersaoFundo] = useState(0)
   const [notificacoes, setNotificacoes] = useState<Notificacao[]>([])
+  const [checagem, setChecagem] = useState<LeituraPc | null>(null)
+  // Resultado de cada rodada (pasta + "Conferir de novo"); a rodada atual sem resultado é "conferindo".
+  const [conferida, setConferida] = useState<{
+    chave: string
+    c: ConferenciaJogo | null
+    erro: string | null
+  } | null>(null)
+  const [versaoConferencia, setVersaoConferencia] = useState(0)
+  const conferirJogo = useCallback(() => setVersaoConferencia((v) => v + 1), [])
+  const [erroChecagem, setErroChecagem] = useState<string | null>(null)
+  const rechecar = useCallback(async (leitura?: LeituraPc) => {
+    setErroChecagem(null)
+    try {
+      setChecagem(leitura ?? (await window.launcher.checkPc({ forcar: true })))
+    } catch (e) {
+      setErroChecagem(mensagemErro(e))
+    }
+  }, [])
   const dispensar = useCallback(
     (id: number) => setNotificacoes((l) => l.filter((n) => n.id !== id)),
     []
@@ -110,6 +139,10 @@ export function DadosProvider({ children }: { children: React.ReactNode }): Reac
     window.launcher.listProjects().then(setProjetos).catch(falhou)
     window.launcher.getHardware().then(setHw).catch(falhou)
     window.launcher.getSettings().then(setConfig).catch(falhou)
+    window.launcher
+      .checkPc()
+      .then(setChecagem)
+      .catch((e: unknown) => setErroChecagem(mensagemErro(e)))
     window.launcher
       .getGameFolder()
       .then(setPastaJogo)
@@ -186,6 +219,28 @@ export function DadosProvider({ children }: { children: React.ReactNode }): Reac
     }
   }, [versaoFundo])
 
+  // Confere os arquivos do jogo ao abrir, ao trocar de pasta e no "Conferir de novo" (o main só relê
+  // os arquivos que mudaram).
+  const pastaConferir = pastaJogo?.valida ? pastaJogo.pasta : null
+  const chaveConferencia = pastaConferir ? `${pastaConferir}|${versaoConferencia}` : null
+  useEffect(() => {
+    if (!chaveConferencia) return
+    let vivo = true
+    window.launcher
+      .checkGameFiles()
+      .then((c) => vivo && setConferida({ chave: chaveConferencia, c, erro: null }))
+      .catch(
+        (e: unknown) =>
+          vivo && setConferida({ chave: chaveConferencia, c: null, erro: mensagemErro(e) })
+      )
+    return () => {
+      vivo = false
+    }
+  }, [chaveConferencia])
+  const atual = conferida?.chave === chaveConferencia ? conferida : null
+  const conferencia = !chaveConferencia ? null : atual ? atual.c : undefined
+  const erroConferencia = atual?.erro ?? null
+
   useEffect(() => {
     let vivo = true
     window.launcher
@@ -216,6 +271,12 @@ export function DadosProvider({ children }: { children: React.ReactNode }): Reac
       recarregarFundo,
       notificacoes,
       dispensar,
+      checagem,
+      erroChecagem,
+      rechecar,
+      conferencia,
+      erroConferencia,
+      conferirJogo,
       erro
     }),
     [
@@ -234,6 +295,12 @@ export function DadosProvider({ children }: { children: React.ReactNode }): Reac
       recarregarFundo,
       notificacoes,
       dispensar,
+      checagem,
+      erroChecagem,
+      rechecar,
+      conferencia,
+      erroConferencia,
+      conferirJogo,
       erro
     ]
   )

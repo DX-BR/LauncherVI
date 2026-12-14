@@ -116,6 +116,7 @@ describe('compatibilidade', () => {
     const c = avaliar('clancy', { ...RX_7800, ramGb: 16 })
     expect(c.nivel).toBe('aviso')
     expect(c.motivos[0]).toMatch(/^Recomenda 32 GB de RAM; o PC tem 16 GB/)
+    expect(c.faltaRam).toBe(true)
   })
 
   it('sem placa identificada: desconhecido, recomenda a primeira variante', () => {

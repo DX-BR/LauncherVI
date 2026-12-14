@@ -21,6 +21,8 @@ import {
   tarefasJogar
 } from './barraTarefas'
 import { carregarCatalogo } from './catalog'
+import { ChecagemPc, exesDaPasta, type PastaUsada } from './checagem/checagem'
+import { CORRECOES, type IdCorrecao } from '@shared/checagem'
 import { DISCORD_CLIENT_ID, PresencaDiscord } from './discord'
 import { Contador, URL_CONTADOR, URL_RELEASES } from './contador'
 import { ObservacoesPlaca, pastaD3DSCache, pastasCachePlaca } from './instalacao/cacheGpu'
@@ -40,6 +42,7 @@ import { criarExecutor, processosNaPasta } from './instalacao/processos'
 import { Jogador } from './jogo/jogador'
 import type { OpcoesJogar, SessaoJogo } from '@shared/jogo'
 import { validarPastaJogo } from './pastaJogo'
+import { ConferidorJogo } from './conferenciaJogo'
 import { ArmazemPreferencias } from './preferencias'
 import { validarPastaInstalacao } from './pastaInstalacao'
 import { listarVersoes, resumirProjeto } from './releases'
@@ -148,6 +151,15 @@ async function registerIpc(): Promise<void> {
   ipcMain.handle(IpcChannels.getGameFolder, async () => {
     const pasta = await prefs.pastaJogo()
     return pasta ? validarPastaJogo(pasta) : null
+  })
+
+  const conferidor = new ConferidorJogo({
+    arquivoCache: join(pastaLocal(), 'conferencia-jogo.json')
+  })
+  ipcMain.handle(IpcChannels.checkGameFiles, async () => {
+    const pasta = await prefs.pastaJogo()
+    if (!pasta || !(await validarPastaJogo(pasta)).valida) return null
+    return conferidor.conferir(pasta)
   })
 
   const usarPasta = async (pasta: string) => {
@@ -263,6 +275,51 @@ async function registerIpc(): Promise<void> {
   void instalador.limparCachesGpuOrfaos(carregarCatalogo().projetos.map((p) => p.id))
 
   const medidorCache = new MedidorCache({ gpu: (inst) => instalador.cacheGpu(inst) })
+
+  // ---- checagem do PC: só leitura ao abrir; as correções só com o clique do usuário ----
+  const pastaJogoValida = async (): Promise<string | null> => {
+    const pasta = await prefs.pastaJogo()
+    return pasta && (await validarPastaJogo(pasta)).valida ? pasta : null
+  }
+  const pastasInstaladas = async (): Promise<string[]> =>
+    (await instalador.listar(carregarCatalogo().projetos))
+      .filter((i) => !i.pastaAusente)
+      .map((i) => i.pasta)
+  const checagem = new ChecagemPc({
+    hardware: obterHardware,
+    pastas: async () => {
+      const jogo = await pastaJogoValida()
+      const lista: PastaUsada[] = jogo ? [{ caminho: jogo, uso: 'jogo' }] : []
+      lista.push({
+        caminho: (await prefs.pastaInstalacao()) ?? pastaAppsPadrao,
+        uso: 'projetos'
+      })
+      for (const p of await pastasInstaladas()) lista.push({ caminho: p, uso: 'projetos' })
+      return lista
+    },
+    exes: async () => {
+      const jogo = await pastaJogoValida()
+      const exes = (await Promise.all((await pastasInstaladas()).map((p) => exesDaPasta(p)))).flat()
+      if (jogo) exes.push(join(jogo, 'game_scarlett_master.exe'))
+      return exes
+    },
+    registrar: (linha) => logLauncher.info(linha)
+  })
+  void checagem.ler().catch((e: unknown) => logLauncher.error(`checagem do PC: ${String(e)}`))
+  ipcMain.handle(IpcChannels.checkPc, (_e, opcoes: unknown) =>
+    checagem.ler(
+      typeof opcoes === 'object' && opcoes !== null && 'forcar' in opcoes && opcoes.forcar === true
+    )
+  )
+  ipcMain.handle(IpcChannels.fixPc, (_e, ids: unknown) => {
+    if (
+      !Array.isArray(ids) ||
+      !ids.length ||
+      !ids.every((i) => (CORRECOES as readonly unknown[]).includes(i))
+    )
+      throw new Error('Correção desconhecida.')
+    return checagem.corrigir([...new Set(ids as IdCorrecao[])])
+  })
 
   // ---- contador de jogadores online ----
   contador = new Contador({

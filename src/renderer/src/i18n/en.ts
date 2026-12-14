@@ -1,4 +1,5 @@
 // Interface texts in English (keys come from pt.ts).
+import type { TextosChecagem } from '@shared/checagem'
 import type { TextosCompat } from '@shared/compat'
 import type { Chave } from './pt'
 
@@ -280,6 +281,18 @@ export const en: Record<Chave, string> = {
   'pastaJogo.naoSalva': 'This folder was not saved.',
   'pastaJogo.escolher': 'Choose folder…',
   'pastaJogo.trocar': 'Change folder…',
+  'pastaJogo.conferindo': 'Checking the game files (SHA-256)…',
+  'pastaJogo.conferidos': 'Game files checked: they match version {versao}.',
+  'pastaJogo.diferentes':
+    'Different from version {versao}: {lista}. It is another game version or a corrupted dump; if the game does not start or crashes, copy these files (or the whole folder) again.',
+  'pastaJogo.faltando':
+    'Missing: {lista}. The dump is incomplete: copy the whole game folder again.',
+  'pastaJogo.ilegiveis': 'Could not read right now (in use?): {lista}.',
+  'pastaJogo.conferirDeNovo': 'Check again',
+  'pastaJogo.erroConferir': 'Could not check the game files: {erro}',
+  'projeto.jogoDiferente':
+    'The game folder files do not match version {versao}: the game may not start or may crash.',
+  'projeto.verPastaJogo': 'See the game folder',
   'pastaJogo.usarSugerida': 'Use the suggested subfolder',
 
   'pc.titulo': 'Your PC',
@@ -293,6 +306,32 @@ export const en: Record<Chave, string> = {
   'pc.naoIdentificada': 'not identified',
   'pc.desconhecido': 'unknown',
   'pc.semAvx2': 'no AVX2',
+
+  'checagem.titulo': 'Check the PC',
+  'checagem.explicacao':
+    'Checks the Windows settings that most often crash or stutter the projects. Read-only: nothing changes until you click Fix.',
+  'checagem.lendo': 'Checking the PC…',
+  'checagem.deNovo': 'Check again',
+  'checagem.feitaEm': 'Checked at {hora}.',
+  'checagem.ruins': '{n} bad',
+  'checagem.avisos': '{n} warning(s)',
+  'checagem.tudoOk': 'Nothing to fix.',
+  'checagem.estado.ok': 'OK',
+  'checagem.estado.aviso': 'Warning',
+  'checagem.estado.ruim': 'Bad',
+  'checagem.estado.info': 'Info',
+  'checagem.corrigir': 'Fix',
+  'checagem.semAdmin': 'no administrator',
+  'checagem.admin': 'needs administrator',
+  'checagem.reinicio': 'takes effect after restarting Windows',
+  'checagem.corrigirAdmin': 'Fix the {n} as administrator',
+  'checagem.corrigirAdminNota':
+    'A single Windows administrator prompt (UAC) for the items marked "needs administrator". They take effect after a restart.',
+  'checagem.erro': 'Could not check the PC: {erro}',
+  'checagem.atalhoUm': 'The PC has 1 item that can crash or stutter the game.',
+  'checagem.atalhoVarios': 'The PC has {n} items that can crash or stutter the game.',
+  'checagem.abrir': 'Check the PC',
+  'checagem.paginacao': 'Page file now: {estado}',
 
   'config.titulo': 'Settings',
   'config.pastaInstalacao': 'Install folder',
@@ -374,4 +413,102 @@ export const TEXTOS_COMPAT_EN: TextosCompat = {
   avx2: 'Needs a processor with AVX2.',
   vram: (pede, tem) => `Asks for ${pede} of VRAM; your card has ${tem}.`,
   ram: (rec, tem) => `Recommends ${rec} of RAM; the PC has ${tem} (increase the page file).`
+}
+
+const umaCasa = (n: number): number => Math.round(n * 10) / 10
+
+export const TEXTOS_CHECAGEM_EN: TextosChecagem = {
+  gb: (n) => `${umaCasa(n)} GB`,
+  data: (iso) => new Date(`${iso}T12:00:00`).toLocaleDateString('en', { dateStyle: 'medium' }),
+  lista: (itens) =>
+    itens.length <= 1 ? (itens[0] ?? '') : `${itens.slice(0, -1).join(', ')} and ${itens.at(-1)}`,
+  reiniciar: 'Fixed: restart Windows for it to take effect.',
+  paginacao: {
+    titulo: 'Page file',
+    nenhuma: (l) =>
+      `Off: without it the game closes when memory runs out (os error 1455). Memory limit now: ${l}.`,
+    fixaPouca: (t, l, r) =>
+      `Fixed size (${t}). The memory limit stays at ${l}, below the recommended ${r}: the game may close when memory runs out (os error 1455).`,
+    fixa: (t, l) => `Fixed size (${t}); memory limit of ${l}.`,
+    semEspaco: (l) =>
+      `Managed by Windows, but its drive has only ${l} free: with no room to grow, the game may close when memory runs out (os error 1455). Free up space on that drive.`,
+    sistema: (l) => `Managed by Windows; memory limit now: ${l}.`,
+    correcao: 'Let Windows manage the page file size on all drives.'
+  },
+  hags: {
+    titulo: 'Hardware-accelerated GPU scheduling (HAGS)',
+    ligado: 'On.',
+    desligado: 'Off.',
+    padrao: 'Windows default (decided by the card and driver).',
+    correcao: 'Turn HAGS on.'
+  },
+  gpuExe: {
+    titulo: 'Graphics card used by the projects',
+    umaPlaca: 'Only one graphics card in the PC: nothing to choose.',
+    semProjetos: 'No project installed yet.',
+    ok: (n) => `All ${n} project programs use the high-performance card.`,
+    faltam: (n, total) =>
+      `${n} of ${total} project programs may run on the integrated card, where the game crashes (0x887A0004).`,
+    correcao:
+      'Set the installed projects and the game to use the high-performance card (as in Windows Settings > Display > Graphics).'
+  },
+  gameBar: {
+    titulo: 'Xbox Game Bar recording',
+    gravando: 'On: Game Bar stays ready to record the game, which costs GPU and disk.',
+    ok: 'Off.',
+    correcao: 'Turn off Game Bar game recording.'
+  },
+  energia: {
+    titulo: 'Power plan',
+    alto: (n) => `${n}.`,
+    equilibrado: (n) => `${n}: the processor may stay at low clocks while playing.`,
+    economia: (n) => `${n}: the processor and the card are held back.`,
+    outro: (n) => `${n} (custom plan).`,
+    desconhecido: 'Could not read the active plan.',
+    correcao: 'Switch to the Windows High performance plan.'
+  },
+  overlays: {
+    titulo: 'Overlays and controller remappers',
+    nenhum: 'None running.',
+    abertos: (l) =>
+      `Running: ${l}. They hook into the game and can freeze or crash it; close them before playing.`
+  },
+  driver: {
+    titulo: 'Graphics driver',
+    desconhecido: 'Could not read the driver.',
+    semData: (n, v) => `${n} · version ${v}.`,
+    velho: (n, d) =>
+      `${n}: driver from ${d}, over 6 months old. Update it with the card's app (NVIDIA App, AMD Adrenalin or Intel Graphics).`,
+    ok: (n, d) => `${n}: driver from ${d}.`
+  },
+  disco: {
+    titulo: (u, usos) => `Drive ${u} (${usos})`,
+    uso: { jogo: 'game', projetos: 'projects' },
+    ssd: 'SSD',
+    hd: 'HDD: the game loads slowly and stutters while moving around the map. Prefer an SSD',
+    tipoDesconhecido: 'Type not identified',
+    livre: (g) => `${g} free.`,
+    pouco: (g) => `only ${g} free: updates and the shader cache need room.`,
+    quase: (g) => `almost full (${g} free): free up space before installing or updating.`
+  },
+  smt: {
+    titulo: 'SMT / Hyper-Threading',
+    ligado: (n, t) => `${n} cores and ${t} threads.`,
+    desligado: (n) =>
+      `${n} cores and ${n} threads: SMT/Hyper-Threading is off or the processor lacks it. If it has it, turn it on in the BIOS.`,
+    desconhecido: 'Could not read the processor.'
+  },
+  ram: {
+    titulo: 'RAM speed',
+    abaixo: (c, p) =>
+      `At ${c} MT/s, below the ${p} MT/s the module supports. Turn on XMP (Intel) or EXPO (AMD) in the BIOS.`,
+    ok: (c) =>
+      `At ${c} MT/s. If the module is faster, turn on XMP (Intel) or EXPO (AMD) in the BIOS.`,
+    desconhecido: 'Could not read the speed.'
+  },
+  rebar: {
+    titulo: 'Resizable BAR',
+    detalhe:
+      'Cannot be checked from here. If the motherboard and the card support it, turn on "Above 4G Decoding" and "Re-Size BAR Support" in the BIOS.'
+  }
 }
