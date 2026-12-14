@@ -11,7 +11,23 @@ const instalacaoSchema = z.object({
   pasta: z.string(),
   instaladoEm: z.string(),
   atualizadoEm: z.string().optional(),
-  anterior: z.object({ tag: z.string(), pasta: z.string() }).optional(),
+  anterior: z
+    .object({
+      tag: z.string(),
+      pasta: z.string(),
+      varianteId: z.string().optional(),
+      publicadoEm: z.string().optional()
+    })
+    .optional(),
+  trocaVersao: z
+    .object({
+      tag: z.string(),
+      varianteId: z.string(),
+      publicadoEm: z.string().optional(),
+      em: z.string()
+    })
+    .optional(),
+  pularVersao: z.string().optional(),
   componentes: z.array(z.string()).optional()
 })
 

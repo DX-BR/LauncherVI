@@ -184,11 +184,14 @@ function LinhaOpcao({
 export function AbaConfigJogo({
   id,
   info,
-  definir
+  definir,
+  presetInicial = null
 }: {
   id: string
   info: InfoConfigJogo
   definir: (i: InfoConfigJogo | null) => void
+  /** Preset já escolhido ao abrir (o aviso de crash pede o Desempenho); só mostra, não aplica. */
+  presetInicial?: PresetJogo | null
 }): React.JSX.Element {
   const { t, fmt } = useI18n()
   const { hw } = useDados()
@@ -196,7 +199,7 @@ export function AbaConfigJogo({
   const [ocupado, setOcupado] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
   const [aviso, setAviso] = useState<string | null>(null)
-  const [preset, setPreset] = useState<PresetJogo | null>(null)
+  const [preset, setPreset] = useState<PresetJogo | null>(presetInicial)
 
   const vram = hw?.gpuPrincipal?.vramGb ?? null
   const sugerido = hw ? presetRecomendado(vram, hw.ramGb) : null

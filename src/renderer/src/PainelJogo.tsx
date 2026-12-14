@@ -9,7 +9,7 @@ import type {
   ResultadoFechar,
   SessaoJogo
 } from '@shared/jogo'
-import { useProjeto } from './dados'
+import { useDados, useProjeto } from './dados'
 import { mensagemErro } from './erros'
 import { useI18n } from './i18n'
 import { PainelShaders, useShaders } from './PainelShaders'
@@ -49,6 +49,105 @@ function Escolha<T extends string>({
           {rotulos[o]}
         </label>
       ))}
+    </div>
+  )
+}
+
+/** Ações que o aviso de crash oferece fora deste painel (aba de configurações, checagem). */
+export interface AcoesCrash {
+  /** Abre a aba Configurações do jogo com o preset Desempenho escolhido (null: sem a aba). */
+  presetDesempenho: (() => void) | null
+  checarPc: () => void
+}
+
+/** Botões do aviso de crash: voltar de versão, preset Desempenho e checagem do PC. */
+function AjudaDepoisDoCrash({
+  sessao: s,
+  inst,
+  acoes,
+  bloqueado
+}: {
+  sessao: SessaoJogo
+  inst: InfoInstalacao
+  acoes: AcoesCrash
+  bloqueado: boolean
+}): React.JSX.Element | null {
+  const { t } = useI18n()
+  const { recarregarInstalacoes } = useDados()
+  const [ocupado, setOcupado] = useState(false)
+  const [erro, setErro] = useState<string | null>(null)
+  const [feito, setFeito] = useState<string[] | null>(null)
+  const ajuda = s.ajuda
+  if (!ajuda) return null
+  // Só enquanto a instalação ainda é a que caiu e a volta registrada é a mesma.
+  const voltar =
+    ajuda.voltar && inst.trocaVersao?.tag === ajuda.voltar.tag && inst.tag !== ajuda.voltar.tag
+      ? ajuda.voltar
+      : null
+  const memoria = !!ajuda.memoria
+  if (!voltar && !memoria && !feito) return null
+
+  return (
+    <div className="ajuda-crash">
+      <strong>{t('crash.ajuda')}</strong>
+      {voltar && (
+        <>
+          <p>
+            {t('crash.voltarExplica', { tag: voltar.tag, atual: inst.tag })}{' '}
+            {t(voltar.baixar ? 'crash.voltarBaixar' : 'crash.voltarGuardada', { tag: voltar.tag })}
+          </p>
+          <div className="botoes">
+            <button
+              type="button"
+              disabled={ocupado || bloqueado}
+              onClick={() => {
+                setErro(null)
+                setOcupado(true)
+                const pulada = inst.tag
+                window.launcher
+                  .rollbackVersion(inst.projetoId)
+                  .then((r) => {
+                    setFeito(
+                      r.baixando
+                        ? [t('crash.baixandoVolta', { tag: r.tag })]
+                        : [
+                            t('crash.voltou', { tag: r.tag, pulada }),
+                            ...(r.backup ? [t('backups.feito', { pasta: r.backup })] : []),
+                            ...r.avisos
+                          ]
+                    )
+                    recarregarInstalacoes()
+                  })
+                  .catch((e: unknown) => setErro(mensagemErro(e)))
+                  .finally(() => setOcupado(false))
+              }}
+            >
+              {ocupado ? t('crash.voltando') : t('crash.voltar', { tag: voltar.tag })}
+            </button>
+          </div>
+        </>
+      )}
+      {feito?.map((m) => (
+        <p key={m} className="ok">
+          {m}
+        </p>
+      ))}
+      {memoria && (
+        <>
+          <p>{t('crash.memoriaExplica')}</p>
+          <div className="botoes">
+            {acoes.presetDesempenho && (
+              <button type="button" onClick={acoes.presetDesempenho}>
+                {t('crash.presetDesempenho')}
+              </button>
+            )}
+            <button type="button" onClick={acoes.checarPc}>
+              {t('crash.checarPc')}
+            </button>
+          </div>
+        </>
+      )}
+      {erro && <p className="erro">{erro}</p>}
     </div>
   )
 }
@@ -104,11 +203,13 @@ function Sessao({ sessao: s }: { sessao: SessaoJogo }): React.JSX.Element {
 /** Jogar, configurar e ferramentas (ajuste NVIDIA, logs) do projeto instalado. */
 export function PainelJogo({
   instalacao: inst,
-  bloqueado
+  bloqueado,
+  acoesCrash
 }: {
   instalacao: InfoInstalacao
   /** Download ou instalação do projeto em andamento. */
   bloqueado: boolean
+  acoesCrash: AcoesCrash
 }): React.JSX.Element {
   const { t } = useI18n()
   const id = inst.projetoId
@@ -246,6 +347,15 @@ export function PainelJogo({
         </p>
       )}
       {sessao && <Sessao sessao={sessao} />}
+      {sessao && sessao.fase !== 'rodando' && (
+        <AjudaDepoisDoCrash
+          key={sessao.iniciadoEm}
+          sessao={sessao}
+          inst={inst}
+          acoes={acoesCrash}
+          bloqueado={travado || preparando}
+        />
+      )}
       {shaders.info && (
         <PainelShaders
           id={id}

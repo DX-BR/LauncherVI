@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import type { Gpu } from '@shared/hardware'
+import type { Instalacao } from '@shared/instalacoes'
 import {
+  ajudaDepoisDoCrash,
   CODIGOS,
   codigoComSinal,
   codigoHex,
   diagnosticar,
-  type ContextoDiagnostico
+  type ContextoDiagnostico,
+  type FimPartida
 } from './codigos'
 
 const gpu = (fabricante: Gpu['fabricante'], vramGb: number, nome = 'Placa'): Gpu => ({
@@ -95,5 +98,89 @@ describe('códigos de saída', () => {
       diagnosticar(1, ctx({ saida: 'no game-dir.txt: run configure.cmd first' }))?.titulo
     ).toMatch(/pasta do jogo/)
     expect(diagnosticar(1, ctx({ saida: 'outra coisa' }))).toBeNull()
+  })
+})
+
+describe('ajuda depois do crash', () => {
+  const agora = new Date('2026-12-14T12:00:00Z')
+  const inst = (extra: Partial<Instalacao> = {}): Instalacao => ({
+    projetoId: 'dilih',
+    varianteId: 'padrao',
+    tag: 'v2',
+    pasta: 'C:\\apps\\dilih\\v2',
+    instaladoEm: '2026-12-01T00:00:00Z',
+    trocaVersao: { tag: 'v1', varianteId: 'padrao', em: '2026-12-12T12:00:00Z' },
+    anterior: { tag: 'v1', pasta: 'C:\\apps\\dilih\\v1', varianteId: 'padrao' },
+    ...extra
+  })
+  const fim = (extra: Partial<FimPartida> = {}): FimPartida => ({
+    codigo: CODIGOS.accessViolation,
+    codigoDoJogo: true,
+    forcado: false,
+    marcador: false,
+    saida: '',
+    inst: inst(),
+    anteriorExiste: true,
+    agora,
+    ...extra
+  })
+
+  it('partida que não caiu ou foi fechada à força não tem ajuda', () => {
+    expect(ajudaDepoisDoCrash(fim({ codigo: 0 }))).toBeNull()
+    expect(ajudaDepoisDoCrash(fim({ codigo: null }))).toBeNull()
+    expect(ajudaDepoisDoCrash(fim({ forcado: true, marcador: true }))).toBeNull()
+    // Código do launcher do projeto não conta como crash.
+    expect(ajudaDepoisDoCrash(fim({ codigoDoJogo: false, codigo: 1 }))).toBeNull()
+  })
+
+  it('oferece voltar até 7 dias depois da troca, pela pasta guardada ou baixando', () => {
+    expect(ajudaDepoisDoCrash(fim())).toEqual({ voltar: { tag: 'v1', baixar: false } })
+    expect(ajudaDepoisDoCrash(fim({ anteriorExiste: false }))?.voltar).toEqual({
+      tag: 'v1',
+      baixar: true
+    })
+    // Atualização por cima: sem pasta guardada.
+    expect(ajudaDepoisDoCrash(fim({ inst: inst({ anterior: undefined }) }))?.voltar?.baixar).toBe(
+      true
+    )
+    // Pasta guardada de outra versão ou variante não serve.
+    const outra = inst({ anterior: { tag: 'v0', pasta: 'C:\\v0' } })
+    expect(ajudaDepoisDoCrash(fim({ inst: outra }))?.voltar?.baixar).toBe(true)
+    const variante = inst({ anterior: { tag: 'v1', pasta: 'C:\\v1', varianteId: 'amd' } })
+    expect(ajudaDepoisDoCrash(fim({ inst: variante }))?.voltar?.baixar).toBe(true)
+    // Caiu só pelo marcador do Modo Seguro (launcher do projeto).
+    expect(
+      ajudaDepoisDoCrash(fim({ codigoDoJogo: false, codigo: 0, marcador: true }))?.voltar
+    ).toBeDefined()
+
+    const velha = inst({
+      trocaVersao: { tag: 'v1', varianteId: 'padrao', em: '2026-12-06T11:00:00Z' }
+    })
+    expect(ajudaDepoisDoCrash(fim({ inst: velha }))).toEqual({})
+    expect(ajudaDepoisDoCrash(fim({ inst: inst({ trocaVersao: undefined }) }))).toEqual({})
+  })
+
+  it('falta de memória e placa parando: memoria, também pelo os error 1455', () => {
+    const semTroca = inst({ trocaVersao: undefined })
+    expect(ajudaDepoisDoCrash(fim({ codigo: CODIGOS.deviceRemoved, inst: semTroca }))).toEqual({
+      memoria: true
+    })
+    expect(ajudaDepoisDoCrash(fim({ codigo: CODIGOS.deviceHung, inst: semTroca }))).toEqual({
+      memoria: true
+    })
+    expect(
+      ajudaDepoisDoCrash(
+        fim({
+          codigoDoJogo: false,
+          codigo: 1,
+          saida: 'Error: Os { code: 1455, kind: Uncategorized } (os error 1455)',
+          inst: semTroca
+        })
+      )
+    ).toEqual({ memoria: true })
+    expect(
+      ajudaDepoisDoCrash(fim({ crashLog: 'falhou (os error 1455)', inst: semTroca }))?.memoria
+    ).toBe(true)
+    expect(ajudaDepoisDoCrash(fim({ inst: semTroca }))?.memoria).toBeUndefined()
   })
 })

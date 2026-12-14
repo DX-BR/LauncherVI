@@ -1,6 +1,7 @@
 import type { Adaptador } from '@shared/catalog'
 import type { Gpu } from '@shared/hardware'
-import type { Diagnostico } from '@shared/jogo'
+import type { Instalacao } from '@shared/instalacoes'
+import type { AjudaCrash, Diagnostico } from '@shared/jogo'
 
 /** O Windows devolve o código como DWORD; os READMEs mostram com sinal (-2005270523). */
 export function codigoComSinal(codigo: number): number {
@@ -201,4 +202,56 @@ export function diagnosticar(codigo: number, ctx: ContextoDiagnostico): Diagnost
     default:
       return null
   }
+}
+
+/** Por quantos dias depois de trocar de versão o aviso de crash oferece voltar (decidido em 14/12/2026). */
+export const DIAS_VOLTAR_VERSAO = 7
+
+/** Falta de memória do Windows (paginação pequena): "os error 1455" na saída ou no crashes.log. */
+const SEM_MEMORIA = /os error 1455\b/i
+
+export interface FimPartida {
+  /** Código de saída com sinal (null: sem código). */
+  codigo: number | null
+  /** O código é do jogo (e não do launcher do projeto). */
+  codigoDoJogo: boolean
+  /** O LauncherVI fechou a partida à força. */
+  forcado: boolean
+  /** O jogo deixou o safe-mode.marker (não saiu normalmente). */
+  marcador: boolean
+  saida: string
+  crashLog?: string | null
+  inst: Instalacao
+  /** A pasta guardada da versão anterior ainda existe. */
+  anteriorExiste: boolean
+  agora: Date
+}
+
+/**
+ * O que oferecer depois de uma partida que caiu: voltar para a versão de antes (até
+ * `DIAS_VOLTAR_VERSAO` depois da troca) e, quando faltou memória ou a placa parou de responder,
+ * o preset Desempenho e a checagem do PC. null quando a partida não caiu.
+ */
+export function ajudaDepoisDoCrash(f: FimPartida): AjudaCrash | null {
+  if (f.forcado) return null
+  const dxgi =
+    f.codigoDoJogo && (f.codigo === CODIGOS.deviceRemoved || f.codigo === CODIGOS.deviceHung)
+  const memoria = dxgi || SEM_MEMORIA.test(f.saida) || SEM_MEMORIA.test(f.crashLog ?? '')
+  const caiu = memoria || f.marcador || (f.codigoDoJogo && f.codigo !== null && f.codigo !== 0)
+  if (!caiu) return null
+
+  const ajuda: AjudaCrash = {}
+  const troca = f.inst.trocaVersao
+  const dias = troca ? (f.agora.getTime() - Date.parse(troca.em)) / 86_400_000 : Infinity
+  if (troca && troca.tag !== f.inst.tag && dias >= 0 && dias <= DIAS_VOLTAR_VERSAO) {
+    const ant = f.inst.anterior
+    const guardada =
+      !!ant &&
+      f.anteriorExiste &&
+      ant.tag === troca.tag &&
+      (ant.varianteId ?? f.inst.varianteId) === troca.varianteId
+    ajuda.voltar = { tag: troca.tag, baixar: !guardada }
+  }
+  if (memoria) ajuda.memoria = true
+  return ajuda
 }

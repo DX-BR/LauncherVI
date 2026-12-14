@@ -20,7 +20,8 @@ import type {
   InfoInstalacao,
   OpcoesDesinstalar,
   OpcoesInstalar,
-  ResultadoDesinstalar
+  ResultadoDesinstalar,
+  ResultadoVoltarVersao
 } from './instalacoes'
 import type { OpcoesJogar, RecursosJogo, ResultadoAcao, ResultadoFechar, SessaoJogo } from './jogo'
 import type { ListaVersoes, ResumoProjeto } from './releases'
@@ -89,6 +90,13 @@ export interface LauncherApi {
   changeVersion(projetoId: string, varianteId: string, tag: string): Promise<EstadoDownload>
   /** Baixa de novo a versão instalada e extrai por cima, mantendo saves e configurações. */
   repairProject(projetoId: string): Promise<EstadoDownload>
+  /**
+   * Aviso de crash: volta para a versão de antes da última troca e deixa de oferecer a que caiu.
+   * Com a pasta dela guardada, troca na hora; senão, baixa de novo.
+   */
+  rollbackVersion(projetoId: string): Promise<ResultadoVoltarVersao>
+  /** Volta a oferecer a atualização para a versão pulada depois de um crash. */
+  unskipVersion(projetoId: string): Promise<void>
   /** Backups dos saves do projeto, do mais novo para o mais velho. */
   listBackups(projetoId: string): Promise<InfoBackup[]>
   /** Faz um backup dos saves agora; devolve a pasta dele. */
@@ -274,6 +282,8 @@ export const IpcChannels = {
   getRelease: 'releases:get-one',
   changeVersion: 'installs:change-version',
   repairProject: 'installs:repair',
+  rollbackVersion: 'installs:rollback',
+  unskipVersion: 'installs:unskip',
   listBackups: 'backups:list',
   backupNow: 'backups:now',
   openBackupFolder: 'backups:open',

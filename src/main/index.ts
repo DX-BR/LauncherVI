@@ -628,6 +628,12 @@ async function registerIpc(): Promise<void> {
   ipcMain.handle(IpcChannels.repairProject, (_e, id: unknown) =>
     instalador.reparar(projetoPorId(id))
   )
+  ipcMain.handle(IpcChannels.rollbackVersion, (_e, id: unknown) =>
+    instalador.voltarVersao(projetoPorId(id))
+  )
+  ipcMain.handle(IpcChannels.unskipVersion, (_e, id: unknown) =>
+    instalador.naoPularVersao(projetoPorId(id))
+  )
   ipcMain.handle(IpcChannels.listBackups, (_e, id: unknown) =>
     instalador.backups(projetoPorId(id).id)
   )

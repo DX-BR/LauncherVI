@@ -107,6 +107,23 @@ export const pt = {
   'jogo.forcarExplica':
     'Forçar encerra só os processos que o LauncherVI abriu nesta partida. O jogo não grava o cache ao sair e a próxima partida pode abrir em Modo Seguro.',
   'jogo.forcar': 'Forçar',
+  'crash.ajuda': 'O que fazer agora',
+  'crash.voltarExplica':
+    'A partida caiu poucos dias depois de trocar de versão. Dá para voltar para a {tag}, que funcionava, e ficar nela: a atualização para a {atual} deixa de ser oferecida.',
+  'crash.voltarGuardada':
+    'A pasta da {tag} ficou guardada: a troca é na hora, com backup dos saves, e o progresso desta versão vai junto.',
+  'crash.voltarBaixar': 'A {tag} vai ser baixada de novo, com backup dos saves antes.',
+  'crash.voltar': 'Voltar para a {tag}',
+  'crash.voltando': 'Voltando…',
+  'crash.voltou': 'Agora está na {tag}. A atualização para a {pulada} não vai mais ser oferecida.',
+  'crash.baixandoVolta': 'Baixando a {tag}…',
+  'crash.memoriaExplica':
+    'Caiu por falta de memória ou com a placa de vídeo parando de responder. O preset Desempenho deixa o jogo mais leve, e a checagem do PC confere a paginação e outros ajustes do Windows.',
+  'crash.presetDesempenho': 'Usar o preset Desempenho',
+  'crash.checarPc': 'Checar o PC',
+  'instalacao.pulada':
+    'A atualização para a {tag} não está sendo oferecida porque ela caiu e você voltou de versão.',
+  'instalacao.oferecerDeNovo': 'Oferecer de novo',
   'jogo.forcando': 'Encerrando…',
 
   'shaders.titulo': 'Shaders',

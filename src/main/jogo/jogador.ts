@@ -16,6 +16,7 @@ import type { Adapter, ComandoJogo, ContextoAdaptador } from '../adaptadores/tip
 import { existe } from '../instalacao/pastas'
 import type { Executor } from '../instalacao/processos'
 import {
+  ajudaDepoisDoCrash,
   avisoModoSeguro,
   codigoComSinal,
   codigoHex,
@@ -336,11 +337,14 @@ export class Jogador {
       if (final) fim.final = final
     }
     const forcado = this.forcadas.delete(`${projeto.id} ${sessao.iniciadoEm}`)
+    const crashLog =
+      !forcado && codigo !== null && codigo !== 0
+        ? await this.crashLogRecente(inst.pasta, inicio)
+        : null
     if (forcado) {
       fim.forcado = true
       fim.diagnostico = diagnosticoForcado()
     } else if (codigo !== null && codigo !== 0 && comando.codigoDoJogo) {
-      const crashLog = await this.crashLogRecente(inst.pasta, inicio)
       const gpu = (await this.op.hardware().catch(() => null))?.gpuPrincipal ?? null
       const ad = this.op.adaptador(projeto)
       const d = diagnosticar(codigo, {
@@ -352,7 +356,22 @@ export class Jogador {
       })
       if (d) fim.diagnostico = d
     }
-    if (await this.marcadorModoSeguro(projeto, inst.pasta, inicio)) fim.aviso = avisoModoSeguro()
+    const marcador = await this.marcadorModoSeguro(projeto, inst.pasta, inicio)
+    if (marcador) fim.aviso = avisoModoSeguro()
+    // A instalação pode ter mudado durante a partida: vale a registrada agora.
+    const atual = (await this.op.instalacao(projeto.id).catch(() => null)) ?? inst
+    const ajuda = ajudaDepoisDoCrash({
+      codigo,
+      codigoDoJogo: !!comando.codigoDoJogo,
+      forcado,
+      marcador,
+      saida,
+      crashLog,
+      inst: atual,
+      anteriorExiste: !!atual.anterior && (await existe(atual.anterior.pasta)),
+      agora: this.agora()
+    })
+    if (ajuda) fim.ajuda = ajuda
     if (this.alvos.get(projeto.id)?.iniciadoEm === sessao.iniciadoEm) this.alvos.delete(projeto.id)
     this.publicar(fim)
   }

@@ -1182,6 +1182,30 @@ p.sessao.rodando {
   margin-top: 3px;
 }
 
+/* Aviso de crash: voltar de versão, preset Desempenho e checagem (PLANO_RECURSOS etapa 8). */
+.ajuda-crash {
+  margin-top: 8px;
+  padding: 8px 10px;
+  background: var(--fundo);
+  border: 1px solid var(--borda);
+  border-left: 3px solid var(--destaque);
+  border-radius: 6px;
+}
+
+.ajuda-crash p {
+  margin: 4px 0;
+  color: var(--texto-suave);
+}
+
+.ajuda-crash p.ok,
+.ajuda-crash p.erro {
+  color: inherit;
+}
+
+.ajuda-crash .botoes {
+  margin: 6px 0 4px;
+}
+
 pre.saida {
   max-height: 140px;
   margin: 0;

@@ -14,9 +14,11 @@ import type {
   InfoBackup,
   InfoInstalacao,
   Instalacao,
+  PastaAnterior,
   OpcoesDesinstalar,
   OpcoesInstalar,
-  ResultadoDesinstalar
+  ResultadoDesinstalar,
+  ResultadoVoltarVersao
 } from '@shared/instalacoes'
 import { COPIA_DE } from '@shared/instalacoes'
 import type { ResumoProjeto } from '@shared/releases'
@@ -252,24 +254,131 @@ export class Instalador {
           `A versão ${tag} já é a instalada. Para refazer os arquivos dela, use Reparar.`
         )
       }
-      const nova = await this.versao(projeto, varianteId, tag)
-      const ad = this.op.adaptador(projeto)
-      const natural = ad.planejarAtualizacao(inst, nova)
+      return this.trocarPara(projeto, inst, varianteId, tag, false)
+    })
+  }
 
-      let motivoPastaNova: string | null = null
-      if (varianteId !== inst.varianteId) motivoPastaNova = `troca de variante (${nova.nome})`
-      else {
-        const dataAtual = await this.dataDaVersao(projeto, inst)
-        if (!dataAtual) motivoPastaNova = `a data da versão instalada (${inst.tag}) não foi achada`
-        else if (nova.versao.publicadoEm < dataAtual)
-          motivoPastaNova = `volta de ${inst.tag} para ${tag}`
-      }
-      const plano: PlanoAtualizacao = motivoPastaNova
-        ? { modo: 'pasta-nova', asset: nova.asset, motivo: `pasta nova (${motivoPastaNova})` }
-        : natural
-      // O adaptador só migra saves sozinho quando ele mesmo trabalha com pasta nova.
-      const copiarSaves = plano.modo === 'pasta-nova' && !ad.migraPastaNova
-      return this.aplicarVersao(projeto, inst, nova, plano, 'trocar', copiarSaves)
+  /** `volta`: voltando da versão que caiu (aviso de crash), que passa a ser pulada. */
+  private async trocarPara(
+    projeto: Projeto,
+    inst: Instalacao,
+    varianteId: string,
+    tag: string,
+    volta: boolean
+  ): Promise<EstadoDownload> {
+    const nova = await this.versao(projeto, varianteId, tag)
+    const ad = this.op.adaptador(projeto)
+    const natural = ad.planejarAtualizacao(inst, nova)
+
+    let motivoPastaNova: string | null = null
+    if (varianteId !== inst.varianteId) motivoPastaNova = `troca de variante (${nova.nome})`
+    else {
+      const dataAtual = await this.dataDaVersao(projeto, inst)
+      if (!dataAtual) motivoPastaNova = `a data da versão instalada (${inst.tag}) não foi achada`
+      else if (nova.versao.publicadoEm < dataAtual)
+        motivoPastaNova = `volta de ${inst.tag} para ${tag}`
+    }
+    const plano: PlanoAtualizacao = motivoPastaNova
+      ? { modo: 'pasta-nova', asset: nova.asset, motivo: `pasta nova (${motivoPastaNova})` }
+      : natural
+    // O adaptador só migra saves sozinho quando ele mesmo trabalha com pasta nova.
+    const copiarSaves = plano.modo === 'pasta-nova' && !ad.migraPastaNova
+    return this.aplicarVersao(projeto, inst, nova, plano, 'trocar', copiarSaves, volta)
+  }
+
+  /**
+   * "Voltar à versão anterior" do aviso de crash: volta para a versão de antes da última troca e
+   * deixa de oferecer a que caiu. Com a pasta dela guardada, troca na hora (backup dos saves das
+   * duas, os saves da atual vão para ela e as pastas trocam de papel); senão, baixa de novo.
+   */
+  async voltarVersao(projeto: Projeto): Promise<ResultadoVoltarVersao> {
+    return this.exclusivo(projeto.id, async () => {
+      const inst = await this.instalacao(projeto)
+      const troca = inst.trocaVersao
+      if (!troca || troca.tag === inst.tag)
+        throw new ErroInstalacao('Não há versão anterior registrada para voltar.')
+      const ant = inst.anterior
+      if (
+        ant &&
+        ant.tag === troca.tag &&
+        (ant.varianteId ?? inst.varianteId) === troca.varianteId &&
+        ant.pasta !== inst.pasta &&
+        (await existe(ant.pasta))
+      )
+        return this.voltarParaGuardada(projeto, inst, { ...ant, varianteId: troca.varianteId })
+      await this.trocarPara(projeto, inst, troca.varianteId, troca.tag, true)
+      return { baixando: true, tag: troca.tag }
+    })
+  }
+
+  private async voltarParaGuardada(
+    projeto: Projeto,
+    inst: Instalacao,
+    ant: Required<Pick<PastaAnterior, 'tag' | 'pasta' | 'varianteId'>> & PastaAnterior
+  ): Promise<ResultadoVoltarVersao> {
+    await this.conferirParado(projeto, [inst.pasta, ant.pasta])
+    const ad = this.op.adaptador(projeto)
+    const backup = await fazerBackup(
+      this.pastaBackups(projeto.id),
+      await this.itensBackup(ad, inst, true),
+      `antes de voltar de ${inst.tag} para ${ant.tag}`,
+      this.agora()
+    )
+    // O progresso feito na versão que caiu vai junto. O options.ini é de cada versão: fica o dela.
+    for (const rel of ad.dataPaths(inst.pasta).filter((r) => r.toLowerCase() !== 'options.ini'))
+      await copiarSeExistir(join(inst.pasta, rel), join(ant.pasta, rel))
+    const avisos: string[] = []
+    const ctx = await this.contexto(
+      projeto,
+      {
+        signal: new AbortController().signal,
+        etapa: () => undefined,
+        avisar: (a) => avisos.push(a)
+      },
+      inst.componentes
+    )
+    await ad.configure(ctx, ant.pasta)
+    const publicadoEm =
+      ant.publicadoEm ??
+      (inst.trocaVersao?.tag === ant.tag ? inst.trocaVersao.publicadoEm : undefined) ??
+      (await this.dataDaVersao(projeto, {
+        ...inst,
+        tag: ant.tag,
+        varianteId: ant.varianteId,
+        publicadoEm: undefined
+      })) ??
+      undefined
+    const nova: Instalacao = {
+      ...inst,
+      varianteId: ant.varianteId,
+      tag: ant.tag,
+      pasta: ant.pasta,
+      atualizadoEm: this.agora().toISOString(),
+      anterior: {
+        tag: inst.tag,
+        pasta: inst.pasta,
+        varianteId: inst.varianteId,
+        ...(inst.publicadoEm && { publicadoEm: inst.publicadoEm })
+      },
+      pularVersao: inst.tag
+    }
+    if (publicadoEm) nova.publicadoEm = publicadoEm
+    else delete nova.publicadoEm
+    delete nova.trocaVersao
+    await this.op.estado.salvar(nova)
+    this.op.registrar?.(
+      `${projeto.nome}: voltou de ${inst.tag} para ${ant.tag} depois de um crash (pasta guardada ${ant.pasta}).`
+    )
+    return { baixando: false, tag: ant.tag, ...(backup && { backup }), avisos }
+  }
+
+  /** Volta a oferecer a versão pulada depois de um crash. */
+  async naoPularVersao(projeto: Projeto): Promise<void> {
+    return this.exclusivo(projeto.id, async () => {
+      const inst = await this.instalacao(projeto)
+      if (!inst.pularVersao) return
+      delete inst.pularVersao
+      await this.op.estado.salvar(inst)
     })
   }
 
@@ -366,10 +475,26 @@ export class Instalador {
     nova: VersaoNova,
     plano: PlanoAtualizacao,
     operacao: 'atualizar' | 'trocar',
-    copiarSaves = false
+    copiarSaves = false,
+    volta = false
   ): Promise<EstadoDownload> {
     await this.conferirParado(projeto, [inst.pasta])
     const ad = this.op.adaptador(projeto)
+    /** A versão de antes vira a volta oferecida no aviso de crash; numa volta, a que caiu é pulada. */
+    const registro = (agora: string, base: Instalacao): Instalacao => {
+      const r: Instalacao = { ...base }
+      delete r.trocaVersao
+      delete r.pularVersao
+      if (volta) r.pularVersao = inst.tag
+      else
+        r.trocaVersao = {
+          tag: inst.tag,
+          varianteId: inst.varianteId,
+          ...(inst.publicadoEm && { publicadoEm: inst.publicadoEm }),
+          em: agora
+        }
+      return r
+    }
 
     const backup = await fazerBackup(
       this.pastaBackups(projeto.id),
@@ -409,13 +534,15 @@ export class Instalador {
           await mesclarPasta(extraida, destino, ad.preservar)
           await ad.update(ctx, { pasta: destino, modo: 'por-cima' })
           await ad.configure(ctx, destino)
-          await this.op.estado.salvar({
-            ...inst,
-            varianteId: nova.varianteId,
-            tag: nova.versao.tag,
-            publicadoEm: nova.versao.publicadoEm,
-            atualizadoEm: agora
-          })
+          await this.op.estado.salvar(
+            registro(agora, {
+              ...inst,
+              varianteId: nova.varianteId,
+              tag: nova.versao.tag,
+              publicadoEm: nova.versao.publicadoEm,
+              atualizadoEm: agora
+            })
+          )
           return destino
         }
         if (substituiAnterior) {
@@ -434,15 +561,22 @@ export class Instalador {
           await apagarPasta(destino)
           throw e
         }
-        await this.op.estado.salvar({
-          ...inst,
-          varianteId: nova.varianteId,
-          tag: nova.versao.tag,
-          publicadoEm: nova.versao.publicadoEm,
-          pasta: destino,
-          atualizadoEm: agora,
-          anterior: { tag: inst.tag, pasta: inst.pasta }
-        })
+        await this.op.estado.salvar(
+          registro(agora, {
+            ...inst,
+            varianteId: nova.varianteId,
+            tag: nova.versao.tag,
+            publicadoEm: nova.versao.publicadoEm,
+            pasta: destino,
+            atualizadoEm: agora,
+            anterior: {
+              tag: inst.tag,
+              pasta: inst.pasta,
+              varianteId: inst.varianteId,
+              ...(inst.publicadoEm && { publicadoEm: inst.publicadoEm })
+            }
+          })
+        )
         // Fica só a versão imediatamente anterior; a de antes dela sai (o backup já foi feito antes).
         if (inst.anterior && !substituiAnterior && inst.anterior.pasta !== inst.pasta) {
           f.etapa(`Apagando a versão ${inst.anterior.tag}`)

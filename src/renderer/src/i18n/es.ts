@@ -113,6 +113,24 @@ export const es: Record<Chave, string> = {
   'jogo.forcarExplica':
     'Forzar termina solo los procesos que LauncherVI abrió en esta partida. El juego no guarda la caché al salir y la próxima partida puede abrir en Modo Seguro.',
   'jogo.forcar': 'Forzar',
+  'crash.ajuda': 'Qué hacer ahora',
+  'crash.voltarExplica':
+    'La partida se cerró pocos días después de cambiar de versión. Puedes volver a la {tag}, que funcionaba, y quedarte en ella: la actualización a la {atual} deja de ofrecerse.',
+  'crash.voltarGuardada':
+    'La carpeta de la {tag} quedó guardada: el cambio es inmediato, con copia de seguridad de las partidas, y el progreso de esta versión va con ella.',
+  'crash.voltarBaixar':
+    'La {tag} se descargará de nuevo, con copia de seguridad de las partidas antes.',
+  'crash.voltar': 'Volver a la {tag}',
+  'crash.voltando': 'Volviendo…',
+  'crash.voltou': 'Ahora está en la {tag}. La actualización a la {pulada} ya no se ofrecerá.',
+  'crash.baixandoVolta': 'Descargando la {tag}…',
+  'crash.memoriaExplica':
+    'Se cerró por falta de memoria o con la tarjeta gráfica dejando de responder. El preset Rendimiento aligera el juego, y la revisión del PC comprueba el archivo de paginación y otros ajustes de Windows.',
+  'crash.presetDesempenho': 'Usar el preset Rendimiento',
+  'crash.checarPc': 'Revisar el PC',
+  'instalacao.pulada':
+    'La actualización a la {tag} no se ofrece porque se cerró con errores y volviste de versión.',
+  'instalacao.oferecerDeNovo': 'Ofrecer de nuevo',
   'jogo.forcando': 'Terminando…',
 
   'shaders.titulo': 'Shaders',

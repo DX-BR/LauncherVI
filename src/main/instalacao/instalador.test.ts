@@ -286,9 +286,10 @@ describe('Instalador', () => {
     await m.esperar()
     expect(await ler(apps, 'v2', 'data', 'save.dat')).toBe('save')
     expect(await existe(join(apps, 'v1'))).toBe(true)
-    expect((await m.instalador.listar([p]))[0]?.anterior).toEqual({
+    expect((await m.instalador.listar([p]))[0]?.anterior).toMatchObject({
       tag: 'v1',
-      pasta: join(apps, 'v1')
+      pasta: join(apps, 'v1'),
+      varianteId: 'padrao'
     })
 
     m.publicarNova('v3')
@@ -620,6 +621,91 @@ describe('Instalador', () => {
       tag: 'v1',
       anterior: { tag: 'v2', pasta: join(apps, 'v2') }
     })
+  })
+
+  it('DropItLikeItsHot: voltar depois de um crash troca na hora para a pasta guardada', async () => {
+    const p = projeto('dilih')
+    const zip = (v: string): EntradaZip[] => [
+      { nome: `larp-dilih-${v}/` },
+      { nome: `larp-dilih-${v}/larp-launcher.exe`, dados: v },
+      { nome: `larp-dilih-${v}/options.ini`, dados: `opcoes ${v}` }
+    ]
+    const m = await montar(p, [
+      { tag: 'v1', zip: zip('1') },
+      { tag: 'v2', zip: zip('2') }
+    ])
+    const apps = join(raiz, 'apps', 'dilih')
+    await m.instalador.instalar(p, 'padrao')
+    await m.esperar()
+    await expect(m.instalador.voltarVersao(p)).rejects.toThrow(/Não há versão anterior/)
+    await mkdir(join(apps, 'v1', 'data'), { recursive: true })
+    await writeFile(join(apps, 'v1', 'data', 'save.dat'), 'save da v1')
+    m.publicarNova('v2')
+    await m.instalador.atualizar(p)
+    await m.esperar()
+    const atualizada = (await m.instalador.listar([p]))[0]
+    expect(atualizada?.trocaVersao).toMatchObject({ tag: 'v1', varianteId: 'padrao' })
+    expect(atualizada?.trocaVersao?.publicadoEm).toBeTruthy()
+    await writeFile(join(apps, 'v2', 'data', 'save.dat'), 'save da v2')
+
+    const r = await m.instalador.voltarVersao(p)
+    expect(r).toMatchObject({ baixando: false, tag: 'v1' })
+    // Nada foi baixado: a v1 é a mesma pasta, com o progresso da v2 e o options.ini dela.
+    expect(await ler(apps, 'v1', 'larp-launcher.exe')).toBe('1')
+    expect(await ler(apps, 'v1', 'data', 'save.dat')).toBe('save da v2')
+    expect(await ler(apps, 'v1', 'options.ini')).toBe('opcoes 1')
+    const voltou = (await m.instalador.listar([p]))[0]
+    expect(voltou).toMatchObject({
+      tag: 'v1',
+      pasta: join(apps, 'v1'),
+      anterior: { tag: 'v2', pasta: join(apps, 'v2'), varianteId: 'padrao' },
+      pularVersao: 'v2'
+    })
+    expect(voltou?.publicadoEm).toBe(atualizada?.trocaVersao?.publicadoEm)
+    expect(voltou?.trocaVersao).toBeUndefined()
+    const backup = (await m.instalador.backups('dilih'))[0]
+    expect(backup?.motivo).toMatch(/voltar de v2 para v1/)
+    expect(backup?.versoes).toEqual(['v2', 'v1'])
+    await expect(m.instalador.voltarVersao(p)).rejects.toThrow(/Não há versão anterior/)
+
+    await m.instalador.naoPularVersao(p)
+    expect((await m.instalador.listar([p]))[0]?.pularVersao).toBeUndefined()
+  })
+
+  it('Clancy: voltar depois de um crash baixa a versão de antes (atualizou por cima)', async () => {
+    const p = projeto('clancy')
+    const zip = (v: string): EntradaZip[] => [
+      { nome: 'Clancy Launcher.exe', dados: v },
+      { nome: 'VERSION', dados: v }
+    ]
+    const m = await montar(p, [
+      { tag: 'v1.0.0', zip: zip('1.0.0') },
+      { tag: 'v1.1.0', zip: zip('1.1.0') }
+    ])
+    await m.instalador.instalar(p, 'padrao')
+    await m.esperar()
+    m.publicarNova('v1.1.0')
+    await m.instalador.atualizar(p)
+    await m.esperar()
+    expect((await m.instalador.listar([p]))[0]).toMatchObject({
+      tag: 'v1.1.0',
+      trocaVersao: { tag: 'v1.0.0' }
+    })
+    expect((await m.instalador.listar([p]))[0]?.anterior).toBeUndefined()
+
+    expect(await m.instalador.voltarVersao(p)).toEqual({ baixando: true, tag: 'v1.0.0' })
+    const fim = await m.esperar()
+    expect(await ler(fim.pasta!, 'VERSION')).toBe('1.0.0')
+    const voltou = (await m.instalador.listar([p]))[0]
+    expect(voltou).toMatchObject({ tag: 'v1.0.0', pularVersao: 'v1.1.0' })
+    expect(voltou?.trocaVersao).toBeUndefined()
+
+    // Trocar de versão por vontade própria registra a volta de novo e esquece a pulada.
+    await m.instalador.trocarVersao(p, 'padrao', 'v1.1.0')
+    await m.esperar()
+    const depois = (await m.instalador.listar([p]))[0]
+    expect(depois?.pularVersao).toBeUndefined()
+    expect(depois?.trocaVersao?.tag).toBe('v1.0.0')
   })
 
   it('Delusion: troca de variante numa pasta nova, levando saves e bibliotecas', async () => {

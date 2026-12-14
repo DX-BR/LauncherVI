@@ -3,6 +3,7 @@ import type { Projeto } from '@shared/catalog'
 import { avaliarCompatibilidade } from '@shared/compat'
 import { conferenciaOk, VERSAO_JOGO } from '@shared/conferenciaJogo'
 import { downloadAtivo } from '@shared/downloads'
+import type { PresetJogo } from '@shared/settingsJogo'
 import { AbaConfigJogo, useConfigJogo } from './AbaConfigJogo'
 import { BlocoCompat, etiquetasRequisitos, LinksProjeto } from './comum'
 import { useDados, useProjeto } from './dados'
@@ -42,6 +43,8 @@ export function TelaProjeto({
   const ativo = !!download && downloadAtivo(download.fase)
   const rodando = sessao?.fase === 'rodando'
   const [aba, setAba] = useState<'projeto' | 'config'>('projeto')
+  /** Preset já escolhido ao abrir a aba (vindo do aviso de crash) e quantas vezes foi pedido. */
+  const [presetPedido, setPresetPedido] = useState<{ preset: PresetJogo; n: number } | null>(null)
   const config = useConfigJogo(p.id, `${inst?.pasta}:${inst?.tag}:${sessao?.fase}`)
   const abaAtual = config.info ? aba : 'projeto'
 
@@ -90,7 +93,13 @@ export function TelaProjeto({
       )}
 
       {abaAtual === 'config' && config.info && (
-        <AbaConfigJogo id={p.id} info={config.info} definir={config.definir} />
+        <AbaConfigJogo
+          key={presetPedido?.n ?? 0}
+          id={p.id}
+          info={config.info}
+          definir={config.definir}
+          presetInicial={presetPedido?.preset ?? null}
+        />
       )}
 
       {abaAtual === 'projeto' && (
@@ -155,6 +164,16 @@ export function TelaProjeto({
               aoMudar={(m) => {
                 setMensagens(m ?? [])
                 recarregarInstalacoes()
+              }}
+              acoesCrash={{
+                presetDesempenho: config.info?.existe
+                  ? () => {
+                      setPresetPedido((x) => ({ preset: 'desempenho', n: (x?.n ?? 0) + 1 }))
+                      setAba('config')
+                      window.scrollTo({ top: 0 })
+                    }
+                  : null,
+                checarPc: irChecagem
               }}
             />
           )}

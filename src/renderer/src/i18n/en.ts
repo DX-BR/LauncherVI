@@ -107,6 +107,23 @@ export const en: Record<Chave, string> = {
   'jogo.forcarExplica':
     'Forcing ends only the processes LauncherVI started in this session. The game does not save its cache on exit and the next session may start in Safe Mode.',
   'jogo.forcar': 'Force',
+  'crash.ajuda': 'What to do now',
+  'crash.voltarExplica':
+    'The game crashed a few days after switching versions. You can go back to {tag}, which worked, and stay on it: the update to {atual} will no longer be offered.',
+  'crash.voltarGuardada':
+    "The {tag} folder was kept: the switch is instant, with a save backup, and this version's progress comes along.",
+  'crash.voltarBaixar': '{tag} will be downloaded again, with a save backup first.',
+  'crash.voltar': 'Go back to {tag}',
+  'crash.voltando': 'Going back…',
+  'crash.voltou': 'Now on {tag}. The update to {pulada} will no longer be offered.',
+  'crash.baixandoVolta': 'Downloading {tag}…',
+  'crash.memoriaExplica':
+    'It crashed from running out of memory or with the graphics card no longer responding. The Performance preset makes the game lighter, and the PC check looks at the page file and other Windows settings.',
+  'crash.presetDesempenho': 'Use the Performance preset',
+  'crash.checarPc': 'Check the PC',
+  'instalacao.pulada':
+    'The update to {tag} is not being offered because it crashed and you went back a version.',
+  'instalacao.oferecerDeNovo': 'Offer again',
   'jogo.forcando': 'Ending…',
 
   'shaders.titulo': 'Shaders',

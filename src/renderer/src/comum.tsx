@@ -50,7 +50,7 @@ export function etiquetasRequisitos(p: Projeto, t: Traduzir): string[] {
 
 /**
  * Versão mais nova do canal para a variante instalada, quando ela é de fato mais nova que a
- * instalada (com versão de teste instalada e o canal estável, a "mais nova" pode ser mais antiga).
+ * instalada e não foi pulada depois de um crash (com versão de teste instalada e o canal estável, a "mais nova" pode ser mais antiga).
  */
 export function atualizacaoDisponivel(
   inst: InfoInstalacao,
@@ -59,6 +59,8 @@ export function atualizacaoDisponivel(
   const v = resumo?.variantes.find((x) => x.varianteId === inst.varianteId)
   if (!v?.versao || !v.asset) return null
   if (v.versao.tag === inst.tag || v.versao.tag === inst.versaoNoDisco) return null
+  // A versão que caiu e da qual o usuário voltou (aviso de crash) não é oferecida de novo.
+  if (v.versao.tag === inst.pularVersao) return null
   if (inst.publicadoEm && v.versao.publicadoEm <= inst.publicadoEm) return null
   return v.versao
 }

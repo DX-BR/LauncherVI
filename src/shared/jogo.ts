@@ -32,6 +32,14 @@ export interface Diagnostico {
   correcoes: string[]
 }
 
+/** O que oferecer no aviso depois de um crash (PLANO_RECURSOS etapa 8). */
+export interface AjudaCrash {
+  /** A versão mudou há poucos dias: voltar para a de antes (`baixar`: a pasta dela não ficou). */
+  voltar?: { tag: string; baixar: boolean }
+  /** Caiu por falta de memória ou com a placa parando de responder: preset Desempenho e checagem. */
+  memoria?: boolean
+}
+
 export type FaseJogo = 'rodando' | 'encerrado' | 'falhou'
 
 export interface SessaoJogo {
@@ -62,6 +70,8 @@ export interface SessaoJogo {
   forcado?: boolean
   /** Aviso sobre a próxima partida (ex.: vai abrir em Modo Seguro). */
   aviso?: string
+  /** A partida caiu: botões de ajuda no aviso. */
+  ajuda?: AjudaCrash
 }
 
 /** Resultado do pedido para o jogo fechar (botão "Fechar jogo"). */

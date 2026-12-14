@@ -101,6 +101,8 @@ const api: LauncherApi = {
   changeVersion: (projetoId, varianteId, tag) =>
     ipcRenderer.invoke(IpcChannels.changeVersion, projetoId, varianteId, tag),
   repairProject: (projetoId) => ipcRenderer.invoke(IpcChannels.repairProject, projetoId),
+  rollbackVersion: (projetoId) => ipcRenderer.invoke(IpcChannels.rollbackVersion, projetoId),
+  unskipVersion: (projetoId) => ipcRenderer.invoke(IpcChannels.unskipVersion, projetoId),
   listBackups: (projetoId) => ipcRenderer.invoke(IpcChannels.listBackups, projetoId),
   backupNow: (projetoId) => ipcRenderer.invoke(IpcChannels.backupNow, projetoId),
   openBackupFolder: (projetoId, nome) =>

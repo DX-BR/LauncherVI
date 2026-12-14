@@ -7,7 +7,7 @@ import type { ResumoProjeto } from '@shared/releases'
 import { atualizacaoDisponivel } from './comum'
 import { mensagemErro } from './erros'
 import { useI18n } from './i18n'
-import { PainelJogo } from './PainelJogo'
+import { PainelJogo, type AcoesCrash } from './PainelJogo'
 
 /** Projeto instalado: versão, jogar, atualizar, reparar, abrir pasta e desinstalar. */
 export function PainelInstalacao({
@@ -16,7 +16,8 @@ export function PainelInstalacao({
   resumo,
   download,
   sessao,
-  aoMudar
+  aoMudar,
+  acoesCrash
 }: {
   instalacao: InfoInstalacao
   /** Nome da variante instalada (só quando o projeto tem mais de uma). */
@@ -25,6 +26,7 @@ export function PainelInstalacao({
   download: EstadoDownload | null
   sessao: SessaoJogo | null
   aoMudar: (mensagens?: string[]) => void
+  acoesCrash: AcoesCrash
 }): React.JSX.Element {
   const { t, fmt } = useI18n()
   const [erro, setErro] = useState<string | null>(null)
@@ -52,6 +54,12 @@ export function PainelInstalacao({
   const cacheFica = externas.filter((p) => p.ficaAoDesinstalar)
 
   const nova = atualizacaoDisponivel(inst, resumo)
+  // A mais nova do canal é justamente a versão pulada depois de um crash.
+  const maisNova = resumo?.variantes.find((v) => v.varianteId === inst.varianteId)?.versao
+  const pulada =
+    inst.pularVersao && maisNova?.tag === inst.pularVersao && inst.tag !== inst.pularVersao
+      ? inst.pularVersao
+      : null
   const ativo = !!download && downloadAtivo(download.fase)
   const rodando = sessao?.fase === 'rodando'
 
@@ -87,8 +95,28 @@ export function PainelInstalacao({
         </p>
       )}
       {inst.pastaAusente && <p className="erro">{t('instalacao.pastaAusente')}</p>}
+      {pulada && (
+        <p className="observacao">
+          {t('instalacao.pulada', { tag: pulada })}{' '}
+          <button
+            type="button"
+            className="discreto"
+            disabled={ocupado}
+            onClick={() =>
+              agir(async () => {
+                await window.launcher.unskipVersion(inst.projetoId)
+                aoMudar()
+              })
+            }
+          >
+            {t('instalacao.oferecerDeNovo')}
+          </button>
+        </p>
+      )}
 
-      {!inst.pastaAusente && <PainelJogo instalacao={inst} bloqueado={ativo} />}
+      {!inst.pastaAusente && (
+        <PainelJogo instalacao={inst} bloqueado={ativo} acoesCrash={acoesCrash} />
+      )}
 
       {confirmando === null && (
         <div className="botoes">

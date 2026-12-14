@@ -114,6 +114,31 @@ describe('Jogador', () => {
     expect(comandos[1]?.args).toEqual([])
   })
 
+  it('crash poucos dias depois de trocar de versão: oferece voltar, preset e checagem', async () => {
+    const inst: Instalacao = {
+      projetoId: 'larpcity',
+      varianteId: 'padrao',
+      tag: 'v2',
+      pasta: pastaInst,
+      instaladoEm: '2026-12-01T00:00:00Z',
+      trocaVersao: { tag: 'v1', varianteId: 'padrao', em: '2026-12-12T00:00:00Z' }
+    }
+    const { jogador, sessoes, sair } = montar('larpcity', {
+      instalacao: async () => inst,
+      agora: () => new Date('2026-12-14T00:00:00Z')
+    })
+    await jogador.jogar(projeto('larpcity'))
+    sair(0x887a0005)
+    await esperar(() => sessoes.at(-1)?.fase === 'encerrado')
+    expect(sessoes.at(-1)?.ajuda).toEqual({ voltar: { tag: 'v1', baixar: true }, memoria: true })
+
+    // Saída normal não tem ajuda.
+    await jogador.jogar(projeto('larpcity'))
+    sair(0)
+    await esperar(() => sessoes.filter((x) => x.fase === 'encerrado').length === 2)
+    expect(sessoes.at(-1)?.ajuda).toBeUndefined()
+  })
+
   it('saída 0 não tem diagnóstico; launcher próprio não é diagnosticado', async () => {
     const a = montar('larpcity')
     await a.jogador.jogar(projeto('larpcity'))
