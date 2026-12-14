@@ -29,6 +29,7 @@ import {
   executarElevado,
   iniciarSolto,
   lerFim,
+  novoArquivoLog,
   scriptTerminal,
   ultimasLinhas,
   type ProcessoIniciado,
@@ -41,6 +42,8 @@ export interface OpcoesJogador {
   adaptador: (projeto: Projeto) => Adapter
   instalacao: (projetoId: string) => Promise<Instalacao | null>
   emOperacao: (projetoId: string) => boolean
+  /** Preparando os shaders do projeto (não dá para jogar ao mesmo tempo). */
+  preparando?: (projetoId: string) => boolean
   pastaJogo: () => Promise<string | null>
   hardware: () => Promise<InfoHardware>
   opcoesSalvas: (projetoId: string) => Promise<OpcoesJogar>
@@ -147,6 +150,8 @@ export class Jogador {
     const inst = await this.instalado(projeto)
     if (this.op.emOperacao(projeto.id))
       throw new ErroJogo('Espere a operação em andamento (download ou instalação) terminar.')
+    if (this.op.preparando?.(projeto.id))
+      throw new ErroJogo('Espere a preparação dos shaders terminar (ou pare a preparação).')
     if (!(await existe(inst.pasta)))
       throw new ErroJogo('A pasta da instalação não existe mais. Desinstale e instale de novo.')
 
@@ -499,17 +504,8 @@ export class Jogador {
   }
 
   /** Log novo da sessão; dos anteriores com o mesmo rótulo ficam só os mais novos. */
-  private async arquivoLog(rotulo: string): Promise<string> {
-    const pasta = join(this.op.pastaLocal, 'logs')
-    await mkdir(pasta, { recursive: true })
-    const antigos = (await readdir(pasta))
-      .filter((n) => n.startsWith(`${rotulo}-`) && n.endsWith('.log'))
-      .sort() // o carimbo ISO ordena por data
-    for (const n of antigos.slice(0, Math.max(0, antigos.length - (LOGS_POR_PROJETO - 1)))) {
-      await rm(join(pasta, n), { force: true }).catch(() => undefined)
-    }
-    const carimbo = this.agora().toISOString().replace(/[:.]/g, '-')
-    return join(pasta, `${rotulo}-${carimbo}.log`)
+  private arquivoLog(rotulo: string): Promise<string> {
+    return novoArquivoLog(this.op.pastaLocal, rotulo, this.agora(), LOGS_POR_PROJETO)
   }
 
   /** O jogo deixou o safe-mode.marker no cache durante esta partida (não saiu normalmente). */

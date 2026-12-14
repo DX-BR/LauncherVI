@@ -24,6 +24,7 @@ import type {
 } from './instalacoes'
 import type { OpcoesJogar, RecursosJogo, ResultadoAcao, ResultadoFechar, SessaoJogo } from './jogo'
 import type { ListaVersoes, ResumoProjeto } from './releases'
+import type { AndamentoShaders, InfoShaders, OpcoesShaders } from './shaders'
 
 export interface AppInfo {
   name: string
@@ -151,6 +152,19 @@ export interface LauncherApi {
   closeGame(projetoId: string): Promise<ResultadoFechar>
   /** Encerra à força a árvore de processos que o LauncherVI abriu na partida. */
   forceCloseGame(projetoId: string): Promise<ResultadoAcao>
+  /** Estado dos shaders e opções de preparação; null se o projeto não prepara shaders. */
+  getShaders(projetoId: string): Promise<InfoShaders | null>
+  /**
+   * Prepara os shaders do projeto (não roda com o jogo aberto nem durante instalação). O andamento
+   * chega por `onShadersUpdate`.
+   */
+  prepareShaders(projetoId: string): Promise<AndamentoShaders>
+  /** Para a preparação: pede para a janela do jogo fechar (até ~10 s) ou encerra o tradutor. */
+  stopShaders(projetoId: string): Promise<ResultadoFechar>
+  /** Encerra à força a preparação que não fechou com o pedido. */
+  forceStopShaders(projetoId: string): Promise<ResultadoAcao>
+  setShaderOptions(projetoId: string, opcoes: OpcoesShaders): Promise<InfoShaders | null>
+  onShadersUpdate(callback: (andamento: AndamentoShaders) => void): () => void
   /** Projeto pedido pelo jump list ou atalho (`--jogar=<id>`) ainda não atendido; limpa o pedido. */
   takeShortcutPlay(): Promise<string | null>
   /** Avisa quando chega um pedido novo do jump list ou atalho (pegue com `takeShortcutPlay`). */
@@ -224,6 +238,12 @@ export const IpcChannels = {
   zipLogs: 'play:zip-logs',
   closeGame: 'play:close',
   forceCloseGame: 'play:force-close',
+  getShaders: 'shaders:info',
+  prepareShaders: 'shaders:prepare',
+  stopShaders: 'shaders:stop',
+  forceStopShaders: 'shaders:force-stop',
+  setShaderOptions: 'shaders:options',
+  shadersUpdate: 'shaders:update',
   takeShortcutPlay: 'play:take-shortcut',
   shortcutPlay: 'play:shortcut',
   createDesktopShortcut: 'play:desktop-shortcut',

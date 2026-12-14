@@ -4,6 +4,8 @@ import { dirname } from 'node:path'
 import { z } from 'zod'
 import { IDIOMAS, VISUAIS_PROJETOS, type Idioma, type VisualProjetos } from '@shared/configuracoes'
 import type { OpcoesJogar } from '@shared/jogo'
+import { THREADS_SHADERS } from '@shared/shaders'
+import type { PrefsShaders } from './jogo/shaders'
 
 const preferenciasSchema = z.object({
   /** Por projeto: mostrar versões de teste (pre-release). */
@@ -39,7 +41,19 @@ const preferenciasSchema = z.object({
     )
     .default({}),
   /** Por projeto: quando foi jogado pela última vez (ISO), para a ordem do jump list. */
-  ultimaPartida: z.record(z.string(), z.string()).default({})
+  ultimaPartida: z.record(z.string(), z.string()).default({}),
+  /** Por projeto: opções e marcas da preparação de shaders (PLANO_RECURSOS etapa 6). */
+  shaders: z
+    .record(
+      z.string(),
+      z.object({
+        threads: z.enum(THREADS_SHADERS).optional(),
+        prepararAntes: z.boolean().optional(),
+        dispensado: z.string().optional(),
+        preparadoCom: z.string().optional()
+      })
+    )
+    .default({})
 })
 export type Preferencias = z.infer<typeof preferenciasSchema>
 
@@ -146,6 +160,16 @@ export class ArmazemPreferencias {
   async registrarPartida(projetoId: string, quando: string): Promise<void> {
     const dados = await this.obter()
     dados.ultimaPartida[projetoId] = quando
+    await this.salvar(dados)
+  }
+
+  async shaders(projetoId: string): Promise<PrefsShaders> {
+    return { ...(await this.obter()).shaders[projetoId] }
+  }
+
+  async definirShaders(projetoId: string, p: PrefsShaders): Promise<void> {
+    const dados = await this.obter()
+    dados.shaders[projetoId] = p
     await this.salvar(dados)
   }
 

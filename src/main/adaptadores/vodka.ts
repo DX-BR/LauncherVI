@@ -5,7 +5,7 @@ import { isAbsolute, join, relative, resolve } from 'node:path'
 import { COMPONENTES_VODKA, COMPONENTES_VODKA_BASE } from '@shared/instalacoes'
 import { existe } from '../instalacao/pastas'
 import { lerTexto, porCimaComCompleto } from './comum'
-import type { Adapter, ContextoAdaptador, PastaCache } from './tipos'
+import type { Adapter, ContextoAdaptador, PastaCache, PreparoShaders } from './tipos'
 
 /** Lista final de componentes: D3D12 e SDL3 sempre, mais os extras válidos escolhidos. */
 export function componentesVodka(extras: readonly string[] = []): string[] {
@@ -154,6 +154,8 @@ interface OpcoesVodka {
   componentes(extras: readonly string[] | undefined): string[]
   /** Variáveis a mais do modo direto (ex.: LARP_FSR_PATH). */
   ambienteDireto?(pasta: string): Record<string, string>
+  /** Mostra o estado dos shaders (o launcher dele prepara; conferido no VODKA, no vodka-rdna não). */
+  prepareShaders?: boolean
 }
 
 /**
@@ -207,6 +209,7 @@ function criarVodka(o: OpcoesVodka): Adapter {
       }
     },
     pastasLogs: (pasta) => [join(o.pastaConfig(), 'logs'), join(pasta, 'logs')],
+    ...(o.prepareShaders && { preparo: preparoVodka(exe) }),
 
     /** Se o vodka-launcher apontava para uma pasta removida, limpa o caminho (ele pergunta de novo). */
     async uninstall(_ctx, pastas) {
@@ -234,12 +237,21 @@ function criarVodka(o: OpcoesVodka): Adapter {
   }
 }
 
+/**
+ * O vodka-launcher já oferece preparar os shaders (`vodka.exe prepare-shaders <pasta> --pipelines`,
+ * com `PROGRESS n/m` na saída): o LauncherVI só mostra o estado do cache dele (decidido em 14/12/2026).
+ */
+function preparoVodka(exe: string): PreparoShaders {
+  return { exe, precisaPartida: false, abreJanela: false, precisaPastaJogo: false }
+}
+
 /** VODKA: só NVIDIA RTX; os componentes extras (DLSS, Streamline, MFG...) são escolhidos na tela. */
 export const vodka: Adapter = criarVodka({
   nome: 'VODKA',
   rotulo: 'vodka',
   pastaConfig: pastaConfigVodka,
-  componentes: (extras) => componentesVodka(extras)
+  componentes: (extras) => componentesVodka(extras),
+  prepareShaders: true
 })
 
 /**

@@ -8,7 +8,8 @@ import {
   lerTexto,
   logsDaPasta,
   nada,
-  porCimaComCompleto
+  porCimaComCompleto,
+  threadsPreload
 } from './comum'
 import type { Adapter, ContextoAdaptador } from './tipos'
 
@@ -95,6 +96,27 @@ export const delusion: Adapter = {
     pendente: delusionPendente
   },
   ferramenta: { exe: join('bin', 'larp.exe'), nvProfile: true, zipLogs: true },
+  // `larp.exe precompile` (README do Delusion): monta os pipelines anotados pelas partidas sem abrir
+  // o jogo. Só precisa do LARP_CACHE_DIR que o launch.ps1 usa.
+  preparo: {
+    exe: join('bin', 'larp.exe'),
+    precisaPartida: true,
+    abreJanela: false,
+    precisaPastaJogo: false,
+    comando: (pasta, op) => ({
+      arquivo: join(pasta, 'bin', 'larp.exe'),
+      args: ['precompile'],
+      cwd: pasta,
+      env: {
+        LARP_CACHE_DIR: join(pasta, 'cache'),
+        LARP_DATA_DIR: join(pasta, 'data'),
+        ...threadsPreload(op)
+      },
+      descricao: 'larp.exe precompile',
+      codigoDoJogo: true
+    }),
+    fim: /precompile: \d+ recorded pipelines processed/
+  },
   pastasLogs: logsDaPasta,
 
   uninstall: nada,

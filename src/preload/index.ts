@@ -4,6 +4,7 @@ import type { EstadoAtualizacao } from '@shared/atualizacao'
 import type { EstadoDownload } from '@shared/downloads'
 import type { ContaOnline } from '@shared/contador'
 import type { SessaoJogo } from '@shared/jogo'
+import type { AndamentoShaders } from '@shared/shaders'
 
 const api: LauncherApi = {
   getAppInfo: () => ipcRenderer.invoke(IpcChannels.getAppInfo),
@@ -63,6 +64,17 @@ const api: LauncherApi = {
   zipLogs: (projetoId) => ipcRenderer.invoke(IpcChannels.zipLogs, projetoId),
   closeGame: (projetoId) => ipcRenderer.invoke(IpcChannels.closeGame, projetoId),
   forceCloseGame: (projetoId) => ipcRenderer.invoke(IpcChannels.forceCloseGame, projetoId),
+  getShaders: (projetoId) => ipcRenderer.invoke(IpcChannels.getShaders, projetoId),
+  prepareShaders: (projetoId) => ipcRenderer.invoke(IpcChannels.prepareShaders, projetoId),
+  stopShaders: (projetoId) => ipcRenderer.invoke(IpcChannels.stopShaders, projetoId),
+  forceStopShaders: (projetoId) => ipcRenderer.invoke(IpcChannels.forceStopShaders, projetoId),
+  setShaderOptions: (projetoId, opcoes) =>
+    ipcRenderer.invoke(IpcChannels.setShaderOptions, projetoId, opcoes),
+  onShadersUpdate: (callback) => {
+    const ouvinte = (_e: Electron.IpcRendererEvent, a: AndamentoShaders): void => callback(a)
+    ipcRenderer.on(IpcChannels.shadersUpdate, ouvinte)
+    return () => ipcRenderer.removeListener(IpcChannels.shadersUpdate, ouvinte)
+  },
   takeShortcutPlay: () => ipcRenderer.invoke(IpcChannels.takeShortcutPlay),
   onShortcutPlay: (callback) => {
     const ouvinte = (): void => callback()

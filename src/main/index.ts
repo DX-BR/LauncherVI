@@ -40,6 +40,8 @@ import { Instalador } from './instalacao/instalador'
 import { ehPasta } from './instalacao/pastas'
 import { criarExecutor, processosNaPasta } from './instalacao/processos'
 import { Jogador } from './jogo/jogador'
+import { PreparadorShaders } from './jogo/shaders'
+import { THREADS_SHADERS, type OpcoesShaders, type ThreadsShaders } from '@shared/shaders'
 import type { OpcoesJogar, SessaoJogo } from '@shared/jogo'
 import { validarPastaJogo } from './pastaJogo'
 import { ConferidorJogo } from './conferenciaJogo'
@@ -262,7 +264,8 @@ async function registerIpc(): Promise<void> {
     executar: criarExecutor(join(pastaLocal(), 'logs')),
     processosNaPasta,
     jogoAberto: (id): boolean =>
-      jogador.listar().some((s) => s.projetoId === id && s.fase === 'rodando'),
+      jogador.listar().some((s) => s.projetoId === id && s.fase === 'rodando') ||
+      preparador.preparando(id),
     registrar: (linha) => logLauncher.info(linha),
     cachesGpu: {
       d3d: pastaD3DSCache(),
@@ -335,11 +338,12 @@ async function registerIpc(): Promise<void> {
   if (await prefs.contadorOnline()) contador.ligar()
   ipcMain.handle(IpcChannels.getOnlineCount, () => contador?.conta() ?? null)
 
-  const jogador = new Jogador({
+  const jogador: Jogador = new Jogador({
     pastaLocal: pastaLocal(),
     adaptador: (p) => adaptadorDe(p.adaptador),
     instalacao: (id) => instalador.obter(id),
     emOperacao: (id) => instalador.emOperacao(id),
+    preparando: (id): boolean => preparador.preparando(id),
     pastaJogo: async () => {
       const pasta = await prefs.pastaJogo()
       return pasta && (await validarPastaJogo(pasta)).valida ? pasta : null
@@ -370,6 +374,40 @@ async function registerIpc(): Promise<void> {
       }
     }
   })
+  // ---- preparar shaders (estado do cache, preparação com progresso, Parar) ----
+  const preparador: PreparadorShaders = new PreparadorShaders({
+    pastaLocal: pastaLocal(),
+    adaptador: (p) => adaptadorDe(p.adaptador),
+    instalacao: (id) => instalador.obter(id),
+    emOperacao: (id) => instalador.emOperacao(id),
+    jogando: (id): boolean =>
+      jogador.listar().some((s) => s.projetoId === id && s.fase === 'rodando'),
+    processosNaPasta,
+    pastaJogo: pastaJogoValida,
+    console: async (p) => (await jogador.opcoesPadrao(p)).console ?? 'series-s',
+    jogado: async (id) => !!(await prefs.ultimaPartida())[id],
+    prefs: (id) => prefs.shaders(id),
+    salvarPrefs: (id, p) => prefs.definirShaders(id, p),
+    notificar: (andamento) => {
+      // A preparação mexe no cache: a próxima medição não pode vir de antes dela.
+      medidorCache.invalidar(andamento.projetoId)
+      for (const w of BrowserWindow.getAllWindows()) {
+        w.webContents.send(IpcChannels.shadersUpdate, andamento)
+      }
+    }
+  })
+  ipcMain.handle(IpcChannels.getShaders, (_e, id: unknown) => preparador.info(projetoPorId(id)))
+  ipcMain.handle(IpcChannels.prepareShaders, (_e, id: unknown) =>
+    preparador.preparar(projetoPorId(id))
+  )
+  ipcMain.handle(IpcChannels.stopShaders, (_e, id: unknown) => preparador.parar(projetoPorId(id)))
+  ipcMain.handle(IpcChannels.forceStopShaders, (_e, id: unknown) =>
+    preparador.forcarParada(projetoPorId(id))
+  )
+  ipcMain.handle(IpcChannels.setShaderOptions, (_e, id: unknown, opcoes: unknown) =>
+    preparador.definirOpcoes(projetoPorId(id), lerOpcoesShaders(opcoes))
+  )
+
   // ---- Discord: "<projeto> <versão>" com cronômetro desde que o jogo abriu ----
   presenca = new PresencaDiscord({
     clientId: DISCORD_CLIENT_ID,
@@ -407,6 +445,8 @@ async function registerIpc(): Promise<void> {
   })
   ipcMain.handle(IpcChannels.play, async (_e, id: unknown, opcoes: unknown) => {
     const projeto = projetoPorId(id)
+    // "Preparar sozinho antes de jogar" ligado e versão nova: prepara antes (falha não impede).
+    await preparador.prepararAntesDeJogar(projeto)
     const sessao = await jogador.jogar(projeto, lerOpcoesJogar(opcoes))
     if (sessao.fase === 'rodando')
       void prefs
@@ -767,6 +807,18 @@ function lerOpcoesJogar(opcoes: unknown): OpcoesJogar {
     r.console = opcoes.console
   if ('modo' in opcoes && (opcoes.modo === 'launcher' || opcoes.modo === 'direto'))
     r.modo = opcoes.modo
+  return r
+}
+
+/** Valida as opções de preparação de shaders vindas do renderer. */
+function lerOpcoesShaders(opcoes: unknown): OpcoesShaders {
+  if (typeof opcoes !== 'object' || opcoes === null) return {}
+  const r: OpcoesShaders = {}
+  if ('threads' in opcoes && (THREADS_SHADERS as readonly unknown[]).includes(opcoes.threads))
+    r.threads = opcoes.threads as ThreadsShaders
+  if ('prepararAntes' in opcoes && typeof opcoes.prepararAntes === 'boolean')
+    r.prepararAntes = opcoes.prepararAntes
+  if ('dispensarOferta' in opcoes && opcoes.dispensarOferta === true) r.dispensarOferta = true
   return r
 }
 

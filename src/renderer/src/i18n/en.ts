@@ -109,6 +109,38 @@ export const en: Record<Chave, string> = {
   'jogo.forcar': 'Force',
   'jogo.forcando': 'Ending…',
 
+  'shaders.titulo': 'Shaders',
+  'shaders.prontos': 'ready.',
+  'shaders.parcial':
+    'new version: the next session will recompile (prepare first to play without waiting).',
+  'shaders.frio': 'the 1st session will compile (10 to 30 minutes).',
+  'shaders.frioPartida':
+    'the 1st session will compile (10 to 30 minutes). Preparing only helps from the 2nd on: it builds what earlier sessions recorded.',
+  'shaders.peloLauncher': "The project's own launcher prepares shaders before playing.",
+  'shaders.oferta':
+    'New version installed. Prepare shaders now so the next session does not sit compiling?',
+  'shaders.prepararAgora': 'Prepare now',
+  'shaders.agoraNao': 'Not now',
+  'shaders.preparar': 'Prepare shaders',
+  'shaders.parar': 'Stop',
+  'shaders.dica': 'Compiles shaders and pipelines before playing, without opening the game.',
+  'shaders.dicaJanela':
+    'Opens the game held at the menu, builds the pipelines from earlier sessions and closes by itself.',
+  'shaders.threads': 'Preparation threads',
+  'shaders.threadsPadrao': 'Project default',
+  'shaders.threadsMaximo': 'Maximum',
+  'shaders.antes': 'Prepare automatically before playing when the version changes',
+  'shaders.antesDica':
+    'When you click Play after updating or changing version, shaders are prepared first and then the game opens.',
+  'shaders.naoFechou': 'The preparation window did not close in 10 seconds ({abertos}).',
+  'shaders.forcarExplica':
+    'Force ends only the preparation processes. What was already saved stays; the next session builds the rest.',
+  'shaders.preparando': 'Preparing shaders',
+  'shaders.contagem': '{feitos} of {total}',
+  'shaders.janelaAbre':
+    'The game window stays at the menu and closes by itself when done. Do not close it from Task Manager.',
+  'shaders.preparandoAntes': 'Preparing shaders…',
+
   'versoes.titulo': 'Versions',
   'versoes.deTeste': 'Test versions',
   'versoes.verificar': 'Check now',

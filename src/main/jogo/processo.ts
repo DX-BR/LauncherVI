@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process'
-import { closeSync, openSync } from 'node:fs'
-import { mkdir, open, writeFile } from 'node:fs/promises'
+import { closeSync, createWriteStream, openSync } from 'node:fs'
+import { mkdir, open, readdir, rm, writeFile } from 'node:fs/promises'
 import { extname, join } from 'node:path'
 import { ambienteFilho } from '../instalacao/processos'
 
@@ -70,6 +70,80 @@ export async function iniciarSolto(c: ComandoProcesso, log: string): Promise<Pro
       })
     })
   })
+}
+
+/**
+ * Inicia um processo sem terminal, com a saída (stdout e stderr) no arquivo `log` e cada linha, sem
+ * as cores ANSI, entregue a `aoLer` (o `\r` de quem reescreve a linha também separa). `.ps1` vai
+ * pelo PowerShell escondido; um `.exe` com janela própria (o jogo) vai solto, sem console.
+ */
+export async function iniciarComSaida(
+  c: ComandoProcesso,
+  log: string,
+  comJanela: boolean,
+  aoLer: (linha: string) => void
+): Promise<ProcessoIniciado> {
+  const [cmd, argv] = linhaDeComando(c)
+  const ps = cmd === 'powershell.exe'
+  await writeFile(log, `> ${cmd} ${argv.join(' ')}\n  (em ${c.cwd})\n\n`)
+  const saida = createWriteStream(log, { flags: 'a' })
+  return new Promise((resolve, reject) => {
+    const filho = spawn(cmd, argv, {
+      cwd: c.cwd,
+      detached: !ps && comJanela,
+      windowsHide: ps || !comJanela,
+      stdio: ['ignore', 'pipe', 'pipe'],
+      env: ambienteFilho({ NO_COLOR: '1', ...c.env })
+    })
+    const leitor = (): ((b: Buffer) => void) => {
+      let resto = ''
+      return (b) => {
+        saida.write(b)
+        const partes = (resto + b.toString('utf8')).split(/\r\n|\r|\n/)
+        resto = partes.pop() ?? ''
+        for (const p of partes) {
+          const l = semCores(p).trim()
+          if (l) aoLer(l)
+        }
+      }
+    }
+    filho.stdout.on('data', leitor())
+    filho.stderr.on('data', leitor())
+    filho.once('error', (e) => {
+      saida.end()
+      reject(e)
+    })
+    filho.once('spawn', () =>
+      resolve({
+        pid: filho.pid,
+        fim: new Promise((fim) =>
+          // `close`: a saída já foi lida até o fim.
+          filho.once('close', (codigo) => saida.end(() => fim(codigo)))
+        )
+      })
+    )
+  })
+}
+
+/**
+ * Arquivo de log novo em `<pastaLocal>\logs\<rotulo>-<carimbo>.log`; dos anteriores com o mesmo
+ * rótulo ficam só os `manter - 1` mais novos.
+ */
+export async function novoArquivoLog(
+  pastaLocal: string,
+  rotulo: string,
+  agora: Date,
+  manter: number
+): Promise<string> {
+  const pasta = join(pastaLocal, 'logs')
+  await mkdir(pasta, { recursive: true })
+  const antigos = (await readdir(pasta))
+    .filter((n) => n.startsWith(`${rotulo}-`) && n.endsWith('.log'))
+    .sort() // o carimbo ISO ordena por data
+  for (const n of antigos.slice(0, Math.max(0, antigos.length - (manter - 1)))) {
+    await rm(join(pasta, n), { force: true }).catch(() => undefined)
+  }
+  return join(pasta, `${rotulo}-${agora.toISOString().replace(/[:.]/g, '-')}.log`)
 }
 
 /** Últimos `bytes` de um arquivo como texto (vazio se não existir). */

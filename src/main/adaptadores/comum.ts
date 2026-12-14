@@ -5,8 +5,10 @@ import type {
   ComandoJogo,
   ConsoleJogo,
   ContextoAdaptador,
+  OpcoesPreparo,
   PastaCache,
   PlanoAtualizacao,
+  PreparoShaders,
   VersaoNova
 } from './tipos'
 
@@ -84,6 +86,32 @@ export function lancarScriptLarp(pasta: string, console: ConsoleJogo): ComandoJo
     descricao: `${console}.cmd`,
     codigoDoJogo: true
   }
+}
+
+/** Linha que o larp escreve ao fim do `LARP_PRELOAD=1`, logo antes de sair (pipeline/make.rs). */
+export const FIM_PRELOAD_LARP = /pipelines: preload done, leaving/
+
+/** `LARP_PRELOAD_THREADS` para "Máximo" (todas as threads lógicas, de 2 a 32). */
+export const threadsPreload = (op: OpcoesPreparo): Record<string, string> =>
+  op.threads === 'maximo' ? { LARP_PRELOAD_THREADS: 'max' } : {}
+
+/**
+ * LarpCity e Neo: o `LARP_PRELOAD=1` do larp abre o jogo parado no menu, monta os pipelines que as
+ * partidas anteriores anotaram, grava e sai antes de qualquer entrada. O `bin\launch.ps1` apaga as
+ * `LARP_*` que recebe, então elas entram depois disso (`injetar`): o resto do ambiente (cache, data,
+ * frame rate, user.env) fica igual ao da partida, o que mantém a chave do cache.
+ */
+export const preloadLarp: PreparoShaders = {
+  exe: join('bin', 'larp.exe'),
+  precisaPartida: true,
+  abreJanela: true,
+  precisaPastaJogo: true,
+  comando: (pasta, op) => ({
+    ...lancarScriptLarp(pasta, op.console),
+    descricao: 'launch.ps1 com LARP_PRELOAD=1',
+    injetar: { LARP_PRELOAD: '1', ...threadsPreload(op) }
+  }),
+  fim: FIM_PRELOAD_LARP
 }
 
 /**

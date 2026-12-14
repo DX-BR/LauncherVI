@@ -77,6 +77,14 @@ export const dilih: Adapter = {
     codigoDoJogo: false
   }),
   ferramenta: { exe: join('bin', 'larp.exe'), nvProfile: false, zipLogs: true },
+  // O larp-launcher roda `larp precompile --progress` antes de cada Jogar, com o ambiente que ele
+  // monta (inclusive qual larp.exe, pelo processador): o LauncherVI só mostra o estado.
+  preparo: {
+    exe: join('bin', 'larp.exe'),
+    precisaPartida: false,
+    abreJanela: false,
+    precisaPastaJogo: false
+  },
   pastasLogs: (pasta) => [
     join(
       process.env['LOCALAPPDATA'] ?? join(homedir(), 'AppData', 'Local'),

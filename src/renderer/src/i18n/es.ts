@@ -115,6 +115,38 @@ export const es: Record<Chave, string> = {
   'jogo.forcar': 'Forzar',
   'jogo.forcando': 'Terminando…',
 
+  'shaders.titulo': 'Shaders',
+  'shaders.prontos': 'listos.',
+  'shaders.parcial':
+    'versión nueva: la próxima partida va a recompilar (prepáralos antes para jugar sin esperar).',
+  'shaders.frio': 'la 1.ª partida va a compilar (de 10 a 30 minutos).',
+  'shaders.frioPartida':
+    'la 1.ª partida va a compilar (de 10 a 30 minutos). La preparación solo sirve desde la 2.ª: monta lo que anotaron las partidas.',
+  'shaders.peloLauncher': 'El launcher del proyecto prepara los shaders solo antes de jugar.',
+  'shaders.oferta':
+    'Versión nueva instalada. ¿Preparar los shaders ahora, para que la próxima partida no se quede compilando?',
+  'shaders.prepararAgora': 'Preparar ahora',
+  'shaders.agoraNao': 'Ahora no',
+  'shaders.preparar': 'Preparar shaders',
+  'shaders.parar': 'Detener',
+  'shaders.dica': 'Compila los shaders y pipelines antes de jugar, sin abrir el juego.',
+  'shaders.dicaJanela':
+    'Abre el juego detenido en el menú, monta los pipelines de las partidas anteriores y se cierra solo.',
+  'shaders.threads': 'Hilos de la preparación',
+  'shaders.threadsPadrao': 'Predeterminado del proyecto',
+  'shaders.threadsMaximo': 'Máximo',
+  'shaders.antes': 'Preparar solo antes de jugar cuando cambie la versión',
+  'shaders.antesDica':
+    'Al hacer clic en Jugar después de actualizar o cambiar de versión, primero prepara los shaders y luego abre el juego.',
+  'shaders.naoFechou': 'La ventana de la preparación no se cerró en 10 segundos ({abertos}).',
+  'shaders.forcarExplica':
+    'Forzar termina solo los procesos de la preparación. Lo que ya se grabó queda; la próxima partida monta el resto.',
+  'shaders.preparando': 'Preparando shaders',
+  'shaders.contagem': '{feitos} de {total}',
+  'shaders.janelaAbre':
+    'La ventana del juego queda en el menú y se cierra sola al terminar. No la cierres desde el Administrador de tareas.',
+  'shaders.preparandoAntes': 'Preparando shaders…',
+
   'versoes.titulo': 'Versiones',
   'versoes.deTeste': 'Versiones de prueba',
   'versoes.verificar': 'Consultar ahora',

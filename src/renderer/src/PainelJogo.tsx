@@ -12,6 +12,7 @@ import type {
 import { useProjeto } from './dados'
 import { mensagemErro } from './erros'
 import { useI18n } from './i18n'
+import { PainelShaders, useShaders } from './PainelShaders'
 import { aoPedirJogar, tomarPedidoJogar } from './pedidoJogar'
 
 const NOME_CONSOLE: Record<ConsoleJogo, string> = {
@@ -123,6 +124,8 @@ export function PainelJogo({
   const [resultado, setResultado] = useState<ResultadoAcao | null>(null)
   /** O jogo não fechou com o pedido: pergunta antes de forçar. */
   const [naoFechou, setNaoFechou] = useState<ResultadoFechar | null>(null)
+  const shaders = useShaders(id, `${inst.tag}|${inst.pasta}|${sessao?.fase ?? ''}`)
+  const preparando = shaders.info?.andamento?.fase === 'rodando'
 
   useEffect(() => {
     let vivo = true
@@ -152,7 +155,12 @@ export function PainelJogo({
   const [pedidos, setPedidos] = useState(0)
   useEffect(() => aoPedirJogar(() => setPedidos((n) => n + 1)), [])
   const podeJogar =
-    !!recursos && !ocupado && !bloqueado && !inst.pastaAusente && sessao?.fase !== 'rodando'
+    !!recursos &&
+    !ocupado &&
+    !bloqueado &&
+    !inst.pastaAusente &&
+    !preparando &&
+    sessao?.fase !== 'rodando'
   useEffect(() => {
     if (!podeJogar || !tomarPedidoJogar(id)) return
     queueMicrotask(() =>
@@ -180,7 +188,7 @@ export function PainelJogo({
         <button
           type="button"
           className="jogar"
-          disabled={travado || rodando || !!pendente}
+          disabled={travado || rodando || preparando || !!pendente}
           onClick={() =>
             agir('jogar', async () => {
               await window.launcher.play(id, opcoes)
@@ -190,7 +198,9 @@ export function PainelJogo({
           {rodando
             ? t('jogo.jogando')
             : ocupado === 'jogar'
-              ? t('jogo.iniciando')
+              ? preparando
+                ? t('shaders.preparandoAntes')
+                : t('jogo.iniciando')
               : t('jogo.jogar')}
         </button>
         {rodando && (
@@ -236,6 +246,14 @@ export function PainelJogo({
         </p>
       )}
       {sessao && <Sessao sessao={sessao} />}
+      {shaders.info && (
+        <PainelShaders
+          id={id}
+          info={shaders.info}
+          definir={shaders.definir}
+          travado={travado || rodando}
+        />
+      )}
       {rodando && !perguntarForcar && <p className="observacao">{t('jogo.fecharDica')}</p>}
       {perguntarForcar && (
         <div className="confirmacao">

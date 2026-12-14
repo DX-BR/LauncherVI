@@ -7,6 +7,7 @@ import {
   lancarScriptLarp,
   logsDaPasta,
   nada,
+  preloadLarp,
   serieDaVersao
 } from './comum'
 import type { Adapter, ContextoAdaptador } from './tipos'
@@ -96,6 +97,7 @@ export const larpcity: Adapter = {
   precisaPastaJogo: () => true,
   launch: (pasta, op) => lancarScriptLarp(pasta, op.console),
   ferramenta: { exe: join('bin', 'larp.exe'), nvProfile: true, zipLogs: true },
+  preparo: preloadLarp,
   pastasLogs: logsDaPasta,
 
   uninstall: nada,

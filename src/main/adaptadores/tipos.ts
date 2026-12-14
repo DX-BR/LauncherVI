@@ -2,6 +2,7 @@ import type { FabricanteGpu, Projeto } from '@shared/catalog'
 import type { Instalacao } from '@shared/instalacoes'
 import type { InfoAsset, ResumoVariante } from '@shared/releases'
 import type { ConsoleJogo, ModoJogo } from '@shared/jogo'
+import type { ThreadsShaders } from '@shared/shaders'
 import type { Executor } from '../instalacao/processos'
 
 /** O que o adaptador recebe para trabalhar. */
@@ -92,6 +93,45 @@ export interface Ferramenta {
   ambiente?(pasta: string): Record<string, string>
 }
 
+export interface OpcoesPreparo {
+  /** Console da última partida (o mesmo que a partida usa). */
+  console: ConsoleJogo
+  /** Pasta do jogo válida (null se não escolhida). */
+  pastaJogo: string | null
+  /** `maximo`: todas as threads lógicas; `padrao`: o que o projeto escolhe sozinho. */
+  threads: ThreadsShaders
+  /** Threads lógicas do processador. */
+  nucleos: number
+}
+
+/** Comando da preparação de shaders. */
+export interface ComandoPreparo extends ComandoJogo {
+  /**
+   * Variáveis que o script do projeto apagaria (o `launch.ps1` do larp limpa todas as `LARP_*`):
+   * entram logo antes de ele abrir o núcleo, com o resto do ambiente igual ao da partida.
+   */
+  injetar?: Record<string, string>
+}
+
+/**
+ * Preparar shaders fora da partida (PLANO_RECURSOS etapa 6). O estado (frio, parcial, quente) vem da
+ * lista de pipelines na primeira pasta de `pastasCache` comparada com o núcleo.
+ */
+export interface PreparoShaders {
+  /** Núcleo do projeto, relativo à instalação: quando ele muda, o cache fica velho. */
+  exe: string
+  /** Só monta o que partidas anteriores anotaram (`LARP_PRELOAD`, `precompile`): antes da 1ª, nada. */
+  precisaPartida: boolean
+  /** Abre a janela do jogo (parada no menu), que fecha sozinha ao terminar. */
+  abreJanela: boolean
+  /** Precisa da pasta do jogo escolhida. */
+  precisaPastaJogo: boolean
+  /** Comando que prepara; ausente: o launcher do projeto prepara sozinho antes de jogar. */
+  comando?(pasta: string, op: OpcoesPreparo): ComandoPreparo
+  /** Linha da saída que diz que terminou: se o processo não sair sozinho, o LauncherVI encerra. */
+  fim?: RegExp
+}
+
 /** Pasta de cache de um projeto (shaders, pipelines etc.): pode ser limpa sem perder saves. */
 export interface PastaCache {
   /** Caminho absoluto. */
@@ -146,6 +186,8 @@ export interface Adapter {
   launch(pasta: string, op: OpcoesLancamento): ComandoJogo
   configuracao?: ConfiguracaoInterativa
   ferramenta?: Ferramenta
+  /** Preparar shaders antes de jogar; ausente: o projeto não tem como (Clancy, Bandaid...). */
+  preparo?: PreparoShaders
   /** Pastas de logs, da mais útil para a menos (absolutas). */
   pastasLogs(pasta: string): string[]
   /** Limpeza extra além das pastas da instalação (que o instalador apaga). */

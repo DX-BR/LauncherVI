@@ -109,6 +109,38 @@ export const pt = {
   'jogo.forcar': 'Forçar',
   'jogo.forcando': 'Encerrando…',
 
+  'shaders.titulo': 'Shaders',
+  'shaders.prontos': 'prontos.',
+  'shaders.parcial':
+    'versão nova: a próxima partida vai recompilar (prepare antes para jogar sem esperar).',
+  'shaders.frio': 'a 1ª partida vai compilar (de 10 a 30 minutos).',
+  'shaders.frioPartida':
+    'a 1ª partida vai compilar (de 10 a 30 minutos). A preparação só vale a partir da 2ª: ela monta o que as partidas anotaram.',
+  'shaders.peloLauncher': 'O launcher do projeto prepara os shaders sozinho antes de jogar.',
+  'shaders.oferta':
+    'Versão nova instalada. Preparar os shaders agora, para a próxima partida não ficar compilando?',
+  'shaders.prepararAgora': 'Preparar agora',
+  'shaders.agoraNao': 'Agora não',
+  'shaders.preparar': 'Preparar shaders',
+  'shaders.parar': 'Parar',
+  'shaders.dica': 'Compila os shaders e pipelines antes de jogar, sem abrir o jogo.',
+  'shaders.dicaJanela':
+    'Abre o jogo parado no menu, monta os pipelines das partidas anteriores e fecha sozinho.',
+  'shaders.threads': 'Threads da preparação',
+  'shaders.threadsPadrao': 'Padrão do projeto',
+  'shaders.threadsMaximo': 'Máximo',
+  'shaders.antes': 'Preparar sozinho antes de jogar quando a versão mudar',
+  'shaders.antesDica':
+    'Ao clicar em Jogar depois de atualizar ou trocar de versão, prepara os shaders primeiro e depois abre o jogo.',
+  'shaders.naoFechou': 'A janela da preparação não fechou em 10 segundos ({abertos}).',
+  'shaders.forcarExplica':
+    'Forçar encerra só os processos da preparação. O que já foi gravado fica; a próxima partida monta o resto.',
+  'shaders.preparando': 'Preparando shaders',
+  'shaders.contagem': '{feitos} de {total}',
+  'shaders.janelaAbre':
+    'A janela do jogo fica parada no menu e fecha sozinha ao terminar. Não feche pelo Gerenciador de Tarefas.',
+  'shaders.preparandoAntes': 'Preparando shaders…',
+
   'versoes.titulo': 'Versões',
   'versoes.deTeste': 'Versões de teste',
   'versoes.verificar': 'Verificar agora',

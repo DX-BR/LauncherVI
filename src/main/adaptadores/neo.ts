@@ -9,7 +9,8 @@ import {
   lerTexto,
   logsDaPasta,
   nada,
-  pastaNovaComCompleto
+  pastaNovaComCompleto,
+  preloadLarp
 } from './comum'
 import type { Adapter, ContextoAdaptador } from './tipos'
 
@@ -110,6 +111,7 @@ export const neo: Adapter = {
   precisaPastaJogo: () => true,
   launch: (pasta, op) => lancarScriptLarp(pasta, op.console),
   ferramenta: { exe: join('bin', 'larp.exe'), nvProfile: true, zipLogs: true },
+  preparo: preloadLarp,
   pastasLogs: logsDaPasta,
 
   uninstall: nada,

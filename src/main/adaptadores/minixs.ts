@@ -1,7 +1,7 @@
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { existe } from '../instalacao/pastas'
-import { porCimaComCompleto } from './comum'
+import { FIM_PRELOAD_LARP, porCimaComCompleto, threadsPreload } from './comum'
 import type { Adapter, ContextoAdaptador } from './tipos'
 import { pathComUmCurl } from './vodka'
 
@@ -124,6 +124,28 @@ export const minixs: Adapter = {
   }),
   // `nv-profile` já inclui o MiniXS.exe no perfil da NVIDIA, sem precisar de `--exe`.
   ferramenta: { exe: EXE, nvProfile: true, zipLogs: true, ambiente: ambienteMinixs },
+  // `play --preload` liga o LARP_PRELOAD=1: abre o jogo parado no menu, monta os pipelines anotados
+  // pelas partidas anteriores e sai.
+  preparo: {
+    exe: EXE,
+    precisaPartida: true,
+    abreJanela: true,
+    precisaPastaJogo: true,
+    comando: (pasta, op) => ({
+      arquivo: join(pasta, EXE),
+      args: [
+        'play',
+        ...(op.pastaJogo ? [join(op.pastaJogo, 'game_scarlett_master.exe')] : []),
+        '--preload',
+        ...(op.console === 'series-s' ? ['--series-s'] : [])
+      ],
+      cwd: pasta,
+      env: { ...ambienteMinixs(pasta), ...threadsPreload(op) },
+      descricao: 'MiniXS.exe play --preload',
+      codigoDoJogo: true
+    }),
+    fim: FIM_PRELOAD_LARP
+  },
   pastasLogs: (pasta) => [join(pasta, 'logs')],
 
   uninstall: async () => undefined,
