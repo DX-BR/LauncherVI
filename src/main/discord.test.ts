@@ -2,7 +2,7 @@ import { createServer, type Server, type Socket } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { lerQuadros, PresencaDiscord, quadro } from './discord'
+import { ICONE_DISCORD, lerQuadros, PresencaDiscord, quadro } from './discord'
 
 const nomePipe = (base: string, n: number): string =>
   process.platform === 'win32' ? `\\\\?\\pipe\\${base}-${n}` : join(tmpdir(), `${base}-${n}.sock`)
@@ -76,8 +76,15 @@ describe('PresencaDiscord', () => {
     expect(pedido.args).toEqual({
       pid: 42,
       activity: {
-        details: 'VODKA v0.4.13',
+        details: 'Port: VODKA',
+        state: 'v0.4.13',
         timestamps: { start: 1700000000000 },
+        assets: {
+          large_image: 'cover',
+          large_text: 'Grand Theft Auto VI',
+          small_image: ICONE_DISCORD,
+          small_text: 'Grand Theft Auto VI'
+        },
         instance: false
       }
     })

@@ -2,11 +2,18 @@ import { randomUUID } from 'node:crypto'
 import { connect, type Socket } from 'node:net'
 
 /**
- * Application "LeonidaCord" do Discord Developer Portal (o nome dela aparece como "Jogando <nome>").
+ * Application "LauncherVI" do Discord Developer Portal (o nome dela aparece no topo do card).
  * O ID é público (vai em toda presença). `LAUNCHERVI_DISCORD_ID` troca por outro nos testes; vazio
  * desliga a presença e a opção some de Configurações.
  */
-export const DISCORD_CLIENT_ID = process.env['LAUNCHERVI_DISCORD_ID'] ?? '1580938487501168728'
+export const DISCORD_CLIENT_ID = process.env['LAUNCHERVI_DISCORD_ID'] ?? '1582379161350180896'
+
+/**
+ * Imagens do card: `cover` é o asset enviado em Rich Presence > Art Assets; o ícone pequeno é o da
+ * Application pelo CDN (trocar o ícone no portal muda o hash deste link).
+ */
+export const ICONE_DISCORD =
+  'https://cdn.discordapp.com/app-icons/1582379161350180896/a276930df75400364c93b9c7929410fa.png'
 
 /** O que mostrar enquanto a partida roda. */
 export interface AtividadeJogo {
@@ -63,8 +70,15 @@ export function pedidoAtividade(pid: number, a: AtividadeJogo | null): unknown {
       pid,
       ...(a && {
         activity: {
-          details: `${a.projeto} ${a.versao}`.trim(),
+          details: `Port: ${a.projeto}`,
+          ...(a.versao && { state: a.versao }),
           timestamps: { start: a.inicio },
+          assets: {
+            large_image: 'cover',
+            large_text: 'Grand Theft Auto VI',
+            small_image: ICONE_DISCORD,
+            small_text: 'Grand Theft Auto VI'
+          },
           instance: false
         }
       })
