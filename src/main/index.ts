@@ -20,7 +20,7 @@ import {
   projetoDoArgumento,
   tarefasJogar
 } from './barraTarefas'
-import { carregarCatalogo, carregarCatalogoMods } from './catalog'
+import { carregarCatalogo, carregarCatalogoMods, carregarSavesProntos } from './catalog'
 import { GerenciadorMods } from './mods/mods'
 import { ChecagemPc, exesDaPasta, type PastaUsada } from './checagem/checagem'
 import { CORRECOES, type IdCorrecao } from '@shared/checagem'
@@ -54,6 +54,7 @@ import { ArmazemPreferencias } from './preferencias'
 import type { FonteSaves } from '@shared/saves'
 import { listarSaves, savesEmDados } from './saves/lerSaves'
 import { dadosOutrosLaunchers, fontesOutrosLaunchers, savesEscolhidos } from './saves/saves'
+import { baixarSavePronto } from './saves/savesProntos'
 import { validarPastaInstalacao } from './pastaInstalacao'
 import { listarVersoes, resumirProjeto } from './releases'
 
@@ -854,6 +855,22 @@ async function registerIpc(): Promise<void> {
     if (tipo === 'escolhida') await limparEscolhida()
     return r
   })
+  ipcMain.handle(IpcChannels.listReadySaves, () => carregarSavesProntos().saves)
+  ipcMain.handle(IpcChannels.useReadySave, async (_e, id: unknown, saveId: unknown) => {
+    const destino = projetoPorId(id)
+    const s = carregarSavesProntos().saves.find((x) => x.id === saveId)
+    if (!s) throw new Error('Save pronto desconhecido.')
+    const tmp = join(pastaLocal(), 'tmp', 'save-pronto')
+    try {
+      const pasta = await baixarSavePronto(s, tmp)
+      return await instalador.copiarSaves(destino, pasta, s.nome, { manterConfiguracoes: true })
+    } finally {
+      await rm(tmp, { recursive: true, force: true }).catch(() => undefined)
+    }
+  })
+  ipcMain.handle(IpcChannels.startSavesFromZero, (_e, id: unknown) =>
+    instalador.zerarSaves(projetoPorId(id))
+  )
 
   // ---- cache e espaço ----
   ipcMain.handle(IpcChannels.clearCache, async (_e, id: unknown, caminhos: unknown) => {

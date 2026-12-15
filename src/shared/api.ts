@@ -26,6 +26,7 @@ import type {
 import type { OpcoesJogar, RecursosJogo, ResultadoAcao, ResultadoFechar, SessaoJogo } from './jogo'
 import type { ListaVersoes, ResumoProjeto } from './releases'
 import type { FonteSaves, ResultadoCopiaSaves, SavesProjeto } from './saves'
+import type { SavePronto } from './savesProntos'
 import type { AndamentoShaders, InfoShaders, OpcoesShaders } from './shaders'
 import type { InfoMods, ResultadoMod, VisaoMods } from './mods'
 import type { InfoConfigJogo, MudancaJogo, PresetJogo, ResultadoConfigJogo } from './settingsJogo'
@@ -119,6 +120,12 @@ export interface LauncherApi {
   copySaves(projetoId: string, fonteId: string): Promise<ResultadoCopiaSaves>
   /** Abre no Explorer a pasta de saves do projeto. */
   openSavesFolder(projetoId: string): Promise<void>
+  /** Saves prontos do catálogo (capítulos e porcentagens da história). */
+  listReadySaves(): Promise<SavePronto[]>
+  /** Baixa um save pronto e troca os saves do projeto por ele (backup dos atuais antes). */
+  useReadySave(projetoId: string, saveId: string): Promise<ResultadoCopiaSaves>
+  /** Começa a história do zero: backup e remoção dos slots da campanha. */
+  startSavesFromZero(projetoId: string): Promise<ResultadoCopiaSaves>
   /**
    * Mods do catálogo para o projeto, com o que está instalado e a versão mais nova; null se o
    * projeto não aceita mods ou não está instalado. `forcar` consulta as releases de novo.
@@ -333,6 +340,9 @@ export const IpcChannels = {
   chooseSaveSource: 'saves:choose',
   copySaves: 'saves:copy',
   openSavesFolder: 'saves:open',
+  listReadySaves: 'saves:ready',
+  useReadySave: 'saves:use-ready',
+  startSavesFromZero: 'saves:zero',
   getMods: 'mods:info',
   getModsOverview: 'mods:overview',
   installMod: 'mods:install',

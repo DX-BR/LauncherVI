@@ -1,0 +1,181 @@
+{
+  "versao": 1,
+  "saves": [
+    {
+      "id": "cap1-casa-do-jason",
+      "nome": "Capítulo 1 — Casa do Jason",
+      "descricao": "Logo depois do começo, com o Jason já em casa. Um save só.",
+      "capitulo": 1,
+      "porcentagem": 3.0,
+      "url": "https://raw.githubusercontent.com/LuckyHead11/ViceLauncher/177dc43b7f875982fba327e041474bce1f230edf/Saves/common/Chapter%201%20-%20Jason%20House.zip",
+      "sha256": "1b36fc7855f8a4429cc8fbe0da952e5031c3bed8e61a2ad4ad4bfd30aaaf17d7",
+      "tamanho": 283092,
+      "autor": {
+        "nome": "ViceLauncher",
+        "repo": "LuckyHead11/ViceLauncher",
+        "licenca": "Apache-2.0"
+      }
+    },
+    {
+      "id": "comeco-modificado",
+      "nome": "Começo modificado",
+      "descricao": "Início da história num save editado para ter tudo no máximo.",
+      "capitulo": 1,
+      "porcentagem": 3.0,
+      "url": "https://raw.githubusercontent.com/LuckyHead11/ViceLauncher/177dc43b7f875982fba327e041474bce1f230edf/Saves/common/Modded%20Starter%20-%20Maxed%20Everything.zip",
+      "sha256": "b923bb4fd02f6858606c6b2ac9c32ce276469045c4627a072c307d3a4cb06692",
+      "tamanho": 570616,
+      "autor": {
+        "nome": "ViceLauncher",
+        "repo": "LuckyHead11/ViceLauncher",
+        "licenca": "Apache-2.0"
+      }
+    },
+    {
+      "id": "cap1-missoes",
+      "nome": "Capítulo 1 — Missões 1 a 19",
+      "descricao": "Um save depois de cada missão do capítulo 1, para escolher de onde seguir.",
+      "capitulo": 1,
+      "porcentagem": 20.8,
+      "url": "https://raw.githubusercontent.com/LuckyHead11/ViceLauncher/177dc43b7f875982fba327e041474bce1f230edf/Saves/common/Chapter%201%20-%20Missions%201-19.zip",
+      "sha256": "d1d36618773af9e412388ebb05defb5aad838e79dc9eb01fe3eb69d263bbe6d9",
+      "tamanho": 4921755,
+      "autor": {
+        "nome": "ViceLauncher",
+        "repo": "LuckyHead11/ViceLauncher",
+        "licenca": "Apache-2.0"
+      }
+    },
+    {
+      "id": "historia-20",
+      "nome": "História 20%",
+      "descricao": "Fim do capítulo 1.",
+      "capitulo": 1,
+      "porcentagem": 20.8,
+      "url": "https://raw.githubusercontent.com/LuckyHead11/ViceLauncher/177dc43b7f875982fba327e041474bce1f230edf/Saves/common/20%25%20Story.zip",
+      "sha256": "4917167c3e1538a605f515597b4e111fa9344d90f16d471c2ebe55e42de41a0a",
+      "tamanho": 712693,
+      "autor": {
+        "nome": "ViceLauncher",
+        "repo": "LuckyHead11/ViceLauncher",
+        "licenca": "Apache-2.0"
+      }
+    },
+    {
+      "id": "cap2-dois-personagens",
+      "nome": "Capítulo 2 — Os dois personagens",
+      "descricao": "Meio do capítulo 2, com o Jason e a Lucia liberados.",
+      "capitulo": 2,
+      "porcentagem": 34.7,
+      "url": "https://raw.githubusercontent.com/LuckyHead11/ViceLauncher/177dc43b7f875982fba327e041474bce1f230edf/Saves/common/Chapter%202%20-%20Both%20characters.zip",
+      "sha256": "ff47a469754a1d21fc4c8a1dc2daef9d466741f38bef5550bb50130d6eb0d99a",
+      "tamanho": 2795356,
+      "autor": {
+        "nome": "ViceLauncher",
+        "repo": "LuckyHead11/ViceLauncher",
+        "licenca": "Apache-2.0"
+      }
+    },
+    {
+      "id": "cap3-comeco",
+      "nome": "Capítulo 3 — Começo",
+      "descricao": "Começo do capítulo 3, na chegada a Vice City.",
+      "capitulo": 3,
+      "porcentagem": 37.6,
+      "url": "https://raw.githubusercontent.com/LuckyHead11/ViceLauncher/177dc43b7f875982fba327e041474bce1f230edf/Saves/common/Chapter%203%20-%20Start.zip",
+      "sha256": "b5a0cd6b0b6f1ab7dc5e31284ba4bb10812c3a3fe109d51bd5b005a05f393580",
+      "tamanho": 2802074,
+      "autor": {
+        "nome": "ViceLauncher",
+        "repo": "LuckyHead11/ViceLauncher",
+        "licenca": "Apache-2.0"
+      }
+    },
+    {
+      "id": "cap2-missoes",
+      "nome": "Capítulo 2 — Missões 1 a 10",
+      "descricao": "Um save depois de cada missão do capítulo 2.",
+      "capitulo": 2,
+      "porcentagem": 38.6,
+      "url": "https://raw.githubusercontent.com/LuckyHead11/ViceLauncher/177dc43b7f875982fba327e041474bce1f230edf/Saves/common/Chapter%202%20-%20Missions%201-10.zip",
+      "sha256": "27d572e5be2c87516644dd6e501ff48fdc3cbfb70fb2a6045ffa68c169f6cf5a",
+      "tamanho": 6310554,
+      "autor": {
+        "nome": "ViceLauncher",
+        "repo": "LuckyHead11/ViceLauncher",
+        "licenca": "Apache-2.0"
+      }
+    },
+    {
+      "id": "cap3-missoes",
+      "nome": "Capítulo 3 — Missões 1 a 5",
+      "descricao": "Um save depois de cada uma das 5 primeiras missões do capítulo 3.",
+      "capitulo": 3,
+      "porcentagem": 45.5,
+      "url": "https://raw.githubusercontent.com/LuckyHead11/ViceLauncher/177dc43b7f875982fba327e041474bce1f230edf/Saves/common/Chapter%203%20-%20Missions%201-5.zip",
+      "sha256": "4201a38d1e0b2422fd4631a7622750c0f101de3298aef86cd5d410bc987c09ed",
+      "tamanho": 7054963,
+      "autor": {
+        "nome": "ViceLauncher",
+        "repo": "LuckyHead11/ViceLauncher",
+        "licenca": "Apache-2.0"
+      }
+    },
+    {
+      "id": "historia-50",
+      "nome": "História 50%",
+      "descricao": "Metade da história.",
+      "porcentagem": 49.5,
+      "url": "https://raw.githubusercontent.com/LuckyHead11/ViceLauncher/177dc43b7f875982fba327e041474bce1f230edf/Saves/common/50%25%20Story.zip",
+      "sha256": "f7817ff7c2dd3b4a28f578fc9b6b47978989388202c4f003208af258430315d8",
+      "tamanho": 3576639,
+      "autor": {
+        "nome": "ViceLauncher",
+        "repo": "LuckyHead11/ViceLauncher",
+        "licenca": "Apache-2.0"
+      }
+    },
+    {
+      "id": "historia-70",
+      "nome": "História 70%",
+      "descricao": "Boa parte da história feita.",
+      "porcentagem": 70.3,
+      "url": "https://raw.githubusercontent.com/LuckyHead11/ViceLauncher/177dc43b7f875982fba327e041474bce1f230edf/Saves/common/70%25%20Story.zip",
+      "sha256": "99fac601ab9a3c9beb24e23d5391688f2bd4938e9856b9cb1247464ecc980731",
+      "tamanho": 1528138,
+      "autor": {
+        "nome": "ViceLauncher",
+        "repo": "LuckyHead11/ViceLauncher",
+        "licenca": "Apache-2.0"
+      }
+    },
+    {
+      "id": "historia-70-dinheiro",
+      "nome": "História 70% com dinheiro",
+      "descricao": "O mesmo ponto do 70%, com dinheiro de sobra.",
+      "porcentagem": 70.3,
+      "url": "https://raw.githubusercontent.com/RParagon/Launcher-do-rafa/a97a86f68f2f902758465c4be499619441fb8bde/LauncherDoRafa/SavesProntos/historia-70-dinheiro.zip",
+      "sha256": "18a45a6ec6c06461c22ceed69da798b904d5dc0830d36559a4170c05cb5586bc",
+      "tamanho": 1202621,
+      "autor": {
+        "nome": "Launcher do Rafa",
+        "repo": "RParagon/Launcher-do-rafa",
+        "licenca": "MIT"
+      }
+    },
+    {
+      "id": "historia-100",
+      "nome": "História 100%",
+      "descricao": "História terminada, para andar livre pelo mapa.",
+      "porcentagem": 100.0,
+      "url": "https://raw.githubusercontent.com/LuckyHead11/ViceLauncher/177dc43b7f875982fba327e041474bce1f230edf/Saves/common/100%25%20Story.zip",
+      "sha256": "5fa2330dedb66d5d8b688d80cae3367f8ccefce47bc3f048476cde118b4dc842",
+      "tamanho": 3670082,
+      "autor": {
+        "nome": "ViceLauncher",
+        "repo": "LuckyHead11/ViceLauncher",
+        "licenca": "Apache-2.0"
+      }
+    }
+  ]
+}

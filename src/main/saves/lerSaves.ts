@@ -117,6 +117,21 @@ export async function listarSaves(pastaSaves: string): Promise<InfoSave[]> {
 }
 
 /**
+ * Pastas dos contêineres de slot da campanha (SARCnnnn) de uma pasta `saves`. O perfil (Player)
+ * e as configurações (SettingsProfileSettings) ficam de fora.
+ */
+export async function conteineresDeSlot(pastaSaves: string): Promise<string[]> {
+  const lista: string[] = []
+  for (const usuario of await pastas(pastaSaves))
+    for (const guid of await pastas(join(pastaSaves, usuario)))
+      for (const c of await pastas(join(pastaSaves, usuario, guid))) {
+        const nome = RE_CONTEINER.exec(c)?.[1]
+        if (nome && RE_SLOT.test(nome)) lista.push(join(pastaSaves, usuario, guid, c))
+      }
+  return lista
+}
+
+/**
  * Raiz `saves` a partir do caminho de um `manifest` (relativo, com `/` ou `\`):
  * `<raiz>/<usuário>/<guid>/<contêiner>~<hash>/v<n>/manifest`. Devolve o caminho relativo da raiz
  * com `/` ('' = a própria base), ou null se o arquivo não está nesse lugar.

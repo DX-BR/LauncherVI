@@ -231,6 +231,21 @@ export const en: Record<Chave, string> = {
   'saves.trocando': 'Copying…',
   'saves.outrasOrigens':
     'You can also import a .zip or another folder (e.g. DropItLikeItsHot run by larp-launcher outside LauncherVI).',
+  'saves.prontos': 'Ready-made saves…',
+  'saves.prontosExplica':
+    'Choose where {projeto} starts. The current saves go to a backup first, and the file is downloaded from the GitHub of whoever made it and checked before it goes in.',
+  'saves.doZero': 'Start from scratch',
+  'saves.doZeroExplica':
+    'removes the campaign saves (the game opens on the prologue); the profile and game settings stay.',
+  'saves.prontoInfo': '({pct}% · {mb} MB · by {autor}, {licenca})',
+  'saves.usarEste': 'Use this',
+  'saves.confirmaPronto':
+    'The saves of {projeto} will be replaced by "{origem}". The current ones go to a backup first.',
+  'saves.confirmaZero':
+    'The campaign saves of {projeto} will be removed and the next session starts on the prologue. They go to a backup first.',
+  'saves.baixando': 'Downloading…',
+  'saves.zeradoComBackup': '{n} saves removed; the story starts from scratch. Backup in {pasta}.',
+  'saves.zeradoNada': 'There were no campaign saves; the story already starts from scratch.',
   'saves.importarZip': 'Import .zip…',
   'saves.outraPasta': 'Other folder…',
   'saves.copiados': '{n} saves copied from {origem}.',

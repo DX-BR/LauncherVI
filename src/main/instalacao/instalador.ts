@@ -32,8 +32,8 @@ import type {
 } from '../adaptadores/tipos'
 import type { ContextoFinalizar, GerenciadorDownloads } from '../download/gerenciador'
 import type { ResultadoCopiaSaves, SavesProjeto } from '@shared/saves'
-import { listarSaves } from '../saves/lerSaves'
-import { pastaSavesDe, substituirSaves } from '../saves/saves'
+import { conteineresDeSlot, listarSaves } from '../saves/lerSaves'
+import { manterConfiguracoes, pastaSavesDe, substituirSaves } from '../saves/saves'
 import {
   assinaturaSaves,
   fazerBackup,
@@ -488,7 +488,11 @@ export class Instalador {
   async copiarSaves(
     projeto: Projeto,
     origem: string,
-    rotuloOrigem: string
+    rotuloOrigem: string,
+    op: {
+      /** `origem` é uma cópia temporária: as configurações do jogo do destino entram nela. */
+      manterConfiguracoes?: boolean
+    } = {}
   ): Promise<ResultadoCopiaSaves> {
     return this.exclusivo(projeto.id, async () => {
       const inst = await this.instalacao(projeto)
@@ -507,11 +511,41 @@ export class Instalador {
         `antes de copiar os saves de ${rotuloOrigem}`,
         this.agora()
       )
+      if (op.manterConfiguracoes) await manterConfiguracoes(origem, destino)
       await substituirSaves(origem, destino)
       this.op.registrar?.(
         `saves: ${projeto.id} recebeu os saves de ${origem} (backup: ${backup ?? 'nenhum'})`
       )
       return { backup, copiados: saves.length }
+    })
+  }
+
+  /**
+   * Começar a história do zero: backup dos saves e remoção dos slots da campanha. O perfil e as
+   * configurações do jogo ficam. `copiados` = slots tirados.
+   */
+  async zerarSaves(projeto: Projeto): Promise<ResultadoCopiaSaves> {
+    return this.exclusivo(projeto.id, async () => {
+      const inst = await this.instalacao(projeto)
+      if (this.op.jogoAberto?.(projeto.id))
+        throw new ErroInstalacao(
+          `${projeto.nome} está aberto. Feche o jogo antes de trocar os saves.`
+        )
+      await this.conferirParado(projeto, [inst.pasta])
+      const ad = this.op.adaptador(projeto)
+      const slots = await conteineresDeSlot(await pastaSavesDe(ad, inst.pasta))
+      if (slots.length === 0) return { backup: null, copiados: 0 }
+      const backup = await fazerBackup(
+        this.pastaBackups(projeto.id),
+        await this.itensBackup(ad, inst, false),
+        'antes de começar a história do zero',
+        this.agora()
+      )
+      for (const s of slots) await rm(s, { recursive: true, force: true })
+      this.op.registrar?.(
+        `saves: ${projeto.id} começou do zero (${slots.length} slots; backup: ${backup ?? 'nenhum'})`
+      )
+      return { backup, copiados: slots.length }
     })
   }
 

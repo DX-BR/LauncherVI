@@ -941,6 +941,11 @@ details summary {
   border-top: 1px solid var(--borda);
 }
 
+.fonte-saves > button {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
 .aviso-troca {
   display: flex;
   flex-direction: column;

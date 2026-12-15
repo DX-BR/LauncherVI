@@ -231,6 +231,21 @@ export const pt = {
   'saves.trocando': 'Copiando…',
   'saves.outrasOrigens':
     'Também dá para importar um .zip ou outra pasta (ex.: a do DropItLikeItsHot aberto pelo larp-launcher fora do LauncherVI).',
+  'saves.prontos': 'Saves prontos…',
+  'saves.prontosExplica':
+    'Escolha de onde {projeto} começa. Os saves atuais vão para um backup antes, e o arquivo é baixado do GitHub de quem o fez e conferido antes de entrar.',
+  'saves.doZero': 'Começar do zero',
+  'saves.doZeroExplica':
+    'tira os saves da campanha (o jogo abre no prólogo); o perfil e as configurações do jogo ficam.',
+  'saves.prontoInfo': '({pct}% · {mb} MB · de {autor}, {licenca})',
+  'saves.usarEste': 'Usar este',
+  'saves.confirmaPronto':
+    'Os saves de {projeto} vão ser trocados pelos de "{origem}". Os atuais vão para um backup antes.',
+  'saves.confirmaZero':
+    'Os saves da campanha de {projeto} vão sair, e a próxima partida começa do prólogo. Eles vão para um backup antes.',
+  'saves.baixando': 'Baixando…',
+  'saves.zeradoComBackup': '{n} saves tirados; a história começa do zero. Backup em {pasta}.',
+  'saves.zeradoNada': 'Não havia saves da campanha; a história já começa do zero.',
   'saves.importarZip': 'Importar .zip…',
   'saves.outraPasta': 'Outra pasta…',
   'saves.copiados': '{n} saves copiados de {origem}.',

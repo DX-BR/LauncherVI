@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { DatabaseSync } from 'node:sqlite'
-import { mkdir, mkdtemp, readFile, rm, utimes, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readdir, readFile, rm, utimes, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -824,6 +824,53 @@ describe('Instalador', () => {
     await expect(m.instalador.copiarSaves(p, join(raiz, 'nada'), 'Nada')).rejects.toThrow(
       /Não há saves/
     )
+  })
+
+  it('save pronto: entra no lugar dos saves e as configurações do jogo do destino ficam', async () => {
+    const p = projeto('clancy')
+    const m = await montar(p, [{ tag: 'v1', zip: [{ nome: 'VERSION', dados: '1' }] }])
+    await m.instalador.instalar(p, 'padrao')
+    await m.esperar()
+    const saves = join(raiz, 'apps', 'clancy', 'v1', 'data', '7952987A', 'saves')
+    await gravarSave(saves, 'SARC0000', 1, arquivoSave('Velho', 1, new Date(2026, 11, 1)))
+    await gravarSave(saves, 'SettingsProfileSettings', 1, Buffer.from('minhas'))
+    const origem = join(raiz, 'pronto', 'saves')
+    await gravarSave(origem, 'SARC0003', 1, arquivoSave('Pronto', 40, new Date(2026, 11, 2)))
+    await gravarSave(origem, 'SettingsProfileSettings', 2, Buffer.from('do autor'))
+    await gravarSave(origem, 'Player', 1, Buffer.from('perfil do autor'))
+
+    await m.instalador.copiarSaves(p, origem, 'Pronto', { manterConfiguracoes: true })
+    expect((await m.instalador.saves(p)).saves.map((s) => s.missao)).toEqual(['Pronto'])
+    const perfil = join(saves, '0009000000000001', '00000000-0000-0000-0000-00007952987a')
+    const conteineres = (await readdir(perfil)).map((c) => c.split('~')[0]).sort()
+    expect(conteineres).toEqual(['Player', 'SARC0003', 'SettingsProfileSettings'])
+    const config = (await readdir(perfil)).find((c) => c.startsWith('Settings'))!
+    expect(await readdir(join(perfil, config))).toEqual(['v1'])
+    expect(await ler(perfil, config, 'v1', '0')).toBe('minhas')
+  })
+
+  it('saves do zero: backup e só os slots da campanha saem', async () => {
+    const p = projeto('clancy')
+    const m = await montar(p, [{ tag: 'v1', zip: [{ nome: 'VERSION', dados: '1' }] }])
+    await m.instalador.instalar(p, 'padrao')
+    await m.esperar()
+    expect(await m.instalador.zerarSaves(p)).toEqual({ backup: null, copiados: 0 })
+    const saves = join(raiz, 'apps', 'clancy', 'v1', 'data', '7952987A', 'saves')
+    await gravarSave(saves, 'SARC0000', 1, arquivoSave('A', 1, new Date(2026, 11, 1)))
+    await gravarSave(saves, 'SARC0015', 1, arquivoSave('B', 2, new Date(2026, 11, 2)))
+    const perfil = await gravarSave(saves, 'Player', 1, Buffer.from('perfil'))
+
+    m.definirJogosAbertos((id) => id === 'clancy')
+    await expect(m.instalador.zerarSaves(p)).rejects.toThrow(/aberto/)
+    m.definirJogosAbertos(() => false)
+
+    const r = await m.instalador.zerarSaves(p)
+    expect(r.copiados).toBe(2)
+    expect((await m.instalador.saves(p)).saves).toEqual([])
+    expect(await ler(perfil, '0')).toBe('perfil')
+    const [b] = await m.instalador.backups('clancy')
+    expect(b).toMatchObject({ pasta: r.backup, motivo: 'antes de começar a história do zero' })
+    expect(await listarSaves(join(r.backup!, 'v1', 'data', '7952987A', 'saves'))).toHaveLength(2)
   })
 
   it('backup antes de jogar: só quando os saves mudaram desde o último backup', async () => {

@@ -239,6 +239,22 @@ export const es: Record<Chave, string> = {
   'saves.trocando': 'Copiando…',
   'saves.outrasOrigens':
     'También puedes importar un .zip u otra carpeta (p. ej. la de DropItLikeItsHot abierto con larp-launcher fuera de LauncherVI).',
+  'saves.prontos': 'Partidas listas…',
+  'saves.prontosExplica':
+    'Elige desde dónde empieza {projeto}. Las partidas actuales van antes a una copia de seguridad, y el archivo se descarga del GitHub de su autor y se comprueba antes de entrar.',
+  'saves.doZero': 'Empezar desde cero',
+  'saves.doZeroExplica':
+    'quita las partidas de la campaña (el juego abre en el prólogo); el perfil y los ajustes del juego se quedan.',
+  'saves.prontoInfo': '({pct}% · {mb} MB · de {autor}, {licenca})',
+  'saves.usarEste': 'Usar esta',
+  'saves.confirmaPronto':
+    'Las partidas de {projeto} se cambiarán por "{origem}". Las actuales van antes a una copia de seguridad.',
+  'saves.confirmaZero':
+    'Las partidas de la campaña de {projeto} se quitarán y la próxima sesión empieza en el prólogo. Van antes a una copia de seguridad.',
+  'saves.baixando': 'Descargando…',
+  'saves.zeradoComBackup':
+    '{n} partidas quitadas; la historia empieza desde cero. Copia en {pasta}.',
+  'saves.zeradoNada': 'No había partidas de la campaña; la historia ya empieza desde cero.',
   'saves.importarZip': 'Importar .zip…',
   'saves.outraPasta': 'Otra carpeta…',
   'saves.copiados': '{n} partidas copiadas de {origem}.',

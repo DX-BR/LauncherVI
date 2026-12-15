@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import type { Projeto } from '@shared/catalog'
 import type { InfoInstalacao } from '@shared/instalacoes'
 import type { FonteSaves, InfoSave, SavesProjeto } from '@shared/saves'
+import type { SavePronto } from '@shared/savesProntos'
 import { mensagemErro } from './erros'
 import { useI18n } from './i18n'
 
@@ -31,6 +32,10 @@ export function SecaoSaves({
   const [ocupado, setOcupado] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
   const [ok, setOk] = useState<string | null>(null)
+  /** Lista de saves prontos aberta (null: fechada). */
+  const [prontos, setProntos] = useState<SavePronto[] | null>(null)
+  /** Save pronto (ou "do zero") escolhido, esperando a confirmação. */
+  const [alvoPronto, setAlvoPronto] = useState<SavePronto | 'zero' | null>(null)
 
   const carregar = useCallback(() => {
     window.launcher
@@ -100,6 +105,40 @@ export function SecaoSaves({
       onMudou()
     })
 
+  const abrirProntos = (): void =>
+    agir(async () => {
+      setCopiando(false)
+      setAlvoPronto(null)
+      setProntos(await window.launcher.listReadySaves())
+    })
+
+  const usarPronto = (alvo: SavePronto | 'zero'): void =>
+    agir(async () => {
+      const r =
+        alvo === 'zero'
+          ? await window.launcher.startSavesFromZero(p.id)
+          : await window.launcher.useReadySave(p.id, alvo.id)
+      setProntos(null)
+      setAlvoPronto(null)
+      if (alvo === 'zero')
+        setOk(
+          r.backup
+            ? t('saves.zeradoComBackup', { n: r.copiados, pasta: r.backup })
+            : t('saves.zeradoNada')
+        )
+      else
+        setOk(
+          r.backup
+            ? t('saves.copiadosComBackup', { n: r.copiados, origem: alvo.nome, pasta: r.backup })
+            : t('saves.copiados', { n: r.copiados, origem: alvo.nome })
+        )
+      carregar()
+      onMudou()
+    })
+
+  const mb = (bytes: number): string =>
+    (bytes / 1024 ** 2).toLocaleString(idioma, { maximumFractionDigits: 1 })
+
   const saves = dados?.saves ?? []
 
   return (
@@ -108,8 +147,20 @@ export function SecaoSaves({
         <h2>{t('saves.titulo')}</h2>
         <div className="botoes">
           {!copiando && (
-            <button type="button" disabled={ocupado || bloqueado} onClick={abrirCopia}>
+            <button
+              type="button"
+              disabled={ocupado || bloqueado}
+              onClick={() => {
+                setProntos(null)
+                abrirCopia()
+              }}
+            >
               {t('saves.copiarDe')}
+            </button>
+          )}
+          {!prontos && (
+            <button type="button" disabled={ocupado || bloqueado} onClick={abrirProntos}>
+              {t('saves.prontos')}
             </button>
           )}
           <button
@@ -198,6 +249,88 @@ export function SecaoSaves({
                 setCopiando(false)
                 setEscolhida(null)
                 setAlvo(null)
+              }}
+            >
+              {t('acao.voltar')}
+            </button>
+          </div>
+        </div>
+      )}
+      {prontos && (
+        <div className="confirmacao">
+          <p>{t('saves.prontosExplica', { projeto: p.nome })}</p>
+          <div className="fonte-saves">
+            <div>
+              <strong>{t('saves.doZero')}</strong>
+              <span className="suave"> — {t('saves.doZeroExplica')}</span>
+            </div>
+            <button
+              type="button"
+              disabled={ocupado || bloqueado || alvoPronto === 'zero'}
+              onClick={() => setAlvoPronto('zero')}
+            >
+              {t('saves.usarEste')}
+            </button>
+          </div>
+          {prontos.map((s) => (
+            <div key={s.id} className="fonte-saves">
+              <div>
+                <strong>{s.nome}</strong>
+                <span className="suave">
+                  {' '}
+                  — {s.descricao}{' '}
+                  {t('saves.prontoInfo', {
+                    pct: s.porcentagem.toLocaleString(idioma, { maximumFractionDigits: 1 }),
+                    mb: mb(s.tamanho),
+                    autor: s.autor.nome,
+                    licenca: s.autor.licenca
+                  })}
+                </span>
+              </div>
+              <button
+                type="button"
+                disabled={
+                  ocupado || bloqueado || (alvoPronto !== 'zero' && alvoPronto?.id === s.id)
+                }
+                onClick={() => setAlvoPronto(s)}
+              >
+                {t('saves.usarEste')}
+              </button>
+            </div>
+          ))}
+          {alvoPronto && (
+            <div className="aviso-troca">
+              <p>
+                {alvoPronto === 'zero'
+                  ? t('saves.confirmaZero', { projeto: p.nome })
+                  : t('saves.confirmaPronto', { projeto: p.nome, origem: alvoPronto.nome })}
+              </p>
+              <div className="botoes">
+                <button
+                  type="button"
+                  className="primario"
+                  disabled={ocupado || bloqueado}
+                  onClick={() => usarPronto(alvoPronto)}
+                >
+                  {ocupado
+                    ? alvoPronto === 'zero'
+                      ? t('saves.trocando')
+                      : t('saves.baixando')
+                    : t('saves.trocar')}
+                </button>
+                <button type="button" disabled={ocupado} onClick={() => setAlvoPronto(null)}>
+                  {t('acao.cancelar')}
+                </button>
+              </div>
+            </div>
+          )}
+          <div className="botoes">
+            <button
+              type="button"
+              disabled={ocupado}
+              onClick={() => {
+                setProntos(null)
+                setAlvoPronto(null)
               }}
             >
               {t('acao.voltar')}
