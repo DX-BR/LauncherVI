@@ -2,10 +2,11 @@ import { randomUUID } from 'node:crypto'
 import { connect, type Socket } from 'node:net'
 
 /**
- * Application do Discord Developer Portal (o nome dela aparece como "Jogando <nome>"). Vazio: a
- * presença fica desligada e a opção nem aparece em Configurações.
+ * Application "LeonidaCord" do Discord Developer Portal (o nome dela aparece como "Jogando <nome>").
+ * O ID é público (vai em toda presença). `LAUNCHERVI_DISCORD_ID` troca por outro nos testes; vazio
+ * desliga a presença e a opção some de Configurações.
  */
-export const DISCORD_CLIENT_ID = process.env['LAUNCHERVI_DISCORD_ID'] ?? ''
+export const DISCORD_CLIENT_ID = process.env['LAUNCHERVI_DISCORD_ID'] ?? '1580938487501168728'
 
 /** O que mostrar enquanto a partida roda. */
 export interface AtividadeJogo {
