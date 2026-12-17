@@ -208,6 +208,7 @@ export const es: Record<Chave, string> = {
   'versao.semHash': 'sin hash',
   'versao.hashApi': 'SHA-256 (API de GitHub): {hash}',
   'versao.hashArquivo': 'SHA-256 (archivo de hashes): {hash}',
+  'versao.hashCatalogo': 'SHA-256 (verificado por el catálogo de LauncherVI): {hash}',
   'versao.notas': 'Notas de la versión',
 
   'backups.titulo': 'Copias de seguridad de las partidas',

@@ -22,7 +22,14 @@ const TEMAS: Record<string, TemaProjeto> = {
   stivenlvdk: { de: '#ff2e93', para: '#1a0a14', brilho: '#ff8cc2', lema: 'VODKA + LARP · PT-BR' },
   'vodka-rdna': { de: '#ff3b3b', para: '#3157ff', brilho: '#ff6b6b', lema: 'VODKA · AMD RADEON' },
   'larp-amd': { de: '#ed1c24', para: '#5a0d12', brilho: '#ff5a5f', lema: 'RADEON · RX 6000+' },
-  aura: { de: '#7f5cff', para: '#0e1a3a', brilho: '#a8c7ff', lema: 'GTX 16 · RX 580 · RX 6000+' }
+  aura: { de: '#7f5cff', para: '#0e1a3a', brilho: '#a8c7ff', lema: 'GTX 16 · RX 580 · RX 6000+' },
+  'larp-more-better': {
+    de: '#2fd6a3',
+    para: '#16306e',
+    brilho: '#6dffd0',
+    lema: 'RTX · FRAME GEN · GDK'
+  },
+  gimzzylarp: { de: '#ffb02e', para: '#4a1260', brilho: '#ffd36b', lema: 'NVIDIA · F10 MENU' }
 }
 
 const RESERVA: Omit<TemaProjeto, 'lema'>[] = [

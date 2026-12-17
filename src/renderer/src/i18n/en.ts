@@ -200,6 +200,7 @@ export const en: Record<Chave, string> = {
   'versao.semHash': 'no hash',
   'versao.hashApi': 'SHA-256 (GitHub API): {hash}',
   'versao.hashArquivo': 'SHA-256 (hashes file): {hash}',
+  'versao.hashCatalogo': 'SHA-256 (verified by the LauncherVI catalog): {hash}',
   'versao.notas': 'Release notes',
 
   'backups.titulo': 'Save backups',

@@ -200,6 +200,7 @@ export const pt = {
   'versao.semHash': 'sem hash',
   'versao.hashApi': 'SHA-256 (API do GitHub): {hash}',
   'versao.hashArquivo': 'SHA-256 (arquivo de hashes): {hash}',
+  'versao.hashCatalogo': 'SHA-256 (conferido pelo catálogo do LauncherVI): {hash}',
   'versao.notas': 'Notas da versão',
 
   'backups.titulo': 'Backups dos saves',

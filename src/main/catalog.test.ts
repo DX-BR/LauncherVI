@@ -49,6 +49,23 @@ const ASSETS_REAIS: Record<string, string[]> = {
     'StivenLarp-update-v1.6.zip'
   ],
   'vodka-rdna': ['vodka-rdna-win64.zip', 'SHA256SUMS.txt'],
+  // Coletados em 17/12/2026 (v0.6.0 a v0.6.3; no gtahub.st o zip da v0.6.3 vem em 3 partes .001-.003).
+  'larp-more-better': [
+    'larp-more-better-v0.6.3-universal.zip',
+    'larp-more-better-v0.6.3-universal.zip.001',
+    'larp-more-better-v0.6.3-universal.zip.002',
+    'larp-more-better-v0.6.3-SHA256SUMS.txt',
+    'larp-more-better-v0.6.2-source-a712fff.zip',
+    'larp-more-better-v0.6.2-launcher-source-ea31960.zip',
+    'larp-more-better-v0.6.0-shaders-universal.zip.001'
+  ],
+  // Coletados em 17/12/2026 (V4.8, V5, V5.1, V5.2 e V5-1).
+  gimzzylarp: [
+    'GimzzyLarpV5-1.zip',
+    'GimzzyLarpV5.zip',
+    'GimzzyLarpV5.1.zip',
+    'GimzzyLarpV4.8.zip'
+  ],
   // Coletados em 13/12/2026 (v0.1.0 e v0.1.1).
   // Coletados em 13/12/2026: cada placa sai numa release própria (v1.1.0, v1.1.0-amd, v1.1.0-rx580).
   aura: [
@@ -118,6 +135,17 @@ const ESPERADO: Record<string, Record<string, { completo: string[]; atualizacao?
   stivenlvdk: { padrao: { completo: ['StivenLVDK-v3.7.zip', 'StivenLVDK-v2.0.zip'] } },
   'vodka-rdna': { padrao: { completo: ['vodka-rdna-win64.zip'] } },
   'larp-amd': { padrao: { completo: ['larp-amd-4.7.3.zip', 'larp-amd-4.6.zip'] } },
+  'larp-more-better': { padrao: { completo: ['larp-more-better-v0.6.3-universal.zip'] } },
+  gimzzylarp: {
+    padrao: {
+      completo: [
+        'GimzzyLarpV5-1.zip',
+        'GimzzyLarpV5.zip',
+        'GimzzyLarpV5.1.zip',
+        'GimzzyLarpV4.8.zip'
+      ]
+    }
+  },
   aura: {
     nvidia: { completo: ['AURA-v1.1.0-NVIDIA-windows.zip', 'AURA-v1.0.3-windows-FULL.zip'] },
     amd: { completo: ['AURA-v1.1.0-AMD-windows.zip', 'AURA-v1.0.3-amd-EXPERIMENTAL-windows.zip'] },
@@ -133,7 +161,7 @@ const casam = (regex: string, nomes: string[]): string[] =>
 describe('catálogo embutido', () => {
   const catalogo = carregarCatalogo()
 
-  it('é válido e tem os 13 projetos', () => {
+  it('é válido e tem os 14 projetos', () => {
     expect(catalogo.projetos.map((p) => p.id)).toEqual([
       'larpcity',
       'delusion',
@@ -146,19 +174,23 @@ describe('catálogo embutido', () => {
       'stivenlvdk',
       'vodka-rdna',
       'larp-amd',
-      'aura'
+      'aura',
+      'larp-more-better',
+      'gimzzylarp'
     ])
     expect(catalogo.projetos.filter((p) => p.experimental).map((p) => p.id)).toEqual([
       'larpcity-neo',
       'vodka-rdna',
-      'aura'
+      'aura',
+      'gimzzylarp'
     ])
   })
 
   it('aponta os links para o próprio repo', () => {
     for (const p of catalogo.projetos) {
-      expect(p.links.repo).toBe(`https://github.com/${p.repo}`)
-      expect(p.links.releases).toBe(`https://github.com/${p.repo}/releases`)
+      const base = p.fonte?.url ?? 'https://github.com'
+      expect(p.links.repo).toBe(`${base}/${p.repo}`)
+      expect(p.links.releases).toBe(`${base}/${p.repo}/releases`)
     }
   })
 
@@ -211,6 +243,32 @@ describe('validarCatalogo', () => {
       c.projetos[0]!['espelho'] = { tipo: 'gitea', url, repo: 'larpcity/larp' }
       expect(() => validarCatalogo(c), url).toThrow(/Catálogo inválido/)
     }
+  })
+
+  it('projeto de servidor Gitea: fonte precisa de hashes SHA-256 válidos e não tem espelho', () => {
+    const gimzzy = (c: { projetos: Record<string, unknown>[] }) =>
+      c.projetos.find((p) => p['id'] === 'gimzzylarp')!
+    expect(gimzzy(base())['fonte']).toEqual({ tipo: 'gitea', url: 'https://git.gtahub.st' })
+
+    const semHash = base()
+    delete gimzzy(semHash)['hashes']
+    expect(() => validarCatalogo(semHash)).toThrow(/pelo menos uma versão com hash/)
+
+    const hashRuim = base()
+    gimzzy(hashRuim)['hashes'] = { 'V5-1': { 'GimzzyLarpV5-1.zip': 'ABC' } }
+    expect(() => validarCatalogo(hashRuim)).toThrow(/SHA-256/)
+
+    const comEspelho = base()
+    gimzzy(comEspelho)['espelho'] = {
+      tipo: 'gitea',
+      url: 'https://git.larpcity.xyz',
+      repo: 'gimzzy/GimzzyLarp'
+    }
+    expect(() => validarCatalogo(comEspelho)).toThrow(/não tem espelho/)
+
+    const caminho = base()
+    gimzzy(caminho)['fonte'] = { tipo: 'gitea', url: 'https://git.gtahub.st/gimzzy' }
+    expect(() => validarCatalogo(caminho)).toThrow(/Catálogo inválido/)
   })
 
   it('recusa id de projeto repetido', () => {

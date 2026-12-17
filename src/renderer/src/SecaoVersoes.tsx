@@ -19,9 +19,14 @@ function LinhaAsset({ rotulo, asset }: { rotulo: string; asset: InfoAsset }): Re
       <span>{fmt.tamanho(asset.tamanho)}</span>
       {asset.sha256 ? (
         <code
-          title={t(asset.fonteHash === 'api' ? 'versao.hashApi' : 'versao.hashArquivo', {
-            hash: asset.sha256
-          })}
+          title={t(
+            asset.fonteHash === 'api'
+              ? 'versao.hashApi'
+              : asset.fonteHash === 'catalogo'
+                ? 'versao.hashCatalogo'
+                : 'versao.hashArquivo',
+            { hash: asset.sha256 }
+          )}
         >
           {asset.sha256.slice(0, 12)}…
         </code>

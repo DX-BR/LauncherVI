@@ -5,6 +5,8 @@ import { clancy } from './clancy'
 import { delusion } from './delusion'
 import { dilih } from './dilih'
 import { larpAmd } from './larpAmd'
+import { gimzzylarp } from './gimzzylarp'
+import { larpMoreBetter } from './larpMoreBetter'
 import { larpcity } from './larpcity'
 import { minixs } from './minixs'
 import { neo } from './neo'
@@ -24,7 +26,9 @@ const ADAPTADORES: Record<NomeAdaptador, Adapter> = {
   'vodka-rdna': vodkaRdna,
   'larp-amd': larpAmd,
   stivenlvdk,
-  aura
+  aura,
+  'larp-more-better': larpMoreBetter,
+  gimzzylarp
 }
 
 export function adaptadorDe(nome: NomeAdaptador): Adapter {

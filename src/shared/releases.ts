@@ -22,7 +22,7 @@ export interface ReleaseGh {
 /** De onde vieram os dados: rede, cache recente ou cache usado porque a rede falhou. */
 export type OrigemDados = 'rede' | 'cache' | 'cache-offline'
 
-export type FonteHash = 'api' | 'arquivo'
+export type FonteHash = 'api' | 'arquivo' | 'catalogo'
 
 export interface InfoAsset {
   nome: string

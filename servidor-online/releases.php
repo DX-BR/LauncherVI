@@ -14,7 +14,7 @@
 
 declare(strict_types=1);
 
-// Os repositórios do catalog/projects.json, em minúsculas. Um teste do launcher confere a lista.
+// Os repositórios do GitHub do catalog/projects.json (sem os de `fonte`, que não estão lá), em minúsculas. Um teste do launcher confere a lista.
 const REPOS = [
     'larpcity/larp',
     'delusionalwizard/delusion',
@@ -28,6 +28,7 @@ const REPOS = [
     'vglalala/vodka-rdna',
     'iceboerg00/larp-amd',
     'nogueiraaaabb/aura',
+    'larp-more-better/larp-more-better',
 ];
 const FRESCA = 120;      // segundos em que a resposta guardada vale sem perguntar ao GitHub
 const FRESCA_404 = 120;  // repositório não encontrado: confere de novo depois disso

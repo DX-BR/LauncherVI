@@ -348,6 +348,67 @@
         "repo": "https://github.com/nogueiraaaabb/aura",
         "releases": "https://github.com/nogueiraaaabb/aura/releases"
       }
+    },
+    {
+      "id": "larp-more-better",
+      "nome": "larp-more-better",
+      "descricao": "Camada de compatibilidade e tradução do larp para títulos Xbox Series (GDK) no Windows x64, com Desktop Launcher próprio, DLSS/FSR/XeSS e geração de quadros. Um pacote universal para qualquer CPU.",
+      "repo": "larp-more-better/larp-more-better",
+      "licenca": "GPL-3.0",
+      "adaptador": "larp-more-better",
+      "requisitos": {
+        "gpu": ["nvidia", "amd", "intel"],
+        "avx2": true,
+        "observacao": "Driver de vídeo atualizado. Cada versão vai para uma pasta nova (o LauncherVI leva os saves)."
+      },
+      "variantes": [
+        {
+          "id": "padrao",
+          "nome": "Windows x64 (universal)",
+          "asset": "^larp-more-better-v[\\d.]+-universal\\.zip$"
+        }
+      ],
+      "espelho": {
+        "tipo": "gitea",
+        "url": "https://git.gtahub.st",
+        "repo": "larp-more-better/larp-more-better"
+      },
+      "checksum": { "arquivo": "^larp-more-better-v[\\d.]+-SHA256SUMS\\.txt$" },
+      "links": {
+        "repo": "https://github.com/larp-more-better/larp-more-better",
+        "releases": "https://github.com/larp-more-better/larp-more-better/releases"
+      }
+    },
+    {
+      "id": "gimzzylarp",
+      "nome": "GimzzyLarp",
+      "descricao": "Build modificada do larp para GTA VI (Xbox 1.0.2.1), só para NVIDIA, com launcher próprio, menu F10 no jogo, DLSS/FSR com geração de quadros e correções de imagem. Saves e logs ficam em %APPDATA%\\GimzzyLarp.",
+      "repo": "gimzzy/GimzzyLarp",
+      "licenca": "GPL-3.0-or-later",
+      "experimental": true,
+      "adaptador": "gimzzylarp",
+      "requisitos": {
+        "gpu": ["nvidia"],
+        "observacao": "Hospedado só no git.gtahub.st: o LauncherVI oferece as versões com SHA-256 conferido no catálogo."
+      },
+      "variantes": [
+        {
+          "id": "padrao",
+          "nome": "Windows NVIDIA",
+          "asset": "^GimzzyLarpV[\\d.-]+\\.zip$",
+          "requisitos": { "gpu": ["nvidia"] }
+        }
+      ],
+      "fonte": { "tipo": "gitea", "url": "https://git.gtahub.st" },
+      "hashes": {
+        "V5-1": {
+          "GimzzyLarpV5-1.zip": "ce74f2604b66a9a4b82d074be79ddeebd46d893f1fabc76954fe1bf1594b18a4"
+        }
+      },
+      "links": {
+        "repo": "https://git.gtahub.st/gimzzy/GimzzyLarp",
+        "releases": "https://git.gtahub.st/gimzzy/GimzzyLarp/releases"
+      }
     }
   ]
 }

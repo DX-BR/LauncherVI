@@ -42,7 +42,9 @@ const usaOptionsIni = (a: Adaptador): boolean =>
   a === 'bandaid' ||
   a === 'neo' ||
   a === 'larp-amd' ||
-  a === 'stivenlvdk'
+  a === 'stivenlvdk' ||
+  a === 'larp-more-better' ||
+  a === 'gimzzylarp'
 
 function corrigirGpuErrada(ctx: ContextoDiagnostico): string[] {
   const c = [

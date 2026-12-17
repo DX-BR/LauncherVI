@@ -1208,13 +1208,22 @@ export class Instalador {
           : 'Esta variante não tem versão para baixar.'
       )
     }
-    const github = prefixoDownloadGitHub(projeto.repo)
+    // Projeto de servidor Gitea: os downloads saem de lá (e só com o hash do catálogo, abaixo).
+    const fonte = projeto.fonte
+      ? prefixoDownloadEspelho({ ...projeto.fonte, repo: projeto.repo })
+      : null
+    const github = fonte ?? prefixoDownloadGitHub(projeto.repo)
     const espelho = projeto.espelho ? prefixoDownloadEspelho(projeto.espelho) : null
     const doEspelho = (url: string): boolean => espelho !== null && url.startsWith(espelho)
     const assets = [v.asset, ...(v.assetAtualizacao ? [v.assetAtualizacao] : [])]
     const urls = assets.flatMap((a) => [a.url, ...(a.urlReserva ? [a.urlReserva] : [])])
     if (urls.some((u) => !u.startsWith(github) && !doEspelho(u))) {
       throw new ErroInstalacao('Endereço de download inesperado; o download foi recusado.')
+    }
+    if (fonte && assets.some((a) => !a.sha256)) {
+      throw new ErroInstalacao(
+        `A versão ${v.versao.tag} não tem SHA-256 conferido no catálogo; por segurança o download foi recusado.`
+      )
     }
     // O espelho não publica hash: só é usado com o SHA-256 que veio do GitHub.
     if (assets.some((a) => !a.sha256 && [a.url, a.urlReserva].some((u) => u && doEspelho(u)))) {

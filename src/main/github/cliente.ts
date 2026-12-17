@@ -2,7 +2,7 @@ import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { randomUUID } from 'node:crypto'
 import { join } from 'node:path'
 import { z } from 'zod'
-import type { Espelho } from '@shared/catalog'
+import type { Espelho, FonteProjeto } from '@shared/catalog'
 import type { OrigemDados, ReleaseGh } from '@shared/releases'
 import { servidorEspelho, type ClienteEspelho } from './espelho'
 import { lerArquivoHashes } from './hashes'
@@ -156,6 +156,30 @@ export class ClienteGitHub {
     const p = this.buscar(repo, forcar, espelho).finally(() => this.emAndamento.delete(chave))
     this.emAndamento.set(chave, p)
     return p
+  }
+
+  /**
+   * Releases de um projeto que só existe num servidor Gitea (`fonte`): consulta direta, sem passar
+   * pelo GitHub, com o cache em disco do cliente do espelho. Servidor fora do ar: o cache, se houver.
+   */
+  async listarReleasesDaFonte(
+    repo: string,
+    fonte: FonteProjeto,
+    { forcar = false }: { forcar?: boolean } = {}
+  ): Promise<ResultadoReleases> {
+    if (!this.opcoes.espelho) throw new ErroGitHub('Sem cliente para o servidor Gitea.')
+    const servidor = servidorEspelho({ ...fonte, repo })
+    try {
+      const r = await this.opcoes.espelho.listarReleases({ ...fonte, repo }, { forcar })
+      return {
+        releases: r.releases,
+        origem: r.origem,
+        buscadoEm: r.buscadoEm,
+        ...(r.aviso && { aviso: `${r.aviso} Mostrando dados salvos de ${servidor}.` })
+      }
+    } catch (e) {
+      throw new ErroGitHub(`Não deu para consultar ${servidor}: ${(e as Error).message}`)
+    }
   }
 
   /** SHA-256 de um asset lido do arquivo de hashes publicado na release (guardado em cache). */

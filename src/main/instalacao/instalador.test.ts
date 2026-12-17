@@ -61,7 +61,7 @@ async function montar(
     const zip = Buffer.isBuffer(entradas) ? entradas : criarZip(entradas)
     const s = await servidorArquivo(zip)
     servidores.push(s)
-    const url = `https://github.com/${p.repo}/releases/download/${tag}/${nome}`
+    const url = `${p.fonte?.url ?? 'https://github.com'}/${p.repo}/releases/download/${tag}/${nome}`
     rotas.set(url, s.url)
     const a = {
       nome,
@@ -399,6 +399,69 @@ describe('Instalador', () => {
     )
     await expect(m.instalador.instalar(p, 'nvidia')).rejects.toThrow(
       /espelho git\.larpcity\.xyz.*não há SHA-256 vindo do GitHub/
+    )
+  })
+
+  it('GimzzyLarp: baixa do gtahub.st com o hash fixado e deixa o cache-dir.txt padrão', async () => {
+    const appdata = join(raiz, 'appdata')
+    vi.stubEnv('APPDATA', appdata)
+    try {
+      const p = projeto('gimzzylarp')
+      const m = await montar(p, [
+        {
+          tag: 'V5-1',
+          zip: [
+            { nome: 'GimzzyLarpV5/GimzzyLarp.exe', dados: 'exe' },
+            { nome: 'GimzzyLarpV5/bin/larp.exe', dados: 'V5-1' },
+            { nome: 'GimzzyLarpV5/options.ini', dados: 'frame_rate = 60\n' }
+          ]
+        }
+      ])
+      await m.instalador.instalar(p, 'padrao')
+      const fim = await m.esperar()
+      const pasta = join(raiz, 'apps', 'gimzzylarp', 'V5-1')
+      expect(fim.pasta).toBe(pasta)
+      expect(await ler(pasta, 'bin', 'larp.exe')).toBe('V5-1')
+      expect(await ler(pasta, 'game-dir.txt')).toContain('D:\\Jogo')
+      expect(await readFile(join(appdata, 'GimzzyLarp', 'cache-dir.txt'), 'utf8')).toBe('default\n')
+    } finally {
+      vi.unstubAllEnvs()
+    }
+  })
+
+  it('projeto de servidor Gitea sem SHA-256 conferido: recusa o download', async () => {
+    const p = projeto('gimzzylarp')
+    const m = await montar(
+      p,
+      [{ tag: 'V5-1', zip: [{ nome: 'GimzzyLarpV5/bin/larp.exe', dados: 'x' }] }],
+      undefined,
+      (r) => ({
+        ...r,
+        variantes: r.variantes.map((v) => ({
+          ...v,
+          asset: { ...v.asset!, sha256: null, fonteHash: null }
+        }))
+      })
+    )
+    await expect(m.instalador.instalar(p, 'padrao')).rejects.toThrow(/não tem SHA-256 conferido/)
+  })
+
+  it('projeto de servidor Gitea recusa download que não é do servidor do catálogo', async () => {
+    const p = projeto('gimzzylarp')
+    const m = await montar(
+      p,
+      [{ tag: 'V5-1', zip: [{ nome: 'GimzzyLarpV5/bin/larp.exe', dados: 'x' }] }],
+      undefined,
+      (r) => ({
+        ...r,
+        variantes: r.variantes.map((v) => ({
+          ...v,
+          asset: { ...v.asset!, url: 'https://github.com/gimzzy/GimzzyLarp/releases/download/x/y' }
+        }))
+      })
+    )
+    await expect(m.instalador.instalar(p, 'padrao')).rejects.toThrow(
+      /Endereço de download inesperado/
     )
   })
 

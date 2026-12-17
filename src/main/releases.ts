@@ -1,9 +1,30 @@
 import type { Projeto } from '@shared/catalog'
 import type { AssetGh, InfoAsset, ListaVersoes, ReleaseGh, ResumoProjeto } from '@shared/releases'
-import type { ClienteGitHub } from './github/cliente'
+import type { ClienteGitHub, ResultadoReleases } from './github/cliente'
 import { urlDownloadEspelho, urlDownloadGitHub } from './github/espelho'
 import { hashDaApi, hashParaAsset } from './github/hashes'
 import { escolherRelease } from './github/selecao'
+
+/**
+ * Releases do projeto. Com `fonte` (só existe num Gitea, que não publica hash), só valem as
+ * versões que o catálogo tem com SHA-256 fixado: uma versão nova do autor só aparece depois de
+ * entrar no catálogo.
+ */
+async function listarDoProjeto(
+  cliente: ClienteGitHub,
+  projeto: Projeto,
+  forcar: boolean
+): Promise<ResultadoReleases> {
+  if (!projeto.fonte) {
+    return cliente.listarReleases(projeto.repo, {
+      forcar,
+      ...(projeto.espelho && { espelho: projeto.espelho })
+    })
+  }
+  const r = await cliente.listarReleasesDaFonte(projeto.repo, projeto.fonte, { forcar })
+  const fixados = projeto.hashes ?? {}
+  return { ...r, releases: r.releases.filter((x) => x.tag in fixados) }
+}
 
 /** Monta o que a tela mostra de cada variante: release escolhida, asset e hash. */
 export async function resumirProjeto(
@@ -12,10 +33,7 @@ export async function resumirProjeto(
   incluirPreRelease: boolean,
   { forcar = false, tag }: { forcar?: boolean; tag?: string } = {}
 ): Promise<ResumoProjeto> {
-  const r = await cliente.listarReleases(projeto.repo, {
-    forcar,
-    ...(projeto.espelho && { espelho: projeto.espelho })
-  })
+  const r = await listarDoProjeto(cliente, projeto, forcar)
   let releases = r.releases
   if (tag !== undefined) {
     // Versão específica: só a release com essa tag, seja estável ou de teste.
@@ -32,6 +50,9 @@ export async function resumirProjeto(
     release: ReleaseGh,
     asset: AssetGh
   ): Promise<Pick<InfoAsset, 'sha256' | 'fonteHash'>> => {
+    // Hash fixado no catálogo (projeto de servidor Gitea): vale mais que qualquer outro.
+    const fixado = projeto.hashes?.[release.tag]?.[asset.nome]
+    if (fixado) return { sha256: fixado, fonteHash: 'catalogo' }
     // Com a lista do espelho, o digest já veio do cache do GitHub (veja `completarComGitHub`).
     const daApi = hashDaApi(asset)
     if (daApi) return { sha256: daApi, fonteHash: 'api' }
@@ -116,10 +137,7 @@ export async function listarVersoes(
   projeto: Projeto,
   { forcar = false }: { forcar?: boolean } = {}
 ): Promise<ListaVersoes> {
-  const r = await cliente.listarReleases(projeto.repo, {
-    forcar,
-    ...(projeto.espelho && { espelho: projeto.espelho })
-  })
+  const r = await listarDoProjeto(cliente, projeto, forcar)
   const variantes = projeto.variantes.map((v) => ({ id: v.id, re: new RegExp(v.asset) }))
   const versoes = [...r.releases]
     .sort((a, b) => b.publicadoEm.localeCompare(a.publicadoEm))

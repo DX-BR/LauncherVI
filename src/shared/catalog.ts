@@ -15,13 +15,21 @@ export const ADAPTADORES = [
   'vodka-rdna',
   'larp-amd',
   'stivenlvdk',
-  'aura'
+  'aura',
+  'larp-more-better',
+  'gimzzylarp'
 ] as const
 
 const fabricante = z.enum(FABRICANTES_GPU)
 const slug = z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'use só minúsculas, números e hífen')
 const textoCurto = z.string().trim().min(1)
 const urlHttps = z.url({ protocol: /^https$/ })
+const sha256 = z.string().regex(/^[0-9a-f]{64}$/, 'SHA-256 em minúsculas (64 dígitos hexadecimais)')
+/** Endereço do servidor Gitea, sem barra no fim (ex.: https://git.exemplo.org). */
+const urlServidor = urlHttps.refine(
+  (u) => !u.endsWith('/') && new URL(u).pathname === '/',
+  'só o endereço do servidor, sem caminho nem barra no fim'
+)
 
 /** Expressão regular guardada como texto; precisa compilar. */
 const regex = z
@@ -102,15 +110,21 @@ export const projetoSchema = z
     espelho: z
       .object({
         tipo: z.literal('gitea'),
-        /** Endereço do servidor, sem barra no fim (ex.: https://git.exemplo.org). */
-        url: urlHttps.refine(
-          (u) => !u.endsWith('/') && new URL(u).pathname === '/',
-          'só o endereço do servidor, sem caminho nem barra no fim'
-        ),
+        url: urlServidor,
         repo: z.string().regex(/^[\w.-]+\/[\w.-]+$/, 'formato esperado: dono/repositorio')
       })
       .strict()
       .optional(),
+    /**
+     * Projeto que só existe num servidor Gitea (sem GitHub): as releases vêm de lá, de `repo`. O
+     * Gitea não publica SHA-256, então só valem as versões com hash em `hashes`.
+     */
+    fonte: z
+      .object({ tipo: z.literal('gitea'), url: urlServidor })
+      .strict()
+      .optional(),
+    /** SHA-256 conferido por nós de cada pacote (tag → nome do asset → hash). Exigido com `fonte`. */
+    hashes: z.record(z.string().min(1), z.record(z.string().min(1), sha256)).optional(),
     /** Asset extra com os hashes, quando o projeto publica um. O digest da API do GitHub vem antes. */
     checksum: z.object({ arquivo: regex }).strict().optional(),
     links: z
@@ -124,6 +138,20 @@ export const projetoSchema = z
   })
   .strict()
   .superRefine((p, ctx) => {
+    if (p.fonte && p.espelho) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['fonte'],
+        message: 'um projeto com fonte própria não tem espelho'
+      })
+    }
+    if (p.fonte && Object.keys(p.hashes ?? {}).length === 0) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['hashes'],
+        message: 'projeto com fonte própria precisa de pelo menos uma versão com hash'
+      })
+    }
     const vistos = new Set<string>()
     p.variantes.forEach((v, i) => {
       if (vistos.has(v.id)) {
@@ -173,4 +201,5 @@ export type Variante = z.infer<typeof varianteSchema>
 export type Requisitos = z.infer<typeof requisitosSchema>
 export type Projeto = z.infer<typeof projetoSchema>
 export type Espelho = NonNullable<Projeto['espelho']>
+export type FonteProjeto = NonNullable<Projeto['fonte']>
 export type Catalogo = z.infer<typeof catalogoSchema>

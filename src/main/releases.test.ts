@@ -157,3 +157,59 @@ describe('resumirProjeto', () => {
     expect(r.variantes[0]?.asset).toMatchObject({ sha256: null, fonteHash: null })
   })
 })
+
+describe('projeto de servidor Gitea (GimzzyLarp)', () => {
+  const HASH = 'ce74f2604b66a9a4b82d074be79ddeebd46d893f1fabc76954fe1bf1594b18a4'
+  const gitea = (nome: string, tag: string, data: string): ReleaseGh => ({
+    ...release(tag, data, false, []),
+    assets: [
+      {
+        ...asset(nome, null),
+        url: `https://git.gtahub.st/gimzzy/GimzzyLarp/releases/download/${tag}/${nome}`
+      }
+    ]
+  })
+  const clienteGitea = (releases: ReleaseGh[]) =>
+    ({
+      listarReleasesDaFonte: vi.fn().mockResolvedValue({
+        releases,
+        origem: 'rede',
+        buscadoEm: '2026-12-17T20:00:00.000Z'
+      }),
+      listarReleases: vi.fn()
+    }) as unknown as ClienteGitHub & {
+      listarReleasesDaFonte: ReturnType<typeof vi.fn>
+      listarReleases: ReturnType<typeof vi.fn>
+    }
+
+  it('consulta o servidor Gitea, não o GitHub, e só oferece versões com hash no catálogo', async () => {
+    const cliente = clienteGitea([
+      gitea('GimzzyLarpV5-2.zip', 'V5-2', '2026-12-18T10:00:00Z'),
+      gitea('GimzzyLarpV5-1.zip', 'V5-1', '2026-12-17T14:05:15Z'),
+      gitea('GimzzyLarpV5.zip', 'V5', '2026-12-16T22:33:53Z')
+    ])
+    const r = await resumirProjeto(cliente, projeto('gimzzylarp'), false)
+
+    expect(cliente.listarReleases).not.toHaveBeenCalled()
+    expect(cliente.listarReleasesDaFonte).toHaveBeenCalledWith(
+      'gimzzy/GimzzyLarp',
+      { tipo: 'gitea', url: 'https://git.gtahub.st' },
+      { forcar: false }
+    )
+    // V5-2 (mais nova) e V5 não têm hash no catálogo: a V5-1 é a mais nova oferecida.
+    expect(r.variantes[0]?.versao?.tag).toBe('V5-1')
+    expect(r.variantes[0]?.asset).toMatchObject({
+      nome: 'GimzzyLarpV5-1.zip',
+      sha256: HASH,
+      fonteHash: 'catalogo',
+      url: 'https://git.gtahub.st/gimzzy/GimzzyLarp/releases/download/V5-1/GimzzyLarpV5-1.zip'
+    })
+    expect(r.variantes[0]?.asset?.urlReserva).toBeUndefined()
+  })
+
+  it('o hash vale por tag e nome: mesmo nome em outra tag fica sem hash e fora da lista', async () => {
+    const cliente = clienteGitea([gitea('GimzzyLarpV5.zip', 'V5.2', '2026-12-17T01:04:38Z')])
+    const r = await resumirProjeto(cliente, projeto('gimzzylarp'), false)
+    expect(r.variantes[0]?.versao).toBeUndefined()
+  })
+})

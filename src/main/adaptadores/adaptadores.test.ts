@@ -1,5 +1,5 @@
 import { existsSync } from 'node:fs'
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
@@ -12,6 +12,8 @@ import { lerChaveIni, mesclarOptionsIni } from './bandaid'
 import { lerGameDirClancy } from './clancy'
 import { definirGameExe, lerGameExe } from './dilih'
 import { lerTagBuild } from './larpAmd'
+import { lerVersaoJson } from './larpMoreBetter'
+import { lerVersaoChanges, pastaGimzzy } from './gimzzylarp'
 import { lerScriptAura, SAVES_AURA } from './aura'
 import {
   ajustarConfigVodka,
@@ -77,6 +79,8 @@ describe('outros adaptadores', () => {
     expect(modo('larp-amd')).toBe('por-cima')
     expect(modo('stivenlvdk')).toBe('por-cima')
     expect(modo('aura')).toBe('pasta-nova')
+    expect(modo('larp-more-better')).toBe('pasta-nova')
+    expect(modo('gimzzylarp')).toBe('pasta-nova')
   })
   it('VODKA usa as pastas de saves do vodka-launcher (%APPDATA%\\app.skuza.vodka)', () => {
     const c = adaptadorDe('vodka').launch(join('apps', 'vodka'), {
@@ -770,6 +774,148 @@ describe('AURA', () => {
       expect(existsSync(join(nova_, 'cache'))).toBe(false)
       expect(ad.migraPastaNova).toBe(true)
     } finally {
+      await rm(dir, { recursive: true, force: true })
+    }
+  })
+})
+
+describe('larp-more-better', () => {
+  const ad = adaptadorDe('larp-more-better')
+  const pasta = join('apps', 'lmb')
+
+  it('joga pelo perfil do series-x.cmd / series-s.cmd, direto ou pelo Desktop Launcher', () => {
+    const op = (console: 'series-s' | 'series-x', modo: 'launcher' | 'direto') => ({
+      console,
+      modo,
+      pastaJogo: join('D:', 'Jogo')
+    })
+    expect(ad.launch(pasta, op('series-x', 'direto'))).toMatchObject({
+      arquivo: join(pasta, 'bin', 'launch.ps1'),
+      args: ['-Profile', 'XSX'],
+      codigoDoJogo: true
+    })
+    expect(ad.launch(pasta, op('series-s', 'direto')).args).toEqual(['-Profile', 'Series S'])
+    expect(ad.launch(pasta, op('series-x', 'launcher'))).toMatchObject({
+      arquivo: join(pasta, 'larp-launcher.exe'),
+      codigoDoJogo: false
+    })
+    expect(ad.precisaPastaJogo('direto')).toBe(true)
+    expect(ad.precisaPastaJogo('launcher')).toBe(false)
+  })
+
+  it('leva saves e configurações para a pasta nova, sem o cache', () => {
+    expect(ad.subpastaZip).toBe('auto')
+    expect(ad.dataPaths(pasta)).toEqual([
+      'data',
+      'game-dir.txt',
+      'options.ini',
+      'bindings.ini',
+      'env.ini'
+    ])
+    expect(ad.migraPastaNova).toBeUndefined()
+  })
+
+  it('lê a versão do bin\\version.json', () => {
+    expect(lerVersaoJson('{"version": "v0.6.3"}')).toBe('v0.6.3')
+    expect(lerVersaoJson('{"version": ""}')).toBeNull()
+    expect(lerVersaoJson('não é json')).toBeNull()
+  })
+
+  it('o preparo de shaders usa o mesmo perfil da partida e o LARP_PRELOAD', () => {
+    const c = ad.preparo!.comando!(pasta, {
+      console: 'series-x',
+      pastaJogo: null,
+      threads: 'maximo',
+      nucleos: 16
+    })
+    expect(c.args).toEqual(['-Profile', 'XSX'])
+    expect(c.injetar).toEqual({ LARP_PRELOAD: '1', LARP_PRELOAD_THREADS: 'max' })
+  })
+})
+
+describe('GimzzyLarp', () => {
+  const ad = adaptadorDe('gimzzylarp')
+  const pasta = join('apps', 'gimzzy')
+
+  it('lê a versão da primeira linha do CHANGES.txt', () => {
+    expect(lerVersaoChanges('\uFEFFGIMZZY larp V5-1 (2026-12-17)\n====')).toBe('V5-1')
+    expect(lerVersaoChanges('GIMZZY larp 4.8.1 (2026-12-14)')).toBe('4.8.1')
+    expect(lerVersaoChanges('outra coisa')).toBeNull()
+  })
+
+  it('direto roda o bin\\launch.ps1 (-SeriesS no Series S); launcher abre o GimzzyLarp.exe', () => {
+    const op = (console: 'series-s' | 'series-x', modo: 'launcher' | 'direto') => ({
+      console,
+      modo,
+      pastaJogo: join('D:', 'Jogo')
+    })
+    expect(ad.launch(pasta, op('series-s', 'direto'))).toMatchObject({
+      arquivo: join(pasta, 'bin', 'launch.ps1'),
+      args: ['-SeriesS'],
+      codigoDoJogo: true
+    })
+    expect(ad.launch(pasta, op('series-x', 'direto')).args).toEqual([])
+    expect(ad.launch(pasta, op('series-x', 'launcher'))).toMatchObject({
+      arquivo: join(pasta, 'GimzzyLarp.exe'),
+      codigoDoJogo: false
+    })
+  })
+
+  it('saves, settings e logs ficam em %APPDATA%\\GimzzyLarp, fora da instalação', async () => {
+    vi.stubEnv('APPDATA', join('C:', 'Users', 'x', 'AppData', 'Roaming'))
+    try {
+      expect(pastaGimzzy()).toBe(join('C:', 'Users', 'x', 'AppData', 'Roaming', 'GimzzyLarp'))
+      expect(await ad.pastaDados!(pasta)).toBe(join(pastaGimzzy(), 'data'))
+      expect(await ad.settingsJogo!(pasta)).toBe(
+        join(pastaGimzzy(), 'data', '7952987A', 'settings.ini')
+      )
+      expect(await ad.savesExternos!(pasta)).toEqual([
+        { caminho: join(pastaGimzzy(), 'data'), nome: 'gimzzylarp-data', doLauncher: false }
+      ])
+      expect(ad.pastasLogs(pasta)).toEqual([join(pastaGimzzy(), 'logs')])
+    } finally {
+      vi.unstubAllEnvs()
+    }
+  })
+
+  it('o cache vem do cache-dir.txt: padrão na instalação, ou a pasta que o usuário escolheu', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'lvi-gimzzy-'))
+    vi.stubEnv('APPDATA', dir)
+    try {
+      expect(await ad.pastasCache(pasta)).toEqual([
+        { caminho: join(pasta, 'cache'), rotulo: 'Shaders e pipelines', externa: false }
+      ])
+      await mkdir(join(dir, 'GimzzyLarp'), { recursive: true })
+      await writeFile(join(dir, 'GimzzyLarp', 'cache-dir.txt'), 'default\r\n')
+      expect((await ad.pastasCache(pasta))[0]!.caminho).toBe(join(pasta, 'cache'))
+      await writeFile(join(dir, 'GimzzyLarp', 'cache-dir.txt'), 'E:\\GimzzyLarpCache\r\n')
+      expect(await ad.pastasCache(pasta)).toEqual([
+        expect.objectContaining({ caminho: 'E:\\GimzzyLarpCache', externa: true })
+      ])
+    } finally {
+      vi.unstubAllEnvs()
+      await rm(dir, { recursive: true, force: true })
+    }
+  })
+
+  it('não sobrescreve a pasta de cache que o usuário já escolheu', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'lvi-gimzzy-'))
+    vi.stubEnv('APPDATA', dir)
+    try {
+      await mkdir(join(dir, 'GimzzyLarp'), { recursive: true })
+      await writeFile(join(dir, 'GimzzyLarp', 'cache-dir.txt'), 'E:\\Cache')
+      const ctx = {
+        projeto: {} as never,
+        pastaJogo: null,
+        executar: vi.fn(),
+        etapa: () => undefined,
+        avisar: () => undefined
+      }
+      await ad.install(ctx, pasta)
+      await ad.update(ctx, { pasta, modo: 'pasta-nova' })
+      expect(await readFile(join(dir, 'GimzzyLarp', 'cache-dir.txt'), 'utf8')).toBe('E:\\Cache')
+    } finally {
+      vi.unstubAllEnvs()
       await rm(dir, { recursive: true, force: true })
     }
   })
