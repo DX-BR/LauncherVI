@@ -65,22 +65,22 @@ O LauncherVI não tem código dos projetos: cada um é baixado da release public
 com o SHA-256 conferido. Todo o mérito do que roda o jogo é deles. Dúvidas e problemas de um projeto vão
 para o repositório dele.
 
-| Projeto          | Repositório                                                               | Licença          |
-| :--------------- | :------------------------------------------------------------------------ | :--------------- |
-| LarpCity         | [larpcity/larp](https://github.com/larpcity/larp)                         | GPL-3.0          |
-| Delusion         | [DelusionalWizard/Delusion](https://github.com/DelusionalWizard/Delusion) | GPL-3.0          |
-| DropItLikeItsHot | [RicerBoy/DropItLikeItsHot](https://github.com/RicerBoy/DropItLikeItsHot) | GPL-3.0          |
-| VODKA            | [skuza-oss/vodka](https://github.com/skuza-oss/vodka)                     | GPL-3.0          |
-| Clancy           | [ka1qux/clancy-larp](https://github.com/ka1qux/clancy-larp)               | GPL-3.0          |
-| Bandaid          | [dasidk/bandaid](https://github.com/dasidk/bandaid)                       | GPL-3.0          |
-| LarpCity Neo     | [larpcity/larpcity-neo](https://github.com/larpcity/larpcity-neo)         | GPL-3.0-or-later |
-| MiniXS           | [Androtim/MiniXS](https://github.com/Androtim/MiniXS)                     | GPL-3.0-or-later |
-| StivenLVDK       | [Stiven0101/StivenLVDK](https://github.com/Stiven0101/StivenLVDK)         | GPL-3.0          |
-| vodka-rdna       | [VGLALALA/vodka-rdna](https://github.com/VGLALALA/vodka-rdna)             | GPL-3.0          |
-| larp-amd         | [iceboerg00/larp-amd](https://github.com/iceboerg00/larp-amd)             | GPL-3.0-or-later |
-| AURA             | [nogueiraaaabb/aura](https://github.com/nogueiraaaabb/aura)               | GPL-3.0-or-later |
-| larp-more-better | [larp-more-better/larp-more-better](https://github.com/larp-more-better/larp-more-better) | GPL-3.0 |
-| GimzzyLarp       | [gimzzy/GimzzyLarp](https://git.gtahub.st/gimzzy/GimzzyLarp)              | GPL-3.0-or-later |
+| Projeto          | Repositório                                                                               | Licença          |
+| :--------------- | :---------------------------------------------------------------------------------------- | :--------------- |
+| LarpCity         | [larpcity/larp](https://github.com/larpcity/larp)                                         | GPL-3.0          |
+| Delusion         | [DelusionalWizard/Delusion](https://github.com/DelusionalWizard/Delusion)                 | GPL-3.0          |
+| DropItLikeItsHot | [RicerBoy/DropItLikeItsHot](https://github.com/RicerBoy/DropItLikeItsHot)                 | GPL-3.0          |
+| VODKA            | [skuza-oss/vodka](https://github.com/skuza-oss/vodka)                                     | GPL-3.0          |
+| Clancy           | [ka1qux/clancy-larp](https://github.com/ka1qux/clancy-larp)                               | GPL-3.0          |
+| Bandaid          | [dasidk/bandaid](https://github.com/dasidk/bandaid)                                       | GPL-3.0          |
+| LarpCity Neo     | [larpcity/larpcity-neo](https://github.com/larpcity/larpcity-neo)                         | GPL-3.0-or-later |
+| MiniXS           | [Androtim/MiniXS](https://github.com/Androtim/MiniXS)                                     | GPL-3.0-or-later |
+| StivenLVDK       | [Stiven0101/StivenLVDK](https://github.com/Stiven0101/StivenLVDK)                         | GPL-3.0          |
+| vodka-rdna       | [VGLALALA/vodka-rdna](https://github.com/VGLALALA/vodka-rdna)                             | GPL-3.0          |
+| larp-amd         | [iceboerg00/larp-amd](https://github.com/iceboerg00/larp-amd)                             | GPL-3.0-or-later |
+| AURA             | [nogueiraaaabb/aura](https://github.com/nogueiraaaabb/aura)                               | GPL-3.0-or-later |
+| larp-more-better | [larp-more-better/larp-more-better](https://github.com/larp-more-better/larp-more-better) | GPL-3.0          |
+| GimzzyLarp       | [gimzzy/GimzzyLarp](https://git.gtahub.st/gimzzy/GimzzyLarp)                              | GPL-3.0-or-later |
 
 Todos derivam do `larp`, a camada de compatibilidade Xbox Series → Windows D3D12. As fotos das capas têm
 os créditos em [`src/renderer/src/assets/fotos/CREDITOS.md`](src/renderer/src/assets/fotos/CREDITOS.md).
