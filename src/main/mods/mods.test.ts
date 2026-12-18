@@ -83,7 +83,19 @@ const ASSETS_REAIS: Record<string, { sim: string[]; nao: string[] }> = {
     nao: ['MissionReplay-0.14.0.zip.sha256', 'mission-replay-menu-clip.mp4']
   },
   bodyguards: { sim: ['PersistentBodyguard-v1.0.2.zip'], nao: ['SHA256SUMS.txt'] },
-  heavyweight: { sim: ['HeavyWeight-0.27.2.zip'], nao: [] }
+  heavyweight: { sim: ['HeavyWeight-0.27.2.zip'], nao: [] },
+  // Do PortWatch (18/12/2026).
+  x3gps: { sim: ['x3GPS-v0.2.0.zip'], nao: [] },
+  vipresence: { sim: ['VI-Presence.dll'], nao: ['VI-Presence.ini'] },
+  spotifyradio: {
+    sim: ['vi_radio.zip'],
+    nao: ['vi_radio.asi', 'vi_radio.dll', 'vi_radio.pdb', 'SHA256SUMS.txt']
+  },
+  localachievements: {
+    sim: ['local-achievements-3.1.0.zip'],
+    nao: ['local_achievements.pak']
+  },
+  vicenativeels: { sim: ['ViceNativeELS.asi'], nao: [] }
 }
 
 describe('catalog/mods.json', () => {

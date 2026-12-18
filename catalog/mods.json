@@ -375,6 +375,154 @@
         "repo": "https://github.com/sweetbellly/heavy-weight-kerosene",
         "releases": "https://github.com/sweetbellly/heavy-weight-kerosene/releases"
       }
+    },
+    {
+      "id": "x3gps",
+      "nome": "x3GPS",
+      "descricao": "GPS melhor: rotas mais inteligentes e curtas, com minimapa e menu próprio dentro do jogo. É uma DLL só, sem precisar de outro mod.",
+      "categoria": "jogabilidade",
+      "imagem": "https://raw.githubusercontent.com/Alexr03/x3GPS/HEAD/docs/x3gps-cover.png",
+      "repo": "Alexr03/x3GPS",
+      "licenca": "MIT",
+      "assets": "^x3GPS-v[\\d.]+\\.zip$",
+      "incluir": "^x3GPS\\.dll$",
+      "projetos": [
+        "larpcity",
+        "larpcity-neo",
+        "delusion",
+        "dilih",
+        "aura",
+        "stivenlvdk",
+        "bandaid",
+        "vodka",
+        "vodka-rdna",
+        "clancy"
+      ],
+      "naoTestado": ["delusion", "dilih", "aura", "stivenlvdk", "bandaid", "vodka-rdna", "clancy"],
+      "links": {
+        "repo": "https://github.com/Alexr03/x3GPS",
+        "releases": "https://github.com/Alexr03/x3GPS/releases"
+      }
+    },
+    {
+      "id": "vipresence",
+      "nome": "VI-Presence",
+      "descricao": "Mostra no Discord o que você está fazendo no jogo (missão, passeio, menu), com tempo de jogo e botões. Uma DLL só, que se configura pelo VI-Presence.ini.",
+      "categoria": "diversao",
+      "imagem": "https://raw.githubusercontent.com/IkBrian/VI-Presence/HEAD/docs/modpage/banner.png",
+      "repo": "IkBrian/VI-Presence",
+      "licenca": "MIT",
+      "assets": "^VI-Presence\\.dll$",
+      "projetos": [
+        "larpcity",
+        "larpcity-neo",
+        "delusion",
+        "dilih",
+        "aura",
+        "stivenlvdk",
+        "bandaid",
+        "vodka",
+        "vodka-rdna",
+        "clancy"
+      ],
+      "naoTestado": [
+        "larpcity",
+        "larpcity-neo",
+        "delusion",
+        "dilih",
+        "aura",
+        "stivenlvdk",
+        "bandaid",
+        "vodka-rdna",
+        "clancy"
+      ],
+      "links": {
+        "repo": "https://github.com/IkBrian/VI-Presence",
+        "releases": "https://github.com/IkBrian/VI-Presence/releases"
+      }
+    },
+    {
+      "id": "spotifyradio",
+      "nome": "Spotify Radio",
+      "descricao": "Uma estação de rádio na roda do jogo que toca o seu Spotify do Windows, com nome da música e capa. Atualiza-se sozinho a partir do GitHub e guarda a versão anterior como .old.",
+      "categoria": "diversao",
+      "imagem": "https://raw.githubusercontent.com/c4k3ss/GTA-VI-Spotify-Radio/HEAD/docs/images/icon.png",
+      "repo": "c4k3ss/GTA-VI-Spotify-Radio",
+      "licenca": "MIT",
+      "assets": "^vi_radio\\.zip$",
+      "projetos": [
+        "larpcity",
+        "larpcity-neo",
+        "delusion",
+        "dilih",
+        "aura",
+        "stivenlvdk",
+        "bandaid",
+        "vodka",
+        "vodka-rdna",
+        "clancy"
+      ],
+      "naoTestado": ["delusion", "dilih", "aura", "stivenlvdk", "bandaid", "vodka-rdna", "clancy"],
+      "links": {
+        "repo": "https://github.com/c4k3ss/GTA-VI-Spotify-Radio",
+        "releases": "https://github.com/c4k3ss/GTA-VI-Spotify-Radio/releases"
+      }
+    },
+    {
+      "id": "localachievements",
+      "nome": "local-achievements",
+      "descricao": "Conquistas, checklist de 100% e mapa para o modo história. A pasta de fotos do mapa (local_achievements.pak, uns 650 MB) é um arquivo à parte: sem ela tudo funciona, só o mapa fica sem fotos.",
+      "categoria": "diversao",
+      "imagem": "https://raw.githubusercontent.com/Kindeeer/local-achievements/HEAD/assets/banner-1280.png",
+      "repo": "Kindeeer/local-achievements",
+      "licenca": "GPL-3.0",
+      "assets": "^local-achievements-[\\d.]+\\.zip$",
+      "subpasta": "mods",
+      "incluir": "^local_achievements\\.dll$",
+      "projetos": [
+        "larpcity",
+        "larpcity-neo",
+        "delusion",
+        "dilih",
+        "aura",
+        "stivenlvdk",
+        "bandaid",
+        "vodka",
+        "vodka-rdna",
+        "clancy"
+      ],
+      "naoTestado": ["delusion", "dilih", "aura", "stivenlvdk", "bandaid", "vodka-rdna", "clancy"],
+      "links": {
+        "repo": "https://github.com/Kindeeer/local-achievements",
+        "releases": "https://github.com/Kindeeer/local-achievements/releases"
+      }
+    },
+    {
+      "id": "vicenativeels",
+      "nome": "ViceNativeELS",
+      "descricao": "Luzes e sirene de emergência no estilo ELS para as viaturas do jogo. É um plugin do ViceHook.",
+      "categoria": "jogabilidade",
+      "repo": "paulohenriquekavasouza/vicenativeels",
+      "licenca": "MIT",
+      "assets": "^ViceNativeELS\\.asi$",
+      "requer": ["vicehook"],
+      "projetos": [
+        "larpcity",
+        "larpcity-neo",
+        "delusion",
+        "dilih",
+        "aura",
+        "stivenlvdk",
+        "bandaid",
+        "vodka",
+        "vodka-rdna",
+        "clancy"
+      ],
+      "naoTestado": ["delusion", "dilih", "aura", "stivenlvdk", "bandaid", "clancy"],
+      "links": {
+        "repo": "https://github.com/paulohenriquekavasouza/vicenativeels",
+        "releases": "https://github.com/paulohenriquekavasouza/vicenativeels/releases"
+      }
     }
   ]
 }
