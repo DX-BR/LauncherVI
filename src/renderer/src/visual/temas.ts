@@ -29,7 +29,8 @@ const TEMAS: Record<string, TemaProjeto> = {
     brilho: '#6dffd0',
     lema: 'RTX · FRAME GEN · GDK'
   },
-  gimzzylarp: { de: '#ffb02e', para: '#4a1260', brilho: '#ffd36b', lema: 'NVIDIA · F10 MENU' }
+  gimzzylarp: { de: '#ffb02e', para: '#4a1260', brilho: '#ffd36b', lema: 'NVIDIA · F10 MENU' },
+  kelvaroq: { de: '#3dd6ff', para: '#1b1f6b', brilho: '#7be4ff', lema: 'D3D12 · DLSS · FSR · XESS' }
 }
 
 const RESERVA: Omit<TemaProjeto, 'lema'>[] = [

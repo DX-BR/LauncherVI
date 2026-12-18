@@ -29,6 +29,7 @@ const REPOS = [
     'iceboerg00/larp-amd',
     'nogueiraaaabb/aura',
     'larp-more-better/larp-more-better',
+    'fablinoo/kelvaroq',
 ];
 const FRESCA = 120;      // segundos em que a resposta guardada vale sem perguntar ao GitHub
 const FRESCA_404 = 120;  // repositório não encontrado: confere de novo depois disso

@@ -409,6 +409,31 @@
         "repo": "https://git.gtahub.st/gimzzy/GimzzyLarp",
         "releases": "https://git.gtahub.st/gimzzy/GimzzyLarp/releases"
       }
+    },
+    {
+      "id": "kelvaroq",
+      "nome": "Kelvaroq",
+      "descricao": "Motor em Rust para rodar a versão Xbox Series do jogo no Windows com Direct3D 12, com launcher próprio (biblioteca de jogos, configurações e menu F10 no jogo), DLSS, FSR e XeSS com geração de quadros, benchmark e preparo de shaders. Build de teste.",
+      "repo": "fablinoo/kelvaroq",
+      "licenca": "GPL-3.0",
+      "experimental": true,
+      "adaptador": "kelvaroq",
+      "requisitos": {
+        "gpu": ["nvidia", "amd", "intel"],
+        "avx2": true,
+        "observacao": "Placa com Direct3D 12 Shader Model 6.6 e mesh shaders (RTX 20, RX 6000, Intel Arc ou mais nova). Cada versão vai para uma pasta nova; configurações e saves ficam em %APPDATA% e %LOCALAPPDATA%\\Kelvaroq."
+      },
+      "variantes": [
+        {
+          "id": "padrao",
+          "nome": "Windows x64",
+          "asset": "^Kelvaroq-[\\w.-]+-windows-x64\\.zip$"
+        }
+      ],
+      "links": {
+        "repo": "https://github.com/fablinoo/kelvaroq",
+        "releases": "https://github.com/fablinoo/kelvaroq/releases"
+      }
     }
   ]
 }

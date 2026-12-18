@@ -66,6 +66,8 @@ const ASSETS_REAIS: Record<string, string[]> = {
     'GimzzyLarpV5.1.zip',
     'GimzzyLarpV4.8.zip'
   ],
+  // Coletados em 18/12/2026 (v0.3.1-test.46: o zip e o instalador .exe, que não pode casar).
+  kelvaroq: ['Kelvaroq-0.3.1-test.46-windows-x64.zip', 'KelvaroqSetup-0.3.1-test.46.exe'],
   // Coletados em 13/12/2026 (v0.1.0 e v0.1.1).
   // Coletados em 13/12/2026: cada placa sai numa release própria (v1.1.0, v1.1.0-amd, v1.1.0-rx580).
   aura: [
@@ -146,6 +148,7 @@ const ESPERADO: Record<string, Record<string, { completo: string[]; atualizacao?
       ]
     }
   },
+  kelvaroq: { padrao: { completo: ['Kelvaroq-0.3.1-test.46-windows-x64.zip'] } },
   aura: {
     nvidia: { completo: ['AURA-v1.1.0-NVIDIA-windows.zip', 'AURA-v1.0.3-windows-FULL.zip'] },
     amd: { completo: ['AURA-v1.1.0-AMD-windows.zip', 'AURA-v1.0.3-amd-EXPERIMENTAL-windows.zip'] },
@@ -161,7 +164,7 @@ const casam = (regex: string, nomes: string[]): string[] =>
 describe('catálogo embutido', () => {
   const catalogo = carregarCatalogo()
 
-  it('é válido e tem os 14 projetos', () => {
+  it('é válido e tem os 15 projetos', () => {
     expect(catalogo.projetos.map((p) => p.id)).toEqual([
       'larpcity',
       'delusion',
@@ -176,13 +179,15 @@ describe('catálogo embutido', () => {
       'larp-amd',
       'aura',
       'larp-more-better',
-      'gimzzylarp'
+      'gimzzylarp',
+      'kelvaroq'
     ])
     expect(catalogo.projetos.filter((p) => p.experimental).map((p) => p.id)).toEqual([
       'larpcity-neo',
       'vodka-rdna',
       'aura',
-      'gimzzylarp'
+      'gimzzylarp',
+      'kelvaroq'
     ])
   })
 

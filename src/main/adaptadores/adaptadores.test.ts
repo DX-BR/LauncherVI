@@ -14,6 +14,7 @@ import { definirGameExe, lerGameExe } from './dilih'
 import { lerTagBuild } from './larpAmd'
 import { lerVersaoJson } from './larpMoreBetter'
 import { lerVersaoChanges, pastaGimzzy } from './gimzzylarp'
+import { lerVersaoNotas, pastaKelvaroq } from './kelvaroq'
 import { lerScriptAura, SAVES_AURA } from './aura'
 import {
   ajustarConfigVodka,
@@ -918,5 +919,29 @@ describe('GimzzyLarp', () => {
       vi.unstubAllEnvs()
       await rm(dir, { recursive: true, force: true })
     }
+  })
+})
+
+describe('Kelvaroq', () => {
+  it('lê a tag da primeira linha do RELEASE_NOTES.md', () => {
+    expect(lerVersaoNotas('# Kelvaroq 0.3.1-test.46\n## Français\n')).toBe('v0.3.1-test.46')
+    expect(lerVersaoNotas('\uFEFF# Kelvaroq 1.0.0\r\n')).toBe('v1.0.0')
+    expect(lerVersaoNotas('# Outra coisa 1.0')).toBeNull()
+  })
+
+  it('cada versão vai para uma pasta nova e o launcher próprio é aberto', () => {
+    const ad = adaptadorDe('kelvaroq')
+    const plano = ad.planejarAtualizacao(inst('v0.3.1-test.45'), nova('v0.3.1-test.46', false))
+    expect(plano.modo).toBe('pasta-nova')
+    expect(ad.consoles).toEqual([])
+    expect(ad.precisaPastaJogo('launcher')).toBe(false)
+    const cmd = ad.launch('C:\\apps\\kelvaroq', {
+      console: 'series-x',
+      modo: 'launcher',
+      pastaJogo: null
+    })
+    expect(cmd.arquivo).toBe(join('C:\\apps\\kelvaroq', 'Kelvaroq.exe'))
+    expect(cmd.codigoDoJogo).toBe(false)
+    expect(ad.pastasLogs('C:\\apps\\kelvaroq')[0]).toBe(pastaKelvaroq())
   })
 })

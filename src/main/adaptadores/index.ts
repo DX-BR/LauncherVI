@@ -4,6 +4,7 @@ import { bandaid } from './bandaid'
 import { clancy } from './clancy'
 import { delusion } from './delusion'
 import { dilih } from './dilih'
+import { kelvaroq } from './kelvaroq'
 import { larpAmd } from './larpAmd'
 import { gimzzylarp } from './gimzzylarp'
 import { larpMoreBetter } from './larpMoreBetter'
@@ -28,7 +29,8 @@ const ADAPTADORES: Record<NomeAdaptador, Adapter> = {
   stivenlvdk,
   aura,
   'larp-more-better': larpMoreBetter,
-  gimzzylarp
+  gimzzylarp,
+  kelvaroq
 }
 
 export function adaptadorDe(nome: NomeAdaptador): Adapter {

@@ -6,7 +6,7 @@ Launcher para Windows que instala, atualiza e inicia os projetos baseados no `la
 
 > **In English:** LauncherVI is a Windows launcher that installs, updates and starts the community
 > projects built on `larp` (LarpCity, Delusion, DropItLikeItsHot, VODKA, Clancy, Bandaid, LarpCity Neo, MiniXS,
-> StivenLVDK, vodka-rdna, larp-amd, AURA, larp-more-better and GimzzyLarp).
+> StivenLVDK, vodka-rdna, larp-amd, AURA, larp-more-better, GimzzyLarp and Kelvaroq).
 > It downloads each project's public GitHub release, checks its SHA-256 and points it at the game folder you
 > already have. It does not ship any game files. Download the installer from
 > [Releases](https://github.com/DX-BR/LauncherVI/releases/latest); the app is available in Portuguese, English and Spanish.
@@ -81,8 +81,9 @@ para o repositório dele.
 | AURA             | [nogueiraaaabb/aura](https://github.com/nogueiraaaabb/aura)                               | GPL-3.0-or-later |
 | larp-more-better | [larp-more-better/larp-more-better](https://github.com/larp-more-better/larp-more-better) | GPL-3.0          |
 | GimzzyLarp       | [gimzzy/GimzzyLarp](https://git.gtahub.st/gimzzy/GimzzyLarp)                              | GPL-3.0-or-later |
+| Kelvaroq         | [fablinoo/kelvaroq](https://github.com/fablinoo/kelvaroq)                                 | GPL-3.0          |
 
-Todos derivam do `larp`, a camada de compatibilidade Xbox Series → Windows D3D12. As fotos das capas têm
+Todos, exceto o Kelvaroq (motor próprio), derivam do `larp`, a camada de compatibilidade Xbox Series → Windows D3D12. As fotos das capas têm
 os créditos em [`src/renderer/src/assets/fotos/CREDITOS.md`](src/renderer/src/assets/fotos/CREDITOS.md).
 O LauncherVI também é GPL-3.0-or-later.
 
