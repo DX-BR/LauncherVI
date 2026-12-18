@@ -11,11 +11,9 @@ Todas do [Unsplash](https://unsplash.com), sob a [Licença Unsplash](https://uns
 | `vodka.jpg`            | [The Carlyle com neon, Ocean Drive](https://unsplash.com/photos/nkbd_H3g1LM)                | [Zoshua Colah](https://unsplash.com/@zoshuacolah)       |
 | `clancy.jpg`           | [The Carlyle à noite, Ocean Drive](https://unsplash.com/photos/RvoETm5ZAJM)                 | [Zoshua Colah](https://unsplash.com/@zoshuacolah)       |
 | `bandaid.jpg`          | [Duas palmeiras contra o céu rosa](https://unsplash.com/photos/44wqk8BpPwg)                 | [kilarov](https://unsplash.com/@kilarov345)             |
-| `minixs.jpg`           | [Neon do Colony Hotel, Ocean Drive](https://unsplash.com/photos/SZU1I_shDmU)                | [Marcelo Cidrack](https://unsplash.com/@marcelocidrack) |
 | `larpcity-neo.jpg`     | [Leslie Hotel à noite, Ocean Drive](https://unsplash.com/photos/EQm0ctEJa2A)                | [Zoshua Colah](https://unsplash.com/@zoshuacolah)       |
 | `stivenlvdk.jpg`       | [Eternity Now à noite, Miami Beach](https://unsplash.com/photos/eALJJploqvk)                | [Andre Benz](https://unsplash.com/@trapnation)          |
 | `vodka-rdna.jpg`       | [The Carlyle com neon verde, Ocean Drive](https://unsplash.com/photos/NzE3aKgQYSY)          | [Zoshua Colah](https://unsplash.com/@zoshuacolah)       |
-| `larp-amd.jpg`         | [Tropics Hotel com neon, Miami Beach](https://unsplash.com/photos/Um9AkOiIDcU)              | [Ryan Spencer](https://unsplash.com/@zombience)         |
 | `aura.jpg`             | [Palmeiras no fim de tarde, Miami](https://unsplash.com/photos/VgpCd8iIN14)                 | [Marcos Rivas](https://unsplash.com/@marcosrivas)       |
 | `larp-more-better.jpg` | [Ocean Drive à noite, palmeiras com luzes](https://unsplash.com/photos/M99uIpg7PGM)         | [Sunira Moses](https://unsplash.com/@sunira)            |
 | `gimzzylarp.jpg`       | [Waldorf Towers Hotel à noite, Ocean Drive](https://unsplash.com/photos/U9MMLQwMcG4)        | [Sunira Moses](https://unsplash.com/@sunira)            |

@@ -37,8 +37,6 @@ const ASSETS_REAIS: Record<string, string[]> = {
     'sha256-amd.txt',
     'sha256.txt'
   ],
-  // Coletados em 10/12/2026: todas as releases (estáveis, rc e test) trazem só estes dois.
-  minixs: ['MiniXS.exe', 'MiniXS.exe.sha256'],
   // Coletados em 13/12/2026 (a StivenLarp v1.x é a versão antiga, com outro núcleo).
   stivenlvdk: [
     'StivenLVDK-v3.7.zip',
@@ -84,16 +82,6 @@ const ASSETS_REAIS: Record<string, string[]> = {
     'amd-SHA256SUMS.txt',
     'rx580-SHA256SUMS.txt',
     'my-setup-SHA256SUMS.txt'
-  ],
-  // As releases antigas (larp-amd-fix-*) tinham outro formato (larp.exe e launch.ps1 soltos).
-  'larp-amd': [
-    'larp-amd-4.7.3.zip',
-    'larp-amd-4.6.zip',
-    'larp-amd-fix-4.5.1.zip',
-    'larp-amd-fix-4.3-test1.zip',
-    'larp.exe',
-    'launch.ps1',
-    'options.ini'
   ]
 }
 
@@ -133,10 +121,8 @@ const ESPERADO: Record<string, Record<string, { completo: string[]; atualizacao?
     },
     amd: { completo: ['larpcity-neo-t5-windows-amd-FULL.zip'] }
   },
-  minixs: { padrao: { completo: ['MiniXS.exe'] } },
   stivenlvdk: { padrao: { completo: ['StivenLVDK-v3.7.zip', 'StivenLVDK-v2.0.zip'] } },
   'vodka-rdna': { padrao: { completo: ['vodka-rdna-win64.zip'] } },
-  'larp-amd': { padrao: { completo: ['larp-amd-4.7.3.zip', 'larp-amd-4.6.zip'] } },
   'larp-more-better': { padrao: { completo: ['larp-more-better-v0.6.3-universal.zip'] } },
   gimzzylarp: {
     padrao: {
@@ -173,10 +159,8 @@ describe('catálogo embutido', () => {
       'clancy',
       'bandaid',
       'larpcity-neo',
-      'minixs',
       'stivenlvdk',
       'vodka-rdna',
-      'larp-amd',
       'aura',
       'larp-more-better',
       'gimzzylarp',

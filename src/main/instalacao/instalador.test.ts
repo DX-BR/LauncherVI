@@ -217,51 +217,6 @@ describe('Instalador', () => {
     expect(await existe(join(raiz, 'backups', 'clancy'))).toBe(false)
   })
 
-  it('MiniXS: instala o exe solto com o Agility SDK e atualiza trocando só o exe', async () => {
-    // Saves e cache vão para %LOCALAPPDATA%\\LauncherVI\\dados\\minixs: dentro da pasta do teste.
-    vi.stubEnv('LOCALAPPDATA', join(raiz, 'Local'))
-    try {
-      const p = projeto('minixs')
-      const m = await montar(p, [
-        { tag: 'v2.1.0', zip: [], solto: { nome: 'MiniXS.exe', dados: 'exe v1' } },
-        { tag: 'v2.1.1', zip: [], solto: { nome: 'MiniXS.exe', dados: 'exe v2' } }
-      ])
-      await m.instalador.instalar(p, 'padrao')
-      const ini = await m.esperar()
-      const pasta = join(raiz, 'apps', 'minixs', 'v2.1.0')
-      expect(ini.pasta).toBe(pasta)
-      expect(await ler(pasta, 'MiniXS.exe')).toBe('exe v1')
-      expect(await ler(pasta, 'D3D12', 'D3D12Core.dll')).toBe('dll')
-      expect(m.executados).toEqual([{ arquivo: join(pasta, 'MiniXS.exe'), args: ['get-d3d12'] }])
-      await writeFile(join(pasta, 'controls.ini'), 'meus controles')
-
-      m.publicarNova('v2.1.1')
-      await m.instalador.atualizar(p)
-      const fim = await m.esperar()
-      expect(fim.pasta).toBe(pasta)
-      expect(await ler(pasta, 'MiniXS.exe')).toBe('exe v2')
-      expect(await ler(pasta, 'controls.ini')).toBe('meus controles')
-      expect(await ler(pasta, 'D3D12', 'D3D12Core.dll')).toBe('dll')
-      expect(m.executados).toHaveLength(2)
-      expect((await m.instalador.listar([p]))[0]).toMatchObject({ tag: 'v2.1.1', pasta })
-
-      // Saves fora da instalação: entram no backup e saem com "apagar saves".
-      const saves = join(raiz, 'Local', 'LauncherVI', 'dados', 'minixs', 'data')
-      await mkdir(saves, { recursive: true })
-      await writeFile(join(saves, 'save.dat'), 'meu save')
-      const r = await m.instalador.desinstalar(p, { apagarSaves: false })
-      expect(await existe(pasta)).toBe(false)
-      expect(await existe(join(saves, 'save.dat'))).toBe(true)
-      expect(r.backup).toBeDefined()
-
-      await m.instalador.instalar(p, 'padrao')
-      await m.esperar()
-      await m.instalador.desinstalar(p, { apagarSaves: true })
-      expect(await existe(saves)).toBe(false)
-    } finally {
-      vi.unstubAllEnvs()
-    }
-  })
 
   it('DropItLikeItsHot: pasta nova por versão, copia os saves e guarda só a anterior', async () => {
     const p = projeto('dilih')

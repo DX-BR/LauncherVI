@@ -11,7 +11,6 @@ import type { VersaoNova } from './tipos'
 import { lerChaveIni, mesclarOptionsIni } from './bandaid'
 import { lerGameDirClancy } from './clancy'
 import { definirGameExe, lerGameExe } from './dilih'
-import { lerTagBuild } from './larpAmd'
 import { lerVersaoJson } from './larpMoreBetter'
 import { lerVersaoChanges, pastaGimzzy } from './gimzzylarp'
 import { lerVersaoNotas, pastaKelvaroq } from './kelvaroq'
@@ -75,9 +74,7 @@ describe('outros adaptadores', () => {
     expect(modo('clancy')).toBe('por-cima')
     expect(modo('dilih')).toBe('pasta-nova')
     expect(modo('neo')).toBe('pasta-nova')
-    expect(modo('minixs')).toBe('por-cima')
     expect(modo('vodka-rdna')).toBe('por-cima')
-    expect(modo('larp-amd')).toBe('por-cima')
     expect(modo('stivenlvdk')).toBe('por-cima')
     expect(modo('aura')).toBe('pasta-nova')
     expect(modo('larp-more-better')).toBe('pasta-nova')
@@ -415,130 +412,6 @@ describe('comandoPowerShell', () => {
   })
 })
 
-describe('MiniXS', () => {
-  const ad = adaptadorDe('minixs')
-
-  async function comRaiz<T>(fn: (raiz: string) => Promise<T>): Promise<T> {
-    const raiz = await mkdtemp(join(tmpdir(), 'lvi-minixs-'))
-    vi.stubEnv('LOCALAPPDATA', join(raiz, 'Local'))
-    try {
-      return await fn(raiz)
-    } finally {
-      vi.unstubAllEnvs()
-      await rm(raiz, { recursive: true, force: true })
-    }
-  }
-
-  /** Executor falso: o get-d3d12 cria D3D12\D3D12Core.dll como o de verdade. */
-  function contexto(
-    gpu: 'nvidia' | 'amd' | 'intel' | null,
-    saida: (args: string[]) => number = () => 0
-  ) {
-    const chamadas: { arquivo: string; args: string[]; env?: Record<string, string> }[] = []
-    const ctx = {
-      projeto: {} as never,
-      pastaJogo: null,
-      gpu,
-      etapa: vi.fn(),
-      avisar: vi.fn(),
-      executar: vi.fn(
-        async (
-          arquivo: string,
-          args: string[],
-          op: { cwd: string; env?: Record<string, string> }
-        ) => {
-          chamadas.push({ arquivo, args, ...(op.env && { env: op.env }) })
-          const codigo = saida(args)
-          if (codigo === 0 && args[0] === 'get-d3d12') {
-            await mkdir(join(op.cwd, 'D3D12'), { recursive: true })
-            await writeFile(join(op.cwd, 'D3D12', 'D3D12Core.dll'), 'dll')
-          }
-          return { codigo, log: 'x.log', final: codigo ? 'falhou\nlinha final' : '' }
-        }
-      )
-    }
-    return { ctx, chamadas }
-  }
-
-  it('instala o Agility SDK e o DLSS numa placa NVIDIA', () =>
-    comRaiz(async (raiz) => {
-      const pasta = join(raiz, 'apps', 'minixs')
-      await mkdir(pasta, { recursive: true })
-      const { ctx, chamadas } = contexto('nvidia')
-      await ad.install(ctx, pasta)
-      expect(chamadas.map((c) => c.args)).toEqual([
-        ['get-d3d12'],
-        ['get-dlss', '--dir', join(pasta, 'dlss')]
-      ])
-      expect(chamadas[0]!.arquivo).toBe(join(pasta, 'MiniXS.exe'))
-      expect(chamadas[0]!.env).toMatchObject({
-        LARP_DATA_DIR: join(raiz, 'Local', 'LauncherVI', 'dados', 'minixs', 'data'),
-        VICTORY_HOME: pasta
-      })
-      expect(ctx.avisar).not.toHaveBeenCalled()
-    }))
-
-  it('placa AMD baixa o FSR; Intel ou desconhecida só o Agility SDK', () =>
-    comRaiz(async (raiz) => {
-      const pasta = join(raiz, 'apps', 'minixs')
-      await mkdir(pasta, { recursive: true })
-      const amd = contexto('amd')
-      await ad.install(amd.ctx, pasta)
-      expect(amd.chamadas.map((c) => c.args[0])).toEqual(['get-d3d12', 'get-fsr'])
-      expect(amd.chamadas[1]!.args).toEqual(['get-fsr', '--dir', join(pasta, 'fsr')])
-      for (const gpu of ['intel', null] as const) {
-        const c = contexto(gpu)
-        await ad.update(c.ctx, { pasta, modo: 'por-cima' })
-        expect(c.chamadas.map((x) => x.args[0])).toEqual(['get-d3d12'])
-      }
-    }))
-
-  it('sem o Agility SDK a instalação falha; DLSS que falha vira aviso', () =>
-    comRaiz(async (raiz) => {
-      const pasta = join(raiz, 'apps', 'minixs')
-      await mkdir(pasta, { recursive: true })
-      const semD3d = contexto('nvidia', (a) => (a[0] === 'get-d3d12' ? 1 : 0))
-      await expect(ad.install(semD3d.ctx, pasta)).rejects.toThrow(/Agility SDK.*saída 1/)
-      expect(semD3d.chamadas).toHaveLength(1)
-
-      const semDlss = contexto('nvidia', (a) => (a[0] === 'get-dlss' ? 2 : 0))
-      await ad.install(semDlss.ctx, pasta)
-      expect(semDlss.ctx.avisar).toHaveBeenCalledWith(expect.stringMatching(/DLSS não foi baixado/))
-    }))
-
-  it('joga com play, o exe do jogo e as pastas próprias', () =>
-    comRaiz(async (raiz) => {
-      const pasta = join('apps', 'minixs')
-      const dados = join(raiz, 'Local', 'LauncherVI', 'dados', 'minixs')
-      const s = ad.launch(pasta, { console: 'series-s', modo: 'launcher', pastaJogo: 'D:\\Jogo' })
-      expect(s).toEqual({
-        arquivo: join(pasta, 'MiniXS.exe'),
-        args: ['play', join('D:\\Jogo', 'game_scarlett_master.exe'), '--series-s'],
-        cwd: pasta,
-        env: {
-          LARP_DATA_DIR: join(dados, 'data'),
-          LARP_CACHE_DIR: join(dados, 'cache'),
-          VICTORY_HOME: pasta
-        },
-        descricao: 'MiniXS.exe play --series-s',
-        codigoDoJogo: true
-      })
-      const x = ad.launch(pasta, { console: 'series-x', modo: 'launcher', pastaJogo: 'D:\\Jogo' })
-      expect(x.args).toEqual(['play', join('D:\\Jogo', 'game_scarlett_master.exe')])
-      expect(ad.precisaPastaJogo('launcher')).toBe(true)
-      expect(ad.consoles).toEqual(['series-x', 'series-s'])
-      expect(ad.ferramenta?.exe).toBe('MiniXS.exe')
-      expect(ad.ferramenta?.ambiente?.(pasta)).toEqual(s.env)
-      expect(await ad.pastasCache(pasta)).toEqual([
-        { caminho: join(dados, 'cache'), rotulo: 'Shaders e pipelines', externa: true }
-      ])
-      expect(await ad.savesExternos?.(pasta)).toEqual([
-        { caminho: join(dados, 'data'), nome: 'minixs-data', doLauncher: true }
-      ])
-      expect(ad.pastasLogs(pasta)).toEqual([join(pasta, 'logs')])
-    }))
-})
-
 describe('vodka-rdna', () => {
   const ad = adaptadorDe('vodka-rdna')
   const pasta = join('apps', 'vodka-rdna')
@@ -606,64 +479,6 @@ describe('vodka-rdna', () => {
     } finally {
       await rm(dir, { recursive: true, force: true })
     }
-  })
-})
-
-describe('larp-amd', () => {
-  const ad = adaptadorDe('larp-amd')
-  const pasta = join('apps', 'larp-amd')
-
-  it('lê a tag do BUILD.txt', () => {
-    expect(
-      lerTagBuild(
-        'larp.exe built from github.com/iceboerg00/larp-amd, tag amd-4.7.3, commit 3b762b7 (Windows x64).'
-      )
-    ).toBe('amd-4.7.3')
-    expect(lerTagBuild('tag amd-4.7')).toBe('amd-4.7')
-    expect(lerTagBuild('sem versão')).toBeNull()
-  })
-
-  it('lerVersao pelo BUILD.txt da instalação (o launcher dele se atualiza sozinho)', async () => {
-    const dir = await mkdtemp(join(tmpdir(), 'lvi-larpamd-'))
-    try {
-      expect(await ad.lerVersao?.(dir)).toBeNull()
-      await writeFile(join(dir, 'BUILD.txt'), 'larp.exe built from x, tag amd-4.7.2, commit 1\r\n')
-      expect(await ad.lerVersao?.(dir)).toBe('amd-4.7.2')
-    } finally {
-      await rm(dir, { recursive: true, force: true })
-    }
-  })
-
-  it('direto pelo launch2.ps1; launcher pelo launcher.cmd', () => {
-    const s = ad.launch(pasta, { console: 'series-s', modo: 'direto', pastaJogo: 'D:\\J' })
-    expect(s).toEqual({
-      arquivo: join(pasta, 'bin', 'launch2.ps1'),
-      args: ['-SeriesS'],
-      cwd: pasta,
-      descricao: 'series-s.cmd',
-      codigoDoJogo: true
-    })
-    expect(ad.launch(pasta, { console: 'series-x', modo: 'direto', pastaJogo: null }).args).toEqual(
-      []
-    )
-    const l = ad.launch(pasta, { console: 'series-x', modo: 'launcher', pastaJogo: null })
-    expect(l.arquivo).toBe(join(pasta, 'bin', 'launcher2.ps1'))
-    expect(l.args).toEqual([])
-    expect(l.codigoDoJogo).toBe(false)
-    expect(ad.precisaPastaJogo('direto')).toBe(true)
-    expect(ad.precisaPastaJogo('launcher')).toBe(false)
-  })
-
-  it('preserva o mesmo que o update.ps1 dele', () => {
-    expect(ad.preservar).toEqual([
-      'options.ini',
-      'launcher.ini',
-      'game-dir.txt',
-      'controls.ini',
-      'bindings.ini'
-    ])
-    expect(ad.subpastaZip).toBeUndefined()
-    expect(ad.ferramenta).toEqual({ exe: join('bin', 'larp.exe'), nvProfile: true, zipLogs: true })
   })
 })
 

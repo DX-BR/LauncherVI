@@ -18,10 +18,8 @@ const TEMAS: Record<string, TemaProjeto> = {
   clancy: { de: '#19d18c', para: '#0b6e8a', brilho: '#3dffb0', lema: 'ANY DX12 GPU' },
   bandaid: { de: '#ff6fa8', para: '#ffb35c', brilho: '#ff8fbd', lema: 'PERFORMANCE' },
   'larpcity-neo': { de: '#c6ff3d', para: '#0fb5c9', brilho: '#d8ff6b', lema: 'C++ · EXPERIMENTAL' },
-  minixs: { de: '#8a5cff', para: '#1fd1a5', brilho: '#a98bff', lema: 'LOW VRAM · NVIDIA · AMD' },
   stivenlvdk: { de: '#ff2e93', para: '#1a0a14', brilho: '#ff8cc2', lema: 'VODKA + LARP · PT-BR' },
   'vodka-rdna': { de: '#ff3b3b', para: '#3157ff', brilho: '#ff6b6b', lema: 'VODKA · AMD RADEON' },
-  'larp-amd': { de: '#ed1c24', para: '#5a0d12', brilho: '#ff5a5f', lema: 'RADEON · RX 6000+' },
   aura: { de: '#7f5cff', para: '#0e1a3a', brilho: '#a8c7ff', lema: 'GTX 16 · RX 580 · RX 6000+' },
   'larp-more-better': {
     de: '#2fd6a3',

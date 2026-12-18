@@ -61,7 +61,6 @@ describe('ConfigJogo', () => {
     expect(ids).not.toContain('vodka')
     expect(ids).toContain('larpcity')
     expect(ids).toContain('bandaid')
-    expect(ids).toContain('minixs')
     // Não instalado: sem informação.
     expect(await c.info(projeto('bandaid'))).toBeNull()
   })

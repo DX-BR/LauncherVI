@@ -143,15 +143,6 @@ describe('Jogador', () => {
       expect((await jogador.recursos(projeto('larpcity'))).semMods).toBe(false)
     })
 
-    it('larp-amd pelo launcher: vai pelo modo direto sem trocar o modo escolhido', async () => {
-      await mkdir(join(pastaInst, 'bin'), { recursive: true })
-      await writeFile(join(pastaInst, 'bin', 'launch2.ps1'), 'Start-Process larp.exe')
-      const { jogador, comandos, salvas } = montar('larp-amd', { temMods: async () => true })
-      await jogador.jogar(projeto('larp-amd'), { modo: 'launcher', semMods: true })
-      expect(comandos[0]?.env?.['LVI_SCRIPT']).toBe(join(pastaInst, 'bin', 'launch2.ps1'))
-      expect(salvas['larp-amd']?.modo).toBe('launcher')
-    })
-
     it('VODKA: vai pelo modo direto com LARP_NO_MODS=1 no vodka.exe', async () => {
       const { jogador, comandos, salvas } = montar('vodka', { temMods: async () => true })
       expect((await jogador.recursos(projeto('vodka'))).semMods).toBe(true)
@@ -460,34 +451,6 @@ describe('Jogador', () => {
     expect(del.configurar?.pendente).toMatch(/SDL3/)
     const vodka = await montar('vodka').jogador.recursos(projeto('vodka'))
     expect(vodka).toMatchObject({ modos: ['launcher', 'direto'], zipLogs: false })
-  })
-
-  it('MiniXS: joga com play e as pastas próprias; zip-logs com o mesmo ambiente', async () => {
-    const chamadas: { args: string[]; env?: Record<string, string> }[] = []
-    // Como o zip-logs de verdade: grava na pasta acima do exe, fora da instalação.
-    const zip = join(pastaInst, '..', 'larp-logs-1.zip')
-    const { jogador, comandos } = montar('minixs', {
-      executar: async (_a, args, op) => {
-        chamadas.push({ args, ...(op.env && { env: op.env }) })
-        await writeFile(zip, 'zip')
-        await writeFile(join(base, 'x.log'), `Wrote ${zip}\n`)
-        return { codigo: 0, log: join(base, 'x.log'), final: '' }
-      }
-    })
-    await jogador.jogar(projeto('minixs'), { console: 'series-s' })
-    const dados = join(base, 'local', 'LauncherVI', 'dados', 'minixs')
-    expect(comandos[0]).toMatchObject({
-      arquivo: join(pastaInst, 'MiniXS.exe'),
-      args: ['play', join(pastaJogo, 'game_scarlett_master.exe'), '--series-s'],
-      env: { LARP_DATA_DIR: join(dados, 'data'), VICTORY_HOME: pastaInst }
-    })
-    const r = await jogador.zipLogs(projeto('minixs'))
-    expect(r.ok).toBe(true)
-    // O zip vem para a pasta de logs da instalação.
-    expect(r.caminho).toBe(join(pastaInst, 'logs', 'larp-logs-1.zip'))
-    expect(await readFile(r.caminho!, 'utf8')).toBe('zip')
-    expect(await readdir(join(pastaInst, '..'))).toEqual(['x'])
-    expect(chamadas[0]).toEqual({ args: ['zip-logs'], env: comandos[0]!.env })
   })
 
   it('configurar abre o configure.cmd com -GameDir', async () => {

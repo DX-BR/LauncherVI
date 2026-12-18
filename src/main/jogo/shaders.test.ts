@@ -162,16 +162,6 @@ describe('adaptadores', () => {
     expect(prep?.comando).toBeUndefined()
   })
 
-  it('MiniXS: play --preload com o ambiente dele', () => {
-    const c = adaptadorDe('minixs').preparo?.comando?.(pastaInst, op)
-    expect(c?.args).toEqual([
-      'play',
-      join('D:\\Jogo', 'game_scarlett_master.exe'),
-      '--preload',
-      '--series-s'
-    ])
-    expect(c?.env).toMatchObject({ LARP_PRELOAD_THREADS: 'max', VICTORY_HOME: pastaInst })
-  })
 
   it('DropItLikeItsHot só mostra o estado; Clancy, Bandaid e o vodka-rdna não preparam', () => {
     const dilih = adaptadorDe('dilih').preparo

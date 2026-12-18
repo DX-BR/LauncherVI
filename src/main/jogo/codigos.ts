@@ -41,7 +41,6 @@ const usaOptionsIni = (a: Adaptador): boolean =>
   a === 'delusion' ||
   a === 'bandaid' ||
   a === 'neo' ||
-  a === 'larp-amd' ||
   a === 'stivenlvdk' ||
   a === 'larp-more-better' ||
   a === 'gimzzylarp'

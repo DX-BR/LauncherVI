@@ -70,7 +70,6 @@ const ASSETS_REAIS: Record<string, { sim: string[]; nao: string[] }> = {
   },
   runanywhere: { sim: ['RunAnywhere-1.0.0.zip'], nao: ['RunAnywhere-1.0.0.zip.sha256'] },
   vicemetric: { sim: ['ViceMetric.asi', 'ViceMetric.ini'], nao: [] },
-  viceradio: { sim: ['viceradio-2.0.0.zip'], nao: [] },
   // Do PortWatch (14/12/2026).
   achievements: { sim: ['SumoNoir-Achievements-3.1.1.zip'], nao: ['Achievements.dll'] },
   vibrant: { sim: ['VIbrant-v0.13.7.zip'], nao: [] },
@@ -96,8 +95,8 @@ describe('catalog/mods.json', () => {
         expect(adaptadorDe(projeto(id).adaptador).mods, `${m.id} em ${id}`).toBeDefined()
       }
     }
-    // O MiniXS não tem pasta mods própria (o núcleo dele lê só a %LOCALAPPDATA%\larp\mods).
-    expect(adaptadorDe(projeto('minixs').adaptador).mods).toBeUndefined()
+    // O Kelvaroq não tem pasta mods própria.
+    expect(adaptadorDe(projeto('kelvaroq').adaptador).mods).toBeUndefined()
     // VODKA e Clancy entraram em 14/12/2026 (a página Mods); o VODKA usa o mods_off do launcher dele.
     const vodka = adaptadorDe(projeto('vodka').adaptador).mods!
     expect(vodka.desligados?.('C:\\v')).toBe(join('C:\\v', 'mods_off'))
@@ -572,7 +571,7 @@ describe('GerenciadorMods', () => {
   it('não mexe nos mods com o jogo aberto; projeto sem pasta mods não tem info', async () => {
     const g = montar({}, { ocupado: 'Feche o jogo antes de mexer nos mods.' })
     await expect(g.instalar(projeto('larpcity'), 'vicehook')).rejects.toThrow(/Feche o jogo/)
-    expect(await g.info(projeto('minixs'))).toBeNull()
+    expect(await g.info(projeto('kelvaroq'))).toBeNull()
     expect(await g.info(projeto('delusion'))).toBeNull() // não instalado
     await expect(g.instalar(projeto('larpcity'), 'nada')).rejects.toThrow(/Mod desconhecido/)
   })
