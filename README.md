@@ -87,18 +87,18 @@ O LauncherVI também é GPL-3.0-or-later.
 
 ## Onde ficam os arquivos
 
-| Pasta                                          | O que guarda                                                                                                                                                                 |
-| :--------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `%LOCALAPPDATA%\LauncherVI\apps\<projeto>\`    | Instalações (uma subpasta por versão; a versão anterior fica como volta). A pasta de instalação pode ser trocada nas Configurações.                                          |
+| Pasta                                          | O que guarda                                                                                                                                                       |
+| :--------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `%LOCALAPPDATA%\LauncherVI\apps\<projeto>\`    | Instalações (uma subpasta por versão; a versão anterior fica como volta). A pasta de instalação pode ser trocada nas Configurações.                                |
 | `<instalação>\cache\`                          | Cache de shaders e pipelines de LarpCity, LarpCity Neo, Delusion, DropItLikeItsHot, Clancy e StivenLVDK (que também usa `cache-amd\`). Sai junto com a instalação. |
-| `%LOCALAPPDATA%\LauncherVI\dados\bandaid\`     | Saves (`data\`) e cache (`cache\`) do Bandaid, que não aceita pasta dentro da instalação.                                                                                    |
-| `%APPDATA%\app.skuza.vodka\`                   | Saves, cache e configuração do VODKA (do vodka-launcher, compartilhados com uma instalação dele fora do LauncherVI).                                                         |
-| `%APPDATA%\app.vglalala.vodka-rdna\`           | O mesmo para o vodka-rdna, que usa o vodka-launcher com uma pasta própria.                                                                                                   |
-| `%LOCALAPPDATA%\LauncherVI\backups\<projeto>\` | Backups dos saves (os 10 mais novos de cada projeto), feitos antes de atualizar, reparar, trocar de versão, apagar a versão anterior e desinstalar.                          |
-| `%LOCALAPPDATA%\LauncherVI\downloads\`         | Downloads em andamento (`.part`). O zip sai depois de instalado.                                                                                                             |
-| `%LOCALAPPDATA%\LauncherVI\cache\`             | Respostas da API do GitHub e do espelho, para abrir rápido e funcionar sem internet.                                                                                         |
-| `%LOCALAPPDATA%\LauncherVI\logs\`              | Log do launcher, das atualizações e de cada partida.                                                                                                                         |
-| `%APPDATA%\LauncherVI\preferencias.json`       | Preferências (pasta do jogo, idioma, último console de cada projeto...).                                                                                                     |
+| `%LOCALAPPDATA%\LauncherVI\dados\bandaid\`     | Saves (`data\`) e cache (`cache\`) do Bandaid, que não aceita pasta dentro da instalação.                                                                          |
+| `%APPDATA%\app.skuza.vodka\`                   | Saves, cache e configuração do VODKA (do vodka-launcher, compartilhados com uma instalação dele fora do LauncherVI).                                               |
+| `%APPDATA%\app.vglalala.vodka-rdna\`           | O mesmo para o vodka-rdna, que usa o vodka-launcher com uma pasta própria.                                                                                         |
+| `%LOCALAPPDATA%\LauncherVI\backups\<projeto>\` | Backups dos saves (os 10 mais novos de cada projeto), feitos antes de atualizar, reparar, trocar de versão, apagar a versão anterior e desinstalar.                |
+| `%LOCALAPPDATA%\LauncherVI\downloads\`         | Downloads em andamento (`.part`). O zip sai depois de instalado.                                                                                                   |
+| `%LOCALAPPDATA%\LauncherVI\cache\`             | Respostas da API do GitHub e do espelho, para abrir rápido e funcionar sem internet.                                                                               |
+| `%LOCALAPPDATA%\LauncherVI\logs\`              | Log do launcher, das atualizações e de cada partida.                                                                                                               |
+| `%APPDATA%\LauncherVI\preferencias.json`       | Preferências (pasta do jogo, idioma, último console de cada projeto...).                                                                                           |
 
 O espaço de cada item aparece em **Configurações → Armazenamento**, que também limpa o cache de um projeto,
 apaga a versão anterior guardada (com backup dos saves dela antes) e apaga downloads abandonados. A página de

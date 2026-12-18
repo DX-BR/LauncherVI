@@ -162,7 +162,6 @@ describe('adaptadores', () => {
     expect(prep?.comando).toBeUndefined()
   })
 
-
   it('DropItLikeItsHot só mostra o estado; Clancy, Bandaid e o vodka-rdna não preparam', () => {
     const dilih = adaptadorDe('dilih').preparo
     expect(dilih).toBeDefined()

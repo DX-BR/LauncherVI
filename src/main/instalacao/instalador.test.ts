@@ -217,7 +217,6 @@ describe('Instalador', () => {
     expect(await existe(join(raiz, 'backups', 'clancy'))).toBe(false)
   })
 
-
   it('DropItLikeItsHot: pasta nova por versão, copia os saves e guarda só a anterior', async () => {
     const p = projeto('dilih')
     const zip = (v: string): EntradaZip[] => [
