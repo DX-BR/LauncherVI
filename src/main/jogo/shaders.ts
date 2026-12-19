@@ -1,6 +1,6 @@
 // Preparar shaders antes de jogar (PLANO_RECURSOS etapa 6, A4 do relatório): o estado do cache lido
 // sem rodar nada, a preparação com progresso e o botão Parar.
-import { mkdir, stat, writeFile } from 'node:fs/promises'
+import { mkdir, open, stat, writeFile } from 'node:fs/promises'
 import { availableParallelism } from 'node:os'
 import { join } from 'node:path'
 import type { Projeto } from '@shared/catalog'
@@ -15,6 +15,12 @@ import type {
 } from '@shared/shaders'
 import type { Adapter, ComandoPreparo, PreparoShaders } from '../adaptadores/tipos'
 import { existe } from '../instalacao/pastas'
+import {
+  textoProblemas,
+  verificarSistema,
+  type RequisitoSistema,
+  type ResultadoSistema
+} from '../sistema/requisitos'
 import { processosPartida, type AlvoPartida, type ProcessosPartida } from './fechar'
 import {
   iniciarComSaida,
@@ -193,6 +199,8 @@ export interface OpcoesPreparador {
   prefs: (projetoId: string) => Promise<PrefsShaders>
   salvarPrefs: (projetoId: string, p: PrefsShaders) => Promise<void>
   notificar: (andamento: AndamentoShaders) => void
+  /** Confere PowerShell 7 e Visual C++ (veja `requisitosSistema` do adaptador). */
+  sistema?: (requisitos: readonly RequisitoSistema[]) => Promise<ResultadoSistema>
   // Pontos de troca para os testes.
   iniciar?: Iniciador
   processosPartida?: ProcessosPartida
@@ -200,6 +208,8 @@ export interface OpcoesPreparador {
   nucleos?: number
   /** Quanto esperar o processo sair sozinho depois de dizer que terminou (padrão: 20 s). */
   esperaFimMs?: number
+  /** Intervalo entre as leituras do arquivo de saída do projeto (padrão: 1 s). */
+  intervaloSaidaMs?: number
   /** Quanto esperar a janela fechar depois do pedido do Parar (padrão: 10 s). */
   esperaFecharMs?: number
   intervaloFecharMs?: number
@@ -336,9 +346,16 @@ export class PreparadorShaders {
         'Jogue uma vez antes: a preparação monta os pipelines que as partidas anotaram, e a 1ª partida é que faz essa lista.'
       )
 
+    const sistema = ad.requisitosSistema?.length
+      ? await (this.op.sistema ?? verificarSistema)(ad.requisitosSistema)
+      : null
+    if (sistema?.problemas.length)
+      throw new ErroShaders(textoProblemas(projeto.nome, sistema.problemas))
+
     const comando = prep.comando(inst.pasta, {
       console: await this.op.console(projeto),
       pastaJogo,
+      ...(sistema?.pwsh && { pwsh: sistema.pwsh }),
       threads: prefs.threads ?? 'padrao',
       nucleos: this.op.nucleos ?? availableParallelism()
     })
@@ -399,8 +416,48 @@ export class PreparadorShaders {
     r.alvo.raiz = proc.pid
     this.rodando.set(projeto.id, r)
     this.op.notificar(r.andamento)
+    if (prep.arquivoDeSaida) void this.acompanharArquivo(prep.arquivoDeSaida, inicio, r, aoLer)
     void proc.fim.then((codigo) => this.fim(projeto.id, r, codigo, lido.assinatura)).then(acabou)
     return r
+  }
+
+  /**
+   * Lê o progresso de um arquivo de saída que o projeto grava (veja `arquivoDeSaida`), uma vez por
+   * segundo, até a preparação acabar. Entrega cada linha nova a `aoLer`, como se viesse do processo.
+   */
+  private async acompanharArquivo(
+    achar: (desde: Date) => Promise<string | null>,
+    desde: Date,
+    r: Rodando,
+    aoLer: (linha: string) => void
+  ): Promise<void> {
+    let acabou = false
+    void r.acabou.then(() => (acabou = true))
+    let arquivo: string | null = null
+    let lido = 0
+    let resto = ''
+    while (!acabou) {
+      await new Promise((ok) => setTimeout(ok, this.op.intervaloSaidaMs ?? 1000))
+      try {
+        arquivo ??= await achar(desde)
+        if (!arquivo) continue
+        const tamanho = (await stat(arquivo)).size
+        if (tamanho <= lido) continue
+        const f = await open(arquivo, 'r')
+        try {
+          const buf = Buffer.alloc(tamanho - lido)
+          const { bytesRead } = await f.read(buf, 0, buf.length, lido)
+          lido += bytesRead
+          const linhas = (resto + buf.subarray(0, bytesRead).toString('utf8')).split(/\r\n|\r|\n/)
+          resto = linhas.pop() ?? ''
+          for (const l of linhas) aoLer(l)
+        } finally {
+          await f.close()
+        }
+      } catch {
+        // o arquivo some ou está travado por um instante: tenta de novo
+      }
+    }
   }
 
   private atualizar(r: Rodando, p: ProgressoLido): void {

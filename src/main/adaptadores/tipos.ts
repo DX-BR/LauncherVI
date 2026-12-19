@@ -4,6 +4,7 @@ import type { InfoAsset, ResumoVariante } from '@shared/releases'
 import type { ConsoleJogo, ModoJogo } from '@shared/jogo'
 import type { ThreadsShaders } from '@shared/shaders'
 import type { Executor } from '../instalacao/processos'
+import type { RequisitoSistema } from '../sistema/requisitos'
 
 /** O que o adaptador recebe para trabalhar. */
 export interface ContextoAdaptador {
@@ -67,6 +68,8 @@ export interface OpcoesLancamento {
   modo: ModoJogo
   /** Pasta do jogo válida (null se não escolhida). */
   pastaJogo: string | null
+  /** Caminho do `pwsh.exe` (PowerShell 7), preenchido quando o adaptador pede `pwsh`. */
+  pwsh?: string
 }
 
 /** Configuração interativa do próprio projeto, aberta num terminal visível. */
@@ -98,6 +101,8 @@ export interface OpcoesPreparo {
   console: ConsoleJogo
   /** Pasta do jogo válida (null se não escolhida). */
   pastaJogo: string | null
+  /** Caminho do `pwsh.exe` (PowerShell 7), preenchido quando o adaptador pede `pwsh`. */
+  pwsh?: string
   /** `maximo`: todas as threads lógicas; `padrao`: o que o projeto escolhe sozinho. */
   threads: ThreadsShaders
   /** Threads lógicas do processador. */
@@ -128,6 +133,12 @@ export interface PreparoShaders {
   precisaPastaJogo: boolean
   /** Comando que prepara; ausente: o launcher do projeto prepara sozinho antes de jogar. */
   comando?(pasta: string, op: OpcoesPreparo): ComandoPreparo
+  /**
+   * O script do projeto não repassa a saída do núcleo (o PREPARE_AMD.ps1 manda tudo para um arquivo
+   * de log e só mostra a última linha no fim): devolve esse arquivo (o mais novo, de `desde` em
+   * diante) para o LauncherVI acompanhar o progresso por ele. Null: ainda não existe.
+   */
+  arquivoDeSaida?(desde: Date): Promise<string | null>
   /** Linha da saída que diz que terminou: se o processo não sair sozinho, o LauncherVI encerra. */
   fim?: RegExp
 }
@@ -182,6 +193,11 @@ export interface Adapter {
   modos?: readonly ModoJogo[]
   /** Sem a pasta do jogo não dá para jogar no modo dado (o projeto não pergunta sozinho). */
   precisaPastaJogo(modo: ModoJogo): boolean
+  /**
+   * O que precisa estar instalado no Windows para jogar e preparar shaders (PowerShell 7, Visual
+   * C++). O LauncherVI confere antes e recusa com o link de instalação se faltar.
+   */
+  requisitosSistema?: readonly RequisitoSistema[]
   /** Comando que inicia o jogo. */
   launch(pasta: string, op: OpcoesLancamento): ComandoJogo
   configuracao?: ConfiguracaoInterativa

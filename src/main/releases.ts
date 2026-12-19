@@ -3,6 +3,7 @@ import type { AssetGh, InfoAsset, ListaVersoes, ReleaseGh, ResumoProjeto } from 
 import type { ClienteGitHub, ResultadoReleases } from './github/cliente'
 import { urlDownloadEspelho, urlDownloadGitHub } from './github/espelho'
 import { hashDaApi, hashParaAsset } from './github/hashes'
+import { nomeDoZipDasPartes } from './github/partes'
 import { escolherRelease } from './github/selecao'
 
 /**
@@ -74,6 +75,13 @@ export async function resumirProjeto(
     return { sha256: null, fonteHash: null }
   }
 
+  // Variante em partes: o hash de cada parte (catálogo ou API) e o do zip inteiro (catálogo)
+  // precisam existir antes de a versão ser oferecida.
+  const temHash = (release: ReleaseGh, asset: AssetGh): boolean =>
+    Boolean(projeto.hashes?.[release.tag]?.[asset.nome] ?? hashDaApi(asset))
+  const temHashZip = (release: ReleaseGh, nomeZip: string): boolean =>
+    Boolean(projeto.hashesZip?.[release.tag]?.[nomeZip])
+
   const infoAsset = async (release: ReleaseGh, asset: AssetGh): Promise<InfoAsset> => {
     const hash = await hashDoAsset(release, asset)
     const gh = urlGitHub(release, asset)
@@ -95,14 +103,33 @@ export async function resumirProjeto(
     }
   }
 
+  // Zip em partes: um asset só, com o nome, o hash e o tamanho do zip inteiro e as partes dentro.
+  const infoZipEmPartes = async (
+    release: ReleaseGh,
+    partes: AssetGh[],
+    nomeZip: string
+  ): Promise<InfoAsset> => {
+    const infos = await Promise.all(partes.map((p) => infoAsset(release, p)))
+    return {
+      nome: nomeZip,
+      tamanho: infos.reduce((soma, p) => soma + p.tamanho, 0),
+      url: infos[0]!.url,
+      sha256: projeto.hashesZip![release.tag]![nomeZip]!,
+      fonteHash: 'catalogo',
+      partes: infos
+    }
+  }
+
   const variantes = await Promise.all(
     projeto.variantes.map(async (v) => {
-      const escolha = escolherRelease(releases, v, incluirPreRelease)
+      const escolha = escolherRelease(releases, v, incluirPreRelease, temHash, temHashZip)
       if (!escolha) {
-        const soEmTeste = !incluirPreRelease && escolherRelease(releases, v, true) !== null
+        const soEmTeste =
+          !incluirPreRelease && escolherRelease(releases, v, true, temHash, temHashZip) !== null
         return { varianteId: v.id, nome: v.nome, ...(soEmTeste && { soEmTeste }) }
       }
-      const { release, asset, assetAtualizacao } = escolha
+      const { release, asset, partes, assetAtualizacao } = escolha
+      const nomeZip = partes ? nomeDoZipDasPartes(asset.nome) : null
       return {
         varianteId: v.id,
         nome: v.nome,
@@ -114,7 +141,10 @@ export async function resumirProjeto(
           notas: release.notas,
           url: release.url
         },
-        asset: await infoAsset(release, asset),
+        asset:
+          partes && nomeZip
+            ? await infoZipEmPartes(release, partes, nomeZip)
+            : await infoAsset(release, asset),
         ...(assetAtualizacao && { assetAtualizacao: await infoAsset(release, assetAtualizacao) })
       }
     })
@@ -138,7 +168,10 @@ export async function listarVersoes(
   { forcar = false }: { forcar?: boolean } = {}
 ): Promise<ListaVersoes> {
   const r = await listarDoProjeto(cliente, projeto, forcar)
-  const variantes = projeto.variantes.map((v) => ({ id: v.id, re: new RegExp(v.asset) }))
+  const variantes = projeto.variantes.map((v) => ({
+    id: v.id,
+    re: new RegExp((v.asset ?? v.partes)!)
+  }))
   const versoes = [...r.releases]
     .sort((a, b) => b.publicadoEm.localeCompare(a.publicadoEm))
     .map((rel) => ({

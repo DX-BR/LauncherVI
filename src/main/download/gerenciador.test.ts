@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from 'node:crypto'
-import { mkdtemp, readdir, readFile, rm, stat } from 'node:fs/promises'
+import { mkdir, mkdtemp, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
@@ -255,5 +255,132 @@ describe('GerenciadorDownloads', () => {
       expect(fim.erro).toMatch(/Espaço insuficiente.*instalação precisa/)
       expect(await existe(a.destino)).toBe(false)
     })
+  })
+})
+
+describe('zip em partes', () => {
+  const um = Math.ceil(zip.length / 3)
+  const fatias = [zip.subarray(0, um), zip.subarray(um, 2 * um), zip.subarray(2 * um)]
+  const hashDe = (b: Buffer): string => createHash('sha256').update(b).digest('hex')
+  const nomeParte = (i: number): string => `Clancy-1.6.2.zip.00${i + 1}`
+  const servidores: ServidorTeste[] = []
+  afterEach(async () => {
+    await Promise.all(servidores.splice(0).map((s) => s.fechar()))
+  })
+
+  async function alvoPartes(
+    servir: Buffer[] = fatias,
+    ops: Parameters<typeof servidorArquivo>[1][] = []
+  ): Promise<AlvoDownload> {
+    for (const [i, f] of servir.entries()) servidores.push(await servidorArquivo(f, ops[i] ?? {}))
+    return {
+      projetoId: 'clancy',
+      varianteId: 'padrao',
+      tag: 'v1.6.2',
+      asset: {
+        nome: 'Clancy-1.6.2.zip',
+        tamanho: zip.length,
+        url: servidores[0]!.url,
+        sha256: sha,
+        fonteHash: 'catalogo',
+        partes: fatias.map((f, i) => ({
+          nome: nomeParte(i),
+          tamanho: f.length,
+          url: servidores[i]!.url,
+          sha256: hashDe(f),
+          fonteHash: 'catalogo'
+        }))
+      },
+      pastaDownload: join(pasta, 'downloads', 'clancy', 'v1.6.2'),
+      destino: join(pasta, 'apps', 'clancy', 'v1.6.2')
+    }
+  }
+
+  it('baixa as partes, junta, confere o conjunto, extrai e apaga tudo', async () => {
+    const estados: EstadoDownload[] = []
+    const g = novo(estados)
+    const a = await alvoPartes()
+    await g.iniciar(a)
+    const fim = await g.aguardar('clancy')
+    expect(fim).toMatchObject({ fase: 'concluido', pasta: a.destino })
+    expect(fim.avisos).toBeUndefined()
+    expect(await readFile(join(a.destino, 'Clancy Launcher.exe'), 'utf8')).toBe('MZ')
+    expect(await readdir(a.pastaDownload)).toEqual([])
+    // O progresso conta o conjunto: o total do download é a soma das partes.
+    const baixando = estados.filter((e) => e.fase === 'baixando')
+    expect(baixando.at(-1)).toMatchObject({ total: zip.length })
+    expect(Math.max(...baixando.map((e) => e.feito))).toBeLessThanOrEqual(zip.length)
+  })
+
+  it('parte corrompida: apaga só ela, não junta e não extrai', async () => {
+    const ruim = Buffer.from(fatias[1]!)
+    ruim[10] = ruim[10]! ^ 0xff
+    const g = novo()
+    const a = await alvoPartes([fatias[0]!, ruim, fatias[2]!])
+    await g.iniciar(a)
+    const fim = await g.aguardar('clancy')
+    expect(fim.fase).toBe('erro')
+    expect(fim.erro).toContain(nomeParte(1))
+    expect(await existe(join(a.pastaDownload, nomeParte(1)))).toBe(false)
+    expect(await existe(join(a.pastaDownload, nomeParte(0)))).toBe(true)
+    expect(await existe(join(a.pastaDownload, 'Clancy-1.6.2.zip'))).toBe(false)
+    expect(await existe(a.destino)).toBe(false)
+  })
+
+  it('retomada: parte que já está no disco não é baixada de novo', async () => {
+    const g = novo()
+    const a = await alvoPartes()
+    await mkdir(a.pastaDownload, { recursive: true })
+    await writeFile(join(a.pastaDownload, nomeParte(0)), fatias[0]!)
+    await g.iniciar(a)
+    expect((await g.aguardar('clancy')).fase).toBe('concluido')
+    expect(servidores[0]!.requisicoes).toHaveLength(0)
+    expect(servidores[1]!.requisicoes.length).toBeGreaterThan(0)
+  })
+
+  it('hash do conjunto errado: apaga o zip juntado e as partes', async () => {
+    const g = novo()
+    const a = await alvoPartes()
+    a.asset.sha256 = 'a'.repeat(64)
+    await g.iniciar(a)
+    const fim = await g.aguardar('clancy')
+    expect(fim.fase).toBe('erro')
+    expect(fim.erro).toMatch(/SHA-256/)
+    expect(await readdir(a.pastaDownload)).toEqual([])
+    expect(await existe(a.destino)).toBe(false)
+  })
+
+  it('cancelar no meio apaga partes, .part e zip juntado', async () => {
+    const g = novo()
+    const a = await alvoPartes(fatias, [{}, { lento: true }])
+    await g.iniciar(a)
+    await new Promise((r) => setTimeout(r, 150))
+    const fim = await g.cancelar('clancy')
+    expect(fim.fase).toBe('cancelado')
+    expect(await readdir(a.pastaDownload)).toEqual([])
+  })
+
+  it('pausar no meio e retomar continua da parte em andamento', async () => {
+    const g = novo()
+    const a = await alvoPartes(fatias, [{}, { lento: true }])
+    await g.iniciar(a)
+    await new Promise((r) => setTimeout(r, 150))
+    g.pausar('clancy')
+    expect((await g.aguardar('clancy')).fase).toBe('pausado')
+    g.retomar('clancy')
+    expect((await g.aguardar('clancy')).fase).toBe('concluido')
+    expect(servidores[0]!.requisicoes).toHaveLength(1)
+  })
+
+  it('sem espaço para as partes e o zip juntado, recusa antes de baixar', async () => {
+    // Cabe o zip inteiro, mas não as partes mais o zip juntado.
+    const g = new GerenciadorDownloads({
+      espacoLivre: () => Promise.resolve(zip.length + 64 * 1024 * 1024)
+    })
+    const a = await alvoPartes()
+    await g.iniciar(a)
+    const fim = await g.aguardar('clancy')
+    expect(fim.erro).toMatch(/Espaço insuficiente.*partes/)
+    expect(servidores.every((s) => s.requisicoes.length === 0)).toBe(true)
   })
 })

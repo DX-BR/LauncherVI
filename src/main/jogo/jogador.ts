@@ -16,6 +16,12 @@ import type { Adapter, ComandoJogo, ContextoAdaptador } from '../adaptadores/tip
 import { existe } from '../instalacao/pastas'
 import type { Executor } from '../instalacao/processos'
 import {
+  textoProblemas,
+  verificarSistema,
+  type RequisitoSistema,
+  type ResultadoSistema
+} from '../sistema/requisitos'
+import {
   ajudaDepoisDoCrash,
   avisoModoSeguro,
   codigoComSinal,
@@ -54,6 +60,8 @@ export interface OpcoesJogador {
   processosNaPasta: (pasta: string, comJogo?: boolean) => Promise<string[]>
   executar: Executor
   notificar: (sessao: SessaoJogo) => void
+  /** Confere PowerShell 7 e Visual C++ (veja `requisitosSistema` do adaptador). */
+  sistema?: (requisitos: readonly RequisitoSistema[]) => Promise<ResultadoSistema>
   /** A pasta `mods` do projeto tem algo que o larp carrega (para oferecer jogar sem mods). */
   temMods?: (projeto: Projeto) => Promise<boolean>
   // Pontos de troca para os testes.
@@ -153,7 +161,7 @@ export class Jogador {
   private async modoSemMods(
     ad: Adapter,
     pasta: string,
-    op: { console: ConsoleJogo; modo: ModoJogo; pastaJogo: string | null }
+    op: { console: ConsoleJogo; modo: ModoJogo; pastaJogo: string | null; pwsh?: string }
   ): Promise<SemMods | null> {
     if (!ad.mods) return null
     const variavel = ad.mods.variavelSemMods ?? 'LARP_NO_MODS'
@@ -232,9 +240,22 @@ export class Jogador {
     let modo: ModoJogo =
       pedido.modo && ad.modos?.includes(pedido.modo) ? pedido.modo : (padrao.modo ?? 'launcher')
 
+    // PowerShell 7 e Visual C++: sem eles o jogo nem abre (ou só reclama no console).
+    const sistema = ad.requisitosSistema?.length
+      ? await (this.op.sistema ?? verificarSistema)(ad.requisitosSistema)
+      : null
+    if (sistema?.problemas.length)
+      throw new ErroJogo(textoProblemas(projeto.nome, sistema.problemas))
+
     const pastaJogo = await this.op.pastaJogo()
+    const pwsh = sistema?.pwsh ?? undefined
     const semMods = pedido.semMods
-      ? await this.modoSemMods(ad, inst.pasta, { console: consoleJogo, modo, pastaJogo })
+      ? await this.modoSemMods(ad, inst.pasta, {
+          console: consoleJogo,
+          modo,
+          pastaJogo,
+          ...(pwsh && { pwsh })
+        })
       : null
     if (pedido.semMods && !semMods)
       throw new ErroJogo(`${projeto.nome} não tem como iniciar sem mods pelo LauncherVI.`)
@@ -259,7 +280,7 @@ export class Jogador {
 
     const comando = semMods
       ? await this.comandoSemMods(semMods)
-      : ad.launch(inst.pasta, { console: consoleJogo, modo, pastaJogo })
+      : ad.launch(inst.pasta, { console: consoleJogo, modo, pastaJogo, ...(pwsh && { pwsh }) })
     const log = await this.arquivoLog(`jogo-${projeto.id}`)
     const inicio = this.agora()
     const sessao: SessaoJogo = {

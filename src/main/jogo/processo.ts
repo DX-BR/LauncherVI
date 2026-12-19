@@ -22,6 +22,11 @@ export function linhaDeComando(c: ComandoProcesso): [string, string[]] {
   return [c.arquivo, c.args]
 }
 
+/** O PowerShell (o do Windows ou o `pwsh` 7): console, então roda escondido e no job do app. */
+function ehPowerShell(cmd: string): boolean {
+  return /(^|[\\/])(powershell|pwsh)\.exe$/i.test(cmd)
+}
+
 export interface ProcessoIniciado {
   pid: number | undefined
   /** Resolve com o código de saída (null se encerrado por sinal). */
@@ -39,7 +44,7 @@ export interface ProcessoIniciado {
  */
 export async function iniciarSolto(c: ComandoProcesso, log: string): Promise<ProcessoIniciado> {
   const [cmd, argv] = linhaDeComando(c)
-  const solto = cmd !== 'powershell.exe'
+  const solto = !ehPowerShell(cmd)
   await writeFile(log, `> ${cmd} ${argv.join(' ')}\n  (em ${c.cwd})\n\n`)
   const fd = openSync(log, 'a')
   return new Promise((resolve, reject) => {
@@ -84,7 +89,7 @@ export async function iniciarComSaida(
   aoLer: (linha: string) => void
 ): Promise<ProcessoIniciado> {
   const [cmd, argv] = linhaDeComando(c)
-  const ps = cmd === 'powershell.exe'
+  const ps = ehPowerShell(cmd)
   await writeFile(log, `> ${cmd} ${argv.join(' ')}\n  (em ${c.cwd})\n\n`)
   const saida = createWriteStream(log, { flags: 'a' })
   return new Promise((resolve, reject) => {

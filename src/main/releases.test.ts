@@ -213,3 +213,61 @@ describe('projeto de servidor Gitea (GimzzyLarp)', () => {
     expect(r.variantes[0]?.versao).toBeUndefined()
   })
 })
+
+describe('projeto com zip em partes', () => {
+  const ZIP = 'vb-v2.6.0-windows.zip'
+  const nome = (i: number) => `${ZIP}.${String(i).padStart(3, '0')}`
+  const hash = (i: number) => String(i).repeat(64)
+  const HASH_ZIP = 'e'.repeat(64)
+  const base = projeto('larpcity')
+  const montar = (
+    hashes: Record<string, string>,
+    hashesZip: Record<string, string> = { [ZIP]: HASH_ZIP }
+  ) => ({
+    ...base,
+    variantes: [{ id: 'x', nome: 'X', partes: '^vb-.*\\.zip\\.\\d{3}$' }],
+    hashes: { 'v2.6.0': hashes },
+    hashesZip: { 'v2.6.0': hashesZip }
+  })
+  const rel = (): ReleaseGh => ({
+    ...release('v2.6.0', '2026-12-18T00:00:00Z', false, []),
+    assets: [3, 1, 2].map((i) => asset(nome(i), null))
+  })
+  const todos = { [nome(1)]: hash(1), [nome(2)]: hash(2), [nome(3)]: hash(3) }
+
+  it('devolve o zip inteiro (hash e tamanho do conjunto) com as partes em ordem dentro', async () => {
+    const r = await resumirProjeto(clienteFalso([rel()]), montar(todos), false)
+    const v = r.variantes[0]!
+    expect(v.asset).toMatchObject({
+      nome: ZIP,
+      sha256: HASH_ZIP,
+      fonteHash: 'catalogo',
+      tamanho: 3000
+    })
+    expect(v.asset?.partes?.map((p) => [p.nome, p.sha256, p.fonteHash])).toEqual([
+      [nome(1), hash(1), 'catalogo'],
+      [nome(2), hash(2), 'catalogo'],
+      [nome(3), hash(3), 'catalogo']
+    ])
+    expect(v.asset?.url).toBe(v.asset?.partes?.[0]?.url)
+  })
+
+  it('sem hash de alguma parte, a versão não é oferecida', async () => {
+    const faltando = { ...todos }
+    delete faltando[nome(2)]
+    const r = await resumirProjeto(clienteFalso([rel()]), montar(faltando), false)
+    expect(r.variantes[0]?.versao).toBeUndefined()
+  })
+
+  it('sem hash do zip inteiro, a versão não é oferecida', async () => {
+    const r = await resumirProjeto(clienteFalso([rel()]), montar(todos, {}), false)
+    expect(r.variantes[0]?.versao).toBeUndefined()
+  })
+
+  it('parte faltando na release: a versão não é oferecida', async () => {
+    const r = rel()
+    r.assets = r.assets.filter((a) => a.nome !== nome(2))
+    const res = await resumirProjeto(clienteFalso([r]), montar(todos), false)
+    expect(res.variantes[0]?.versao).toBeUndefined()
+  })
+})

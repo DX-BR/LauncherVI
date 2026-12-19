@@ -623,3 +623,53 @@ describe('Fechar jogo', () => {
     expect(fim?.aviso).toMatch(/Modo Seguro/)
   })
 })
+
+describe('Jogador: requisitos do sistema (PowerShell 7, Visual C++)', () => {
+  const comPwsh = (p: Projeto) => ({
+    ...adaptadorDe(p.adaptador),
+    requisitosSistema: ['pwsh', 'vcredist'] as const,
+    launch: (pasta: string, op: { pwsh?: string }): ComandoJogo => ({
+      arquivo: op.pwsh ?? 'pwsh.exe',
+      args: ['-File', join(pasta, 'scripts', 'PLAY_AMD.ps1')],
+      cwd: pasta,
+      descricao: 'PLAY_AMD.ps1',
+      codigoDoJogo: true
+    })
+  })
+
+  it('sem o PowerShell 7 recusa, com o link, e não inicia nada', async () => {
+    const { jogador, comandos, sessoes } = montar('larpcity', {
+      adaptador: comPwsh,
+      sistema: async () => ({
+        pwsh: null,
+        problemas: [{ requisito: 'pwsh', mensagem: 'Falta o PowerShell 7: https://aka.ms/x' }]
+      })
+    })
+    await expect(jogador.jogar(projeto('larpcity'))).rejects.toThrow(
+      /não pode ser aberto.*Falta o PowerShell 7: https:\/\/aka\.ms\/x/
+    )
+    expect(comandos).toHaveLength(0)
+    expect(sessoes).toHaveLength(0)
+  })
+
+  it('com tudo no lugar, o comando recebe o caminho do pwsh', async () => {
+    const { jogador, comandos, sair } = montar('larpcity', {
+      adaptador: comPwsh,
+      sistema: async (pedidos) => {
+        expect(pedidos).toEqual(['pwsh', 'vcredist'])
+        return { pwsh: 'C:\\Program Files\\PowerShell\\7\\pwsh.exe', problemas: [] }
+      }
+    })
+    await jogador.jogar(projeto('larpcity'))
+    expect(comandos[0]!.arquivo).toBe('C:\\Program Files\\PowerShell\\7\\pwsh.exe')
+    sair(0)
+  })
+
+  it('projeto sem requisitos nem consulta o sistema', async () => {
+    const sistema = vi.fn()
+    const { jogador, sair } = montar('larpcity', { sistema })
+    await jogador.jogar(projeto('larpcity'))
+    expect(sistema).not.toHaveBeenCalled()
+    sair(0)
+  })
+})

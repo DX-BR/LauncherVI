@@ -393,6 +393,45 @@
         "repo": "https://github.com/fablinoo/kelvaroq",
         "releases": "https://github.com/fablinoo/kelvaroq/releases"
       }
+    },
+    {
+      "id": "victorybogdy",
+      "nome": "VIctory Bogdy",
+      "descricao": "Motor próprio para rodar a versão Xbox Series do jogo no Windows, feito para placas AMD Radeon, com FSR e XeSS, menu F10 no jogo e preparo de shaders sem abrir o jogo. Roda por scripts do PowerShell 7, sem launcher. Saves, cache e logs ficam em %LOCALAPPDATA%\\VIctoryBogdy.",
+      "repo": "victory-bogdy/victory-bogdy",
+      "licenca": "GPL-3.0",
+      "experimental": true,
+      "adaptador": "victorybogdy",
+      "requisitos": {
+        "gpu": ["amd", "nvidia", "intel"],
+        "avx2": true,
+        "observacao": "Testado só em AMD Radeon; NVIDIA e Intel são experimentais. Precisa de PowerShell 7 e do Visual C++ x64, e de um processador com AVX2, BMI2 e FMA. Hospedado só no git.victorybogdy.com: o LauncherVI oferece as versões com SHA-256 conferido no catálogo."
+      },
+      "variantes": [
+        {
+          "id": "padrao",
+          "nome": "Windows x64 (x86-64-v3)",
+          "partes": "^victory-bogdy-v[\\d.]+-windows-x64-x86-64-v3\\.zip\\.\\d{3}$"
+        }
+      ],
+      "fonte": { "tipo": "gitea", "url": "https://git.victorybogdy.com" },
+      "hashes": {
+        "v2.6.0": {
+          "victory-bogdy-v2.6.0-windows-x64-x86-64-v3.zip.001": "7c7281e356b7f9adf650bb97e54a73532d3e550efffafbdc6bb8edea59c6f439",
+          "victory-bogdy-v2.6.0-windows-x64-x86-64-v3.zip.002": "c5e176f6cdf445b3f887f49c668c95d3a21f1ec971692df1fbee9935085bc3f3",
+          "victory-bogdy-v2.6.0-windows-x64-x86-64-v3.zip.003": "3e85ae0330a722b6fea7ed5c76f3b1a39d25e6a884d835bd71f41d3aa0dcad3a",
+          "victory-bogdy-v2.6.0-windows-x64-x86-64-v3.zip.004": "95e29b764c0b726de646ea9789f9cad6c1473dfd282a99f05b89072f9d90001f"
+        }
+      },
+      "hashesZip": {
+        "v2.6.0": {
+          "victory-bogdy-v2.6.0-windows-x64-x86-64-v3.zip": "39dfd057279f78d2184d2d18f9f8643fd68af7bb7513c41a2aa6b3a80ac99b2a"
+        }
+      },
+      "links": {
+        "repo": "https://git.victorybogdy.com/victory-bogdy/victory-bogdy",
+        "releases": "https://git.victorybogdy.com/victory-bogdy/victory-bogdy/releases"
+      }
     }
   ]
 }

@@ -36,6 +36,12 @@ export interface InfoAsset {
   urlReserva?: string
   sha256: string | null
   fonteHash: FonteHash | null
+  /**
+   * Zip dividido: este asset é o zip inteiro que a junção das partes dá (`nome`, `sha256` e
+   * `tamanho` do conjunto; `url` é a da primeira parte). Cada parte tem a própria url e hash,
+   * em ordem numérica.
+   */
+  partes?: InfoAsset[]
 }
 
 export interface ResumoVariante {

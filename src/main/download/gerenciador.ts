@@ -5,6 +5,7 @@ import type { InfoAsset } from '@shared/releases'
 import { espacoLivre, removerZoneIdentifier, sha256DoArquivo } from './arquivos'
 import { baixarArquivo } from './baixar'
 import { extrairZip } from './extrair'
+import { juntarPartes } from './juntar'
 
 /** O que a instalação pode fazer durante o passo final. */
 export interface ContextoFinalizar {
@@ -89,6 +90,7 @@ function tamanho(bytes: number): string {
 export class GerenciadorDownloads {
   private readonly tarefas = new Map<string, Tarefa>()
   private readonly agora: () => number
+  private readonly ultimoProgresso = new WeakMap<Tarefa, number>()
   private readonly espaco: (pasta: string) => Promise<number | null>
 
   constructor(private readonly op: OpcoesGerenciador = {}) {
@@ -203,51 +205,18 @@ export class GerenciadorDownloads {
     const zip = this.arquivoZip(alvo)
     await mkdir(alvo.pastaDownload, { recursive: true })
 
-    // 1. Download (pula se o zip completo já estiver lá, de uma tentativa anterior).
+    // 1. Download (pula se o zip completo já estiver lá, de uma tentativa anterior). Num zip em
+    // partes, baixa cada uma com o hash dela, junta e só depois segue para o hash do conjunto.
     if (!(await existe(zip))) {
-      const livre = await this.espaco(alvo.pastaDownload)
-      if (livre !== null && livre < alvo.asset.tamanho + FOLGA_DISCO) {
-        throw new ErroGerenciador(
-          `Espaço insuficiente em disco: o download precisa de ${tamanho(alvo.asset.tamanho)} e há ${tamanho(livre)} livres.`
-        )
-      }
-      const baixarDe = (url: string): Promise<void> => {
-        const medidor = this.medidorVelocidade()
-        let ultimo = 0
-        return baixarArquivo({
-          url,
-          destino: zip,
-          tamanho: alvo.asset.tamanho,
-          signal,
-          ...(this.op.fetch && { fetch: this.op.fetch }),
-          ...(this.op.esperar && { esperar: this.op.esperar }),
-          onProgresso: ({ feito, total, tentativa }) => {
-            const agora = this.agora()
-            if (agora - ultimo < INTERVALO_PROGRESSO_MS && feito < total) return
-            ultimo = agora
-            this.mudar(t, {
-              feito,
-              total,
-              velocidade: medidor(feito),
-              tentativa: tentativa > 1 ? tentativa : undefined
-            })
-          }
-        })
-      }
-      // Segunda opção (GitHub ou espelho) só com o SHA-256 do GitHub para conferir no fim.
-      const reserva = alvo.asset.sha256 ? alvo.asset.urlReserva : undefined
-      try {
-        await baixarDe(alvo.asset.url)
-      } catch (e) {
-        if (signal.aborted || !reserva) throw e
-        const msg = e instanceof Error ? e.message : String(e)
-        this.avisar(
-          t,
-          `O download por ${servidor(alvo.asset.url)} falhou (${msg}). Continuando por ${servidor(reserva)}; o arquivo é conferido com o SHA-256 do GitHub.`
-        )
-        // Mesmo arquivo e mesmo hash: o que já foi baixado (.part) continua valendo.
-        this.mudar(t, { tentativa: undefined })
-        await baixarDe(reserva)
+      if (alvo.asset.partes) await this.baixarPartes(t, alvo.asset.partes, zip, signal)
+      else {
+        const livre = await this.espaco(alvo.pastaDownload)
+        if (livre !== null && livre < alvo.asset.tamanho + FOLGA_DISCO) {
+          throw new ErroGerenciador(
+            `Espaço insuficiente em disco: o download precisa de ${tamanho(alvo.asset.tamanho)} e há ${tamanho(livre)} livres.`
+          )
+        }
+        await this.baixarAsset(t, alvo.asset, zip, signal)
       }
     }
     await removerZoneIdentifier(zip)
@@ -347,6 +316,134 @@ export class GerenciadorDownloads {
     this.mudar(t, { fase: 'concluido', pasta, etapa: undefined })
   }
 
+  /**
+   * Baixa um arquivo (com a reserva, se houver). `antes` são os bytes das partes anteriores e
+   * `totalGeral` o total do conjunto: o progresso conta o pacote inteiro, não só este arquivo.
+   */
+  private async baixarAsset(
+    t: Tarefa,
+    asset: InfoAsset,
+    destino: string,
+    signal: AbortSignal,
+    antes = 0,
+    totalGeral = asset.tamanho
+  ): Promise<void> {
+    const baixarDe = (url: string): Promise<void> => {
+      const medidor = this.medidorVelocidade()
+      let ultimo = 0
+      return baixarArquivo({
+        url,
+        destino,
+        tamanho: asset.tamanho,
+        signal,
+        ...(this.op.fetch && { fetch: this.op.fetch }),
+        ...(this.op.esperar && { esperar: this.op.esperar }),
+        onProgresso: ({ feito, total, tentativa }) => {
+          const agora = this.agora()
+          if (agora - ultimo < INTERVALO_PROGRESSO_MS && feito < total) return
+          ultimo = agora
+          const soma = antes + feito
+          this.mudar(t, {
+            feito: soma,
+            total: totalGeral === asset.tamanho ? total : totalGeral,
+            velocidade: medidor(soma),
+            tentativa: tentativa > 1 ? tentativa : undefined
+          })
+        }
+      })
+    }
+    // Segunda opção (GitHub ou espelho) só com o SHA-256 do GitHub para conferir no fim.
+    const reserva = asset.sha256 ? asset.urlReserva : undefined
+    try {
+      await baixarDe(asset.url)
+    } catch (e) {
+      if (signal.aborted || !reserva) throw e
+      const msg = e instanceof Error ? e.message : String(e)
+      this.avisar(
+        t,
+        `O download por ${servidor(asset.url)} falhou (${msg}). Continuando por ${servidor(reserva)}; o arquivo é conferido com o SHA-256 do GitHub.`
+      )
+      // Mesmo arquivo e mesmo hash: o que já foi baixado (.part) continua valendo.
+      this.mudar(t, { tentativa: undefined })
+      await baixarDe(reserva)
+    }
+  }
+
+  /**
+   * Zip em partes: baixa as que faltam, confere o hash de cada uma, junta no `zip` e apaga as
+   * partes. Parte que já está no disco (de uma tentativa anterior) é só conferida de novo.
+   */
+  private async baixarPartes(
+    t: Tarefa,
+    partes: InfoAsset[],
+    zip: string,
+    signal: AbortSignal
+  ): Promise<void> {
+    const { alvo } = t
+    const caminho = (p: InfoAsset): string => join(alvo.pastaDownload, p.nome)
+    const total = partes.reduce((soma, p) => soma + p.tamanho, 0)
+    const faltam: InfoAsset[] = []
+    for (const p of partes) if (!(await existe(caminho(p)))) faltam.push(p)
+
+    // Pico de disco: as partes e o zip juntado existem ao mesmo tempo.
+    const livre = await this.espaco(alvo.pastaDownload)
+    const precisa = faltam.reduce((soma, p) => soma + p.tamanho, 0) + total
+    if (livre !== null && livre < precisa + FOLGA_DISCO) {
+      throw new ErroGerenciador(
+        `Espaço insuficiente em disco: o download em partes precisa de ${tamanho(precisa)} (partes e zip juntado) e há ${tamanho(livre)} livres.`
+      )
+    }
+
+    let antes = partes.filter((p) => !faltam.includes(p)).reduce((s, p) => s + p.tamanho, 0)
+    this.mudar(t, { feito: antes, total })
+    for (const p of faltam) {
+      await this.baixarAsset(t, p, caminho(p), signal, antes, total)
+      antes += p.tamanho
+    }
+
+    // Hash de cada parte antes de juntar: parte corrompida é apagada e só ela é baixada de novo.
+    this.mudar(t, {
+      fase: 'verificando',
+      feito: 0,
+      total,
+      velocidade: undefined,
+      tentativa: undefined
+    })
+    let conferido = 0
+    for (const p of partes) {
+      await removerZoneIdentifier(caminho(p))
+      if (p.sha256) {
+        const base = conferido
+        const sha = await sha256DoArquivo(caminho(p), {
+          signal,
+          onProgresso: (feito) => this.mudarProgresso(t, base + feito)
+        })
+        if (sha !== p.sha256.toLowerCase()) {
+          await rm(caminho(p), { force: true })
+          throw new ErroGerenciador(
+            `A parte ${p.nome} não confere com o SHA-256 publicado (pode ter sido corrompida ou alterada). Ela foi apagada; tente baixar de novo.`
+          )
+        }
+      }
+      conferido += p.tamanho
+    }
+
+    this.mudar(t, { feito: 0, total })
+    await juntarPartes(partes.map(caminho), zip, {
+      signal,
+      onProgresso: (feito) => this.mudarProgresso(t, feito)
+    })
+    for (const p of partes) await rm(caminho(p), { force: true })
+  }
+
+  private mudarProgresso(t: Tarefa, feito: number): void {
+    const agora = this.agora()
+    const ultimo = this.ultimoProgresso.get(t) ?? 0
+    if (agora - ultimo < INTERVALO_PROGRESSO_MS) return
+    this.ultimoProgresso.set(t, agora)
+    this.mudar(t, { feito })
+  }
+
   /** Copia um pacote que não é zip para a pasta temporária, como se fosse a extração dele. */
   private async copiarSolto(
     t: Tarefa,
@@ -376,7 +473,13 @@ export class GerenciadorDownloads {
   private async limparArquivos(alvo: AlvoDownload): Promise<void> {
     const zip = this.arquivoZip(alvo)
     await rm(`${zip}.part`, { force: true })
+    await rm(`${zip}.juntando`, { force: true })
     await rm(zip, { force: true })
+    for (const p of alvo.asset.partes ?? []) {
+      const parte = join(alvo.pastaDownload, p.nome)
+      await rm(`${parte}.part`, { force: true })
+      await rm(parte, { force: true })
+    }
     await rm(this.temporaria(alvo), { recursive: true, force: true })
   }
 

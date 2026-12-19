@@ -1215,7 +1215,10 @@ export class Instalador {
     const github = fonte ?? prefixoDownloadGitHub(projeto.repo)
     const espelho = projeto.espelho ? prefixoDownloadEspelho(projeto.espelho) : null
     const doEspelho = (url: string): boolean => espelho !== null && url.startsWith(espelho)
-    const assets = [v.asset, ...(v.assetAtualizacao ? [v.assetAtualizacao] : [])]
+    // Zip em partes: o que se baixa são as partes (cada uma com url e hash próprios).
+    const assets = [v.asset, ...(v.assetAtualizacao ? [v.assetAtualizacao] : [])].flatMap((a) =>
+      a.partes ? [a, ...a.partes] : [a]
+    )
     const urls = assets.flatMap((a) => [a.url, ...(a.urlReserva ? [a.urlReserva] : [])])
     if (urls.some((u) => !u.startsWith(github) && !doEspelho(u))) {
       throw new ErroInstalacao('Endereço de download inesperado; o download foi recusado.')

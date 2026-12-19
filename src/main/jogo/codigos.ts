@@ -46,8 +46,9 @@ const usaOptionsIni = (a: Adaptador): boolean =>
   a === 'gimzzylarp'
 
 function corrigirGpuErrada(ctx: ContextoDiagnostico): string[] {
+  const exe = ctx.adaptador === 'victorybogdy' ? 'victory-amd.exe' : 'bin\\larp.exe'
   const c = [
-    'No Windows, abra Configurações > Sistema > Tela > Elementos gráficos e coloque o bin\\larp.exe da instalação em "Alto desempenho" (corrige notebooks e PCs com vídeo integrado).'
+    `No Windows, abra Configurações > Sistema > Tela > Elementos gráficos e coloque o ${exe} da instalação em "Alto desempenho" (corrige notebooks e PCs com vídeo integrado).`
   ]
   if (ctx.adaptador === 'delusion')
     c.unshift(

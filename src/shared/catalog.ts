@@ -16,7 +16,8 @@ export const ADAPTADORES = [
   'aura',
   'larp-more-better',
   'gimzzylarp',
-  'kelvaroq'
+  'kelvaroq',
+  'victorybogdy'
 ] as const
 
 const fabricante = z.enum(FABRICANTES_GPU)
@@ -57,13 +58,27 @@ export const varianteSchema = z
     id: slug,
     nome: textoCurto,
     descricao: textoCurto.optional(),
-    /** Regex do nome do asset do pacote completo. */
-    asset: regex,
+    /** Regex do nome do asset do pacote completo (use `asset` ou `partes`, não os dois). */
+    asset: regex.optional(),
+    /**
+     * Regex das partes de um zip dividido (`nome.zip.001`, `.002`…). O instalador baixa todas,
+     * junta, confere o hash do zip inteiro (`hashesZip` do projeto) e extrai.
+     */
+    partes: regex.optional(),
     /** Regex do asset de atualização incremental (ex.: UPDATE.zip do LarpCity). */
     assetAtualizacao: regex.optional(),
     requisitos: requisitosVarianteSchema.optional()
   })
   .strict()
+  .superRefine((v, ctx) => {
+    if ((v.asset === undefined) === (v.partes === undefined)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['asset'],
+        message: 'a variante precisa de `asset` ou de `partes` (só um dos dois)'
+      })
+    }
+  })
 
 export const requisitosSchema = z
   .object({
@@ -124,6 +139,11 @@ export const projetoSchema = z
       .optional(),
     /** SHA-256 conferido por nós de cada pacote (tag → nome do asset → hash). Exigido com `fonte`. */
     hashes: z.record(z.string().min(1), z.record(z.string().min(1), sha256)).optional(),
+    /**
+     * SHA-256 do zip inteiro de cada variante em partes (tag → nome do zip, sem o `.001` → hash).
+     * Sem ele (ou sem o hash de alguma parte) a versão não é oferecida.
+     */
+    hashesZip: z.record(z.string().min(1), z.record(z.string().min(1), sha256)).optional(),
     /** Asset extra com os hashes, quando o projeto publica um. O digest da API do GitHub vem antes. */
     checksum: z.object({ arquivo: regex }).strict().optional(),
     links: z

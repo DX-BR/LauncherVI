@@ -64,6 +64,23 @@ const ASSETS_REAIS: Record<string, string[]> = {
     'GimzzyLarpV5.1.zip',
     'GimzzyLarpV4.8.zip'
   ],
+  // Coletados em 19/12/2026 na API do Gitea (v2.6.0: as 4 partes do zip e os avulsos; o launcher, as
+  // dependências e o catálogo de motores saem em releases à parte).
+  victorybogdy: [
+    'victory-bogdy-v2.6.0-windows-x64-x86-64-v3.zip.001',
+    'victory-bogdy-v2.6.0-windows-x64-x86-64-v3.zip.002',
+    'victory-bogdy-v2.6.0-windows-x64-x86-64-v3.zip.003',
+    'victory-bogdy-v2.6.0-windows-x64-x86-64-v3.zip.004',
+    'victory-amd.exe',
+    'SHA256SUMS.txt',
+    'build-info.json',
+    'LICENSE',
+    'NOTICE.md',
+    'SDL3.dll',
+    'amd_fidelityfx_upscaler_dx12.dll',
+    'VIctoryBogdyLauncher_2.1.0_x64-setup.exe',
+    'engine-catalog.json'
+  ],
   // Coletados em 18/12/2026 (v0.3.1-test.46: o zip e o instalador .exe, que não pode casar).
   kelvaroq: ['Kelvaroq-0.3.1-test.46-windows-x64.zip', 'KelvaroqSetup-0.3.1-test.46.exe'],
   // Coletados em 13/12/2026 (v0.1.0 e v0.1.1).
@@ -135,6 +152,11 @@ const ESPERADO: Record<string, Record<string, { completo: string[]; atualizacao?
     }
   },
   kelvaroq: { padrao: { completo: ['Kelvaroq-0.3.1-test.46-windows-x64.zip'] } },
+  victorybogdy: {
+    padrao: {
+      completo: [1, 2, 3, 4].map((n) => `victory-bogdy-v2.6.0-windows-x64-x86-64-v3.zip.00${n}`)
+    }
+  },
   aura: {
     nvidia: { completo: ['AURA-v1.1.0-NVIDIA-windows.zip', 'AURA-v1.0.3-windows-FULL.zip'] },
     amd: { completo: ['AURA-v1.1.0-AMD-windows.zip', 'AURA-v1.0.3-amd-EXPERIMENTAL-windows.zip'] },
@@ -150,7 +172,7 @@ const casam = (regex: string, nomes: string[]): string[] =>
 describe('catálogo embutido', () => {
   const catalogo = carregarCatalogo()
 
-  it('é válido e tem os 15 projetos', () => {
+  it('é válido e tem os 14 projetos', () => {
     expect(catalogo.projetos.map((p) => p.id)).toEqual([
       'larpcity',
       'delusion',
@@ -164,14 +186,16 @@ describe('catálogo embutido', () => {
       'aura',
       'larp-more-better',
       'gimzzylarp',
-      'kelvaroq'
+      'kelvaroq',
+      'victorybogdy'
     ])
     expect(catalogo.projetos.filter((p) => p.experimental).map((p) => p.id)).toEqual([
       'larpcity-neo',
       'vodka-rdna',
       'aura',
       'gimzzylarp',
-      'kelvaroq'
+      'kelvaroq',
+      'victorybogdy'
     ])
   })
 
@@ -191,7 +215,9 @@ describe('catálogo embutido', () => {
         it(`variante ${v.id} escolhe só o asset certo`, () => {
           const esperado = ESPERADO[p.id]?.[v.id]
           expect(esperado, 'faltou o caso de teste desta variante').toBeDefined()
-          expect(casam(v.asset, nomes)).toEqual(esperado!.completo)
+          expect(
+            casam(((v as { asset?: string }).asset ?? (v as { partes?: string }).partes)!, nomes)
+          ).toEqual(esperado!.completo)
           if ('assetAtualizacao' in v && v.assetAtualizacao) {
             expect(casam(v.assetAtualizacao, nomes)).toEqual(esperado!.atualizacao)
           }
@@ -232,6 +258,28 @@ describe('validarCatalogo', () => {
       c.projetos[0]!['espelho'] = { tipo: 'gitea', url, repo: 'larpcity/larp' }
       expect(() => validarCatalogo(c), url).toThrow(/Catálogo inválido/)
     }
+  })
+
+  it('variante precisa de asset ou de partes, só um dos dois', () => {
+    const variante = (c: { projetos: Record<string, unknown>[] }) =>
+      (c.projetos[0]!['variantes'] as Record<string, unknown>[])[0]!
+
+    const partes = base()
+    delete variante(partes)['asset']
+    variante(partes)['partes'] = '\\.zip\\.\\d{3}$'
+    expect(() => validarCatalogo(partes)).not.toThrow()
+
+    const ambos = base()
+    variante(ambos)['partes'] = '\\.zip\\.\\d{3}$'
+    expect(() => validarCatalogo(ambos)).toThrow(/asset.*partes/)
+
+    const nenhum = base()
+    delete variante(nenhum)['asset']
+    expect(() => validarCatalogo(nenhum)).toThrow(/asset.*partes/)
+
+    const hashZipRuim = base()
+    hashZipRuim.projetos[0]!['hashesZip'] = { v1: { 'a.zip': 'ABC' } }
+    expect(() => validarCatalogo(hashZipRuim)).toThrow(/SHA-256/)
   })
 
   it('projeto de servidor Gitea: fonte precisa de hashes SHA-256 válidos e não tem espelho', () => {

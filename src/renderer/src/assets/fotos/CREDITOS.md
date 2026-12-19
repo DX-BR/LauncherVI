@@ -18,5 +18,6 @@ Todas do [Unsplash](https://unsplash.com), sob a [Licença Unsplash](https://uns
 | `larp-more-better.jpg` | [Ocean Drive à noite, palmeiras com luzes](https://unsplash.com/photos/M99uIpg7PGM)         | [Sunira Moses](https://unsplash.com/@sunira)         |
 | `gimzzylarp.jpg`       | [Waldorf Towers Hotel à noite, Ocean Drive](https://unsplash.com/photos/U9MMLQwMcG4)        | [Sunira Moses](https://unsplash.com/@sunira)         |
 | `kelvaroq.jpg`         | [Palmeiras em silhueta no pôr do sol, Miami Beach](https://unsplash.com/photos/qRQGCraDmXU) | [Brice Cooper](https://unsplash.com/@brice_cooper18) |
+| `victorybogdy.jpg`     | [Tropics Hotel com neon, Miami Beach](https://unsplash.com/photos/Um9AkOiIDcU)              | [Ryan Spencer](https://unsplash.com/@zombience)      |
 
 Nenhuma imagem, logo ou fonte da Rockstar Games é usada.

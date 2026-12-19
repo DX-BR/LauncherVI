@@ -760,3 +760,148 @@ describe('Kelvaroq', () => {
     expect(ad.pastasLogs('C:\\apps\\kelvaroq')[0]).toBe(pastaKelvaroq())
   })
 })
+
+import { saidaDaPreparacao } from './victorybogdy'
+
+describe('VIctory Bogdy', () => {
+  const ad = adaptadorDe('victorybogdy')
+  const pasta = join('C:\\apps', 'victorybogdy', 'v2.6.0')
+  const PWSH = 'C:\\Program Files\\PowerShell\\7\\pwsh.exe'
+
+  it('cada versão vai para uma pasta nova; PowerShell 7 e Visual C++ são requisitos', () => {
+    expect(ad.planejarAtualizacao(inst('v2.5.0'), nova('v2.6.0')).modo).toBe('pasta-nova')
+    expect(ad.subpastaZip).toBeUndefined()
+    expect(ad.preservar).toEqual(['game-folder.txt'])
+    expect(ad.requisitosSistema).toEqual(['pwsh', 'vcredist'])
+    expect(ad.modos).toBeUndefined()
+    expect(ad.consoles).toEqual(['series-x', 'series-s'])
+    expect(ad.precisaPastaJogo('launcher')).toBe(true)
+  })
+
+  it('joga com pwsh -File scripts\\PLAY_AMD.ps1 -GameDirectory, sem launcher', () => {
+    const c = ad.launch(pasta, {
+      console: 'series-s',
+      modo: 'launcher',
+      pastaJogo: 'D:\\Jogos\\Game',
+      pwsh: PWSH
+    })
+    expect(c.arquivo).toBe(PWSH)
+    expect(c.args).toEqual([
+      '-NoProfile',
+      '-ExecutionPolicy',
+      'Bypass',
+      '-File',
+      join(pasta, 'scripts', 'PLAY_AMD.ps1'),
+      '-GameDirectory',
+      'D:\\Jogos\\Game',
+      '-Console',
+      'series-s'
+    ])
+    expect(c.cwd).toBe(pasta)
+    expect(c.codigoDoJogo).toBe(true)
+    expect(() =>
+      ad.launch(pasta, { console: 'series-x', modo: 'launcher', pastaJogo: null })
+    ).toThrow(/pasta do jogo/)
+  })
+
+  it('prepara os shaders pelo PREPARE_AMD.ps1, sem partida antes e sem abrir janela', () => {
+    const p = ad.preparo!
+    expect(p).toMatchObject({
+      exe: 'victory-amd.exe',
+      precisaPartida: false,
+      abreJanela: false,
+      precisaPastaJogo: true
+    })
+    const c = p.comando!(pasta, {
+      console: 'series-x',
+      pastaJogo: 'D:\\Jogos\\Game',
+      threads: 'padrao',
+      nucleos: 8,
+      pwsh: PWSH
+    })
+    expect(c.arquivo).toBe(PWSH)
+    expect(c.args.slice(-3)).toEqual([
+      join(pasta, 'scripts', 'PREPARE_AMD.ps1'),
+      '-GameDirectory',
+      'D:\\Jogos\\Game'
+    ])
+    expect(c.injetar).toBeUndefined()
+  })
+
+  it('configure grava o game-folder.txt: uma linha, sem BOM e sem quebra no fim', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'lvi-vb-'))
+    try {
+      const ctx = (pastaJogo: string | null) =>
+        ({ pastaJogo }) as Parameters<typeof ad.configure>[0]
+      await ad.configure(ctx(null), dir)
+      expect(existsSync(join(dir, 'game-folder.txt'))).toBe(false)
+      await ad.configure(ctx('D:\\Jogos (x)\\Game & Co'), dir)
+      const bytes = await readFile(join(dir, 'game-folder.txt'))
+      expect(bytes.toString('utf8')).toBe('D:\\Jogos (x)\\Game & Co')
+      expect(bytes[0]).not.toBe(0xef)
+    } finally {
+      await rm(dir, { recursive: true, force: true })
+    }
+  })
+
+  it('saves, cache e logs ficam em %LOCALAPPDATA%\\VIctoryBogdy, fora da instalação', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'lvi-vb-'))
+    const antes = process.env['LOCALAPPDATA']
+    process.env['LOCALAPPDATA'] = dir
+    try {
+      const raiz = join(dir, 'VIctoryBogdy')
+      expect(ad.pastasLogs(pasta)).toEqual([join(raiz, 'amd-preload-v1', 'logs')])
+      expect(await ad.savesExternos!(pasta)).toEqual([
+        { caminho: join(raiz, 'data'), nome: 'victorybogdy-data', doLauncher: false }
+      ])
+      expect(await ad.pastaDados!(pasta)).toBe(join(raiz, 'data'))
+      expect(await ad.pastasCache(pasta)).toEqual([
+        {
+          caminho: join(raiz, 'bogdy-cache'),
+          rotulo: 'Shaders e pipelines (bogdy-cache)',
+          externa: true,
+          compartilhada: true
+        }
+      ])
+
+      // Pasta de cache que o launcher deles anotou: só vale se se chamar bogdy-cache e a de cima existir.
+      await mkdir(join(dir, 'D'), { recursive: true })
+      const nota = join(raiz, 'launcher-cache-dir.txt')
+      await mkdir(raiz, { recursive: true })
+      await writeFile(nota, `${join(dir, 'D', 'bogdy-cache')}\r\n`)
+      expect((await ad.pastasCache(pasta))[0]!.caminho).toBe(join(dir, 'D', 'bogdy-cache'))
+      await writeFile(nota, `${join(dir, 'D', 'outro')}\n`)
+      expect((await ad.pastasCache(pasta))[0]!.caminho).toBe(join(raiz, 'bogdy-cache'))
+      await writeFile(nota, `${join(dir, 'Z', 'bogdy-cache')}\n`)
+      expect((await ad.pastasCache(pasta))[0]!.caminho).toBe(join(raiz, 'bogdy-cache'))
+    } finally {
+      process.env['LOCALAPPDATA'] = antes
+      await rm(dir, { recursive: true, force: true })
+    }
+  })
+
+  it('acha o stdout.log da preparação mais novo desde o início', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'lvi-vb-'))
+    const antes = process.env['LOCALAPPDATA']
+    process.env['LOCALAPPDATA'] = dir
+    try {
+      const logs = join(dir, 'VIctoryBogdy', 'amd-preload-v1', 'logs')
+      const desde = new Date()
+      expect(await saidaDaPreparacao(desde)).toBeNull() // pasta ainda não existe
+      await mkdir(logs, { recursive: true })
+      const velho = join(logs, '20261219-100000-prepare.log.stdout.log')
+      await writeFile(velho, 'x')
+      const { utimes } = await import('node:fs/promises')
+      const ontem = new Date(desde.getTime() - 3_600_000)
+      await utimes(velho, ontem, ontem)
+      await writeFile(join(logs, '20261219-173153-runtime.log.stdout.log'), 'partida')
+      expect(await saidaDaPreparacao(desde)).toBeNull()
+      const novo = join(logs, '20261219-173153-prepare.log.stdout.log')
+      await writeFile(novo, 'PROGRESS 1/2')
+      expect(await saidaDaPreparacao(desde)).toBe(novo)
+    } finally {
+      process.env['LOCALAPPDATA'] = antes
+      await rm(dir, { recursive: true, force: true })
+    }
+  })
+})

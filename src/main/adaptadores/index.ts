@@ -11,6 +11,7 @@ import { larpcity } from './larpcity'
 import { neo } from './neo'
 import { stivenlvdk } from './stivenlvdk'
 import type { Adapter } from './tipos'
+import { victorybogdy } from './victorybogdy'
 import { vodka, vodkaRdna } from './vodka'
 
 const ADAPTADORES: Record<NomeAdaptador, Adapter> = {
@@ -26,7 +27,8 @@ const ADAPTADORES: Record<NomeAdaptador, Adapter> = {
   aura,
   'larp-more-better': larpMoreBetter,
   gimzzylarp,
-  kelvaroq
+  kelvaroq,
+  victorybogdy
 }
 
 export function adaptadorDe(nome: NomeAdaptador): Adapter {

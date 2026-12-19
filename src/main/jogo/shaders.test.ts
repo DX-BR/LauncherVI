@@ -1,5 +1,5 @@
 import { spawn } from 'node:child_process'
-import { mkdir, mkdtemp, readFile, rm, utimes, writeFile } from 'node:fs/promises'
+import { appendFile, mkdir, mkdtemp, readFile, rm, utimes, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -409,6 +409,63 @@ describe('PreparadorShaders', () => {
     const depois = await m.prep.info(projeto('larpcity'))
     expect(depois?.estado).toBe('quente')
     expect(depois?.andamento?.fase).toBe('concluido')
+  })
+
+  it('adaptador que pede PowerShell 7: sem ele recusa com o link; com ele passa o caminho', async () => {
+    await montarCache(join(pastaInst, 'bin', 'larp.exe'), 9000, 500)
+    const comPwsh = (p: Projeto) => {
+      const ad = adaptadorDe(p.adaptador)
+      return {
+        ...ad,
+        requisitosSistema: ['pwsh'] as const,
+        preparo: {
+          ...ad.preparo!,
+          comando: (pasta: string, op: { pwsh?: string }) => ({
+            arquivo: op.pwsh ?? 'pwsh.exe',
+            args: [],
+            cwd: pasta,
+            descricao: 'PREPARE_AMD.ps1',
+            codigoDoJogo: true
+          })
+        }
+      }
+    }
+    const sem = montar('larpcity', {
+      adaptador: comPwsh,
+      sistema: async () => ({
+        pwsh: null,
+        problemas: [{ requisito: 'pwsh', mensagem: 'Falta o PowerShell 7: https://aka.ms/x' }]
+      })
+    })
+    await expect(sem.prep.preparar(projeto('larpcity'))).rejects.toThrow(/aka\.ms\/x/)
+    expect(sem.comandos).toHaveLength(0)
+
+    const com = montar('larpcity', {
+      adaptador: comPwsh,
+      sistema: async () => ({ pwsh: 'C:\\PS7\\pwsh.exe', problemas: [] })
+    })
+    await com.prep.preparar(projeto('larpcity'))
+    expect(com.comandos[0]?.arquivo).toBe('C:\\PS7\\pwsh.exe')
+    com.sair(0)
+  })
+
+  it('projeto que grava a saída em arquivo: acompanha o progresso por ele', async () => {
+    await montarCache(join(pastaInst, 'bin', 'larp.exe'), 9000, 500)
+    const saida = join(base, 'preparo.stdout.log')
+    const comArquivo = (p: Projeto) => {
+      const ad = adaptadorDe(p.adaptador)
+      return { ...ad, preparo: { ...ad.preparo!, arquivoDeSaida: async () => saida } }
+    }
+    const m = montar('larpcity', { adaptador: comArquivo, intervaloSaidaMs: 5 })
+    await m.prep.preparar(projeto('larpcity'))
+    await writeFile(saida, 'PROGRESS 10/200\r\nPROGRESS 2')
+    await esperar(() => m.andamentos.at(-1)?.feitos === 10)
+    expect(m.andamentos.at(-1)).toMatchObject({ feitos: 10, total: 200 })
+    // Linha cortada no meio só vale quando termina.
+    await appendFile(saida, '5/200\n')
+    await esperar(() => m.andamentos.at(-1)?.feitos === 25)
+    m.sair(0)
+    await esperar(() => m.andamentos.at(-1)?.fase === 'concluido')
   })
 
   it('disse que terminou e não saiu: encerra a árvore', async () => {
