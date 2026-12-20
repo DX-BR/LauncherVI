@@ -49,6 +49,7 @@
     {
       "id": "delusion",
       "nome": "Delusion",
+      "oculto": "Repositório recriado em 17/12/2026 como Delusion 2.0 (compila no PC). Voltar se sair build pronta como a antiga; senão remover em 04/01/2027.",
       "descricao": "Antigo DelusionFix: build do larp e launcher ajustados para placas de 8 GB, com o LarpGpuFixer para diagnosticar e reparar problemas de GPU.",
       "repo": "DelusionalWizard/Delusion",
       "licenca": "GPL-3.0",

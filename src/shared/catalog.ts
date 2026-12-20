@@ -113,6 +113,11 @@ export const projetoSchema = z
     licenca: textoCurto,
     /** Projeto experimental, para testers (a tela mostra um selo). */
     experimental: z.boolean().optional(),
+    /**
+     * Fora da loja por enquanto (o projeto está sem pacote utilizável). Quem já tem o projeto
+     * instalado continua vendo e usando. Texto livre com o motivo e o prazo, para não esquecer.
+     */
+    oculto: textoCurto.optional(),
     adaptador: z.enum(ADAPTADORES),
     requisitos: requisitosSchema,
     sugerido: sugeridoSchema.optional(),

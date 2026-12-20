@@ -126,7 +126,13 @@ async function registerIpc(): Promise<void> {
     chrome: process.versions.chrome,
     node: process.versions.node
   }))
-  ipcMain.handle(IpcChannels.listProjects, () => carregarCatalogo().projetos)
+  ipcMain.handle(IpcChannels.listProjects, async () => {
+    const projetos = carregarCatalogo().projetos
+    if (!projetos.some((p) => p.oculto)) return projetos
+    // Projeto oculto some da loja, mas continua para quem já o instalou.
+    const instalados = new Set((await instalador.listar(projetos)).map((i) => i.projetoId))
+    return projetos.filter((p) => !p.oculto || instalados.has(p.id))
+  })
 
   const prefs = new ArmazemPreferencias(join(app.getPath('userData'), 'preferencias.json'))
   // Só para desenvolvimento e CI: um token na variável sobe o limite de 60 consultas/h da API.
