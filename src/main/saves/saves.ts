@@ -7,7 +7,12 @@ import { homedir } from 'node:os'
 import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path'
 import type { FonteSaves } from '@shared/saves'
 import { extrairZip } from '../download/extrair'
-import { pastasDadosVodka, pastaConfigVodka, pastaConfigVodkaRdna } from '../adaptadores/vodka'
+import {
+  pastasDadosVodka,
+  pastaConfigTequila,
+  pastaConfigVodka,
+  pastaConfigVodkaRdna
+} from '../adaptadores/vodka'
 import type { Adapter } from '../adaptadores/tipos'
 import { apagarPasta, ehPasta } from '../instalacao/pastas'
 import { acharPastaSaves, listarSaves, savesEmDados } from './lerSaves'
@@ -43,6 +48,11 @@ export function dadosOutrosLaunchers(): { id: string; rotulo: string; dados: str
       id: 'vodka-launcher-rdna',
       rotulo: 'vodka-launcher (vodka-rdna)',
       dados: resolve(pastasDadosVodka(pastaConfigVodkaRdna()).dados)
+    },
+    {
+      id: 'tequila-launcher',
+      rotulo: 'tequila-launcher',
+      dados: resolve(pastasDadosVodka(pastaConfigTequila()).dados)
     }
   ]
 }

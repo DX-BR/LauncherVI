@@ -76,6 +76,9 @@ export const pastaConfigVodka = (): string => pastaAppData('app.skuza.vodka')
 /** O vodka-launcher do vodka-rdna é o mesmo, mas com a pasta própria. */
 export const pastaConfigVodkaRdna = (): string => pastaAppData('app.vglalala.vodka-rdna')
 
+/** O vodka-launcher do Tequila (fork do VODKA) também tem pasta própria. */
+export const pastaConfigTequila = (): string => pastaAppData('app.tequila.launcher')
+
 interface ConfigVodka {
   paths?: { gameDir?: string; larpExe?: string; dataDir?: string; cacheDir?: string }
   [k: string]: unknown
@@ -287,6 +290,23 @@ export const vodkaRdna: Adapter = criarVodka({
   pastaConfig: pastaConfigVodkaRdna,
   componentes: () => [...COMPONENTES_VODKA_RDNA],
   ambienteDireto: (pasta) => ({ LARP_FSR_PATH: join(pasta, 'fsr') })
+})
+
+/**
+ * Tequila: fork do VODKA para qualquer placa DX12 Ultimate (NVIDIA, AMD e Intel Arc), com os
+ * shaders de substituição dentro do pacote. O launcher dele guarda tudo em %APPDATA%\app.tequila.launcher.
+ * Além do D3D12 e do SDL3, baixa o FSR (AMD e Intel); o resto (DLSS, XeSS...) é escolhido na aba
+ * Runtimes do próprio launcher.
+ */
+export const tequila: Adapter = criarVodka({
+  nome: 'Tequila',
+  rotulo: 'tequila',
+  exe: 'tequila.exe',
+  launcherExe: 'tequila-launcher.exe',
+  pastaConfig: pastaConfigTequila,
+  componentes: () => [...COMPONENTES_VODKA_BASE, 'FSR'],
+  ambienteDireto: (pasta) => ({ LARP_FSR_PATH: join(pasta, 'fsr') }),
+  prepareShaders: true
 })
 
 const dentroDeAlguma = (arquivo: string, pastas: string[]): boolean =>

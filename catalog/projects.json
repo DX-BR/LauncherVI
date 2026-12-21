@@ -433,6 +433,67 @@
         "repo": "https://git.victorybogdy.com/victory-bogdy/victory-bogdy",
         "releases": "https://git.victorybogdy.com/victory-bogdy/victory-bogdy/releases"
       }
+    },
+    {
+      "id": "tequila",
+      "nome": "Tequila",
+      "descricao": "Fork do VODKA que busca a mesma imagem com mais estabilidade: ray tracing, shaders refinados, ritmo de quadros suave e gerador de quadros (DLSS, FSR e XeSS), com launcher próprio em 14 idiomas, compartilhamento de ajustes e funcionando em NVIDIA, AMD e Intel Arc. Na primeira instalação baixa o Agility SDK do DirectX 12, o SDL3 e o FSR, conferidos por SHA-256.",
+      "repo": "recompdev/tequila",
+      "licenca": "GPL-3.0",
+      "adaptador": "tequila",
+      "requisitos": {
+        "gpu": [
+          "nvidia",
+          "amd",
+          "intel"
+        ],
+        "avx2": true,
+        "observacao": "Placa com DirectX 12 Ultimate (RTX 20 ou mais nova, RX 6000 ou mais nova, ou Intel Arc), 8 GB de VRAM ou mais e processador com AVX2. Saves, cache e configurações ficam em %APPDATA%\\app.tequila.launcher, na pasta do launcher dele."
+      },
+      "variantes": [
+        {
+          "id": "padrao",
+          "nome": "Windows x64",
+          "asset": "^tequila-win64\\.zip$"
+        }
+      ],
+      "checksum": {
+        "arquivo": "^SHA256SUMS\\.txt$"
+      },
+      "links": {
+        "repo": "https://github.com/recompdev/tequila",
+        "releases": "https://github.com/recompdev/tequila/releases",
+        "comunidade": "https://fluxer.gg/bRXXJq3X"
+      }
+    },
+    {
+      "id": "mothercore",
+      "nome": "Mothercore",
+      "descricao": "Camada de compatibilidade nativa que roda o executável do console direto na CPU e converte os shaders para DXIL de PC, com ray tracing por hardware, DLSS, FSR 3 e XeSS, HUD e menu F10 no jogo. É um único mothercore.exe, com launcher embutido que baixa sozinho o Agility SDK e os upscalers. Em beta, com a base de código ainda em mudança.",
+      "repo": "motherforge/mothercore",
+      "licenca": "GPL-3.0",
+      "experimental": true,
+      "adaptador": "mothercore",
+      "requisitos": {
+        "gpu": [
+          "nvidia",
+          "amd",
+          "intel"
+        ],
+        "avx2": true,
+        "observacao": "Placa com DirectX 12 Ultimate (mesh shaders, DXR 1.1 e Enhanced Barriers: RTX 20, RX 6000 ou Intel Arc em diante), 8 GB de VRAM e processador de 6 núcleos com AVX2. Em NVIDIA, ajuste o shader heap do driver uma vez com `mothercore.exe nv-profile --mb 1024`. Configurações, saves e cache ficam ao lado do mothercore.exe."
+      },
+      "variantes": [
+        {
+          "id": "padrao",
+          "nome": "Windows x64",
+          "asset": "^mothercore\\.exe$"
+        }
+      ],
+      "links": {
+        "repo": "https://github.com/motherforge/mothercore",
+        "releases": "https://github.com/motherforge/mothercore/releases"
+      }
     }
   ]
 }

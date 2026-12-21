@@ -19,6 +19,7 @@ import {
   ajustarConfigVodka,
   componentesVodka,
   pastaConfigVodka,
+  pastaConfigTequila,
   pastaConfigVodkaRdna,
   pathComUmCurl
 } from './vodka'
@@ -79,6 +80,8 @@ describe('outros adaptadores', () => {
     expect(modo('aura')).toBe('pasta-nova')
     expect(modo('larp-more-better')).toBe('pasta-nova')
     expect(modo('gimzzylarp')).toBe('pasta-nova')
+    expect(modo('tequila')).toBe('por-cima')
+    expect(modo('mothercore')).toBe('por-cima')
   })
   it('VODKA usa as pastas de saves do vodka-launcher (%APPDATA%\\app.skuza.vodka)', () => {
     const c = adaptadorDe('vodka').launch(join('apps', 'vodka'), {
@@ -479,6 +482,79 @@ describe('vodka-rdna', () => {
     } finally {
       await rm(dir, { recursive: true, force: true })
     }
+  })
+})
+
+describe('Tequila', () => {
+  const ad = adaptadorDe('tequila')
+  const pasta = join('apps', 'tequila')
+
+  it('usa o launcher e a pasta própria (%APPDATA%\\app.tequila.launcher)', async () => {
+    const c = ad.launch(pasta, { console: 'series-s', modo: 'launcher', pastaJogo: null })
+    expect(c.arquivo).toBe(join(pasta, 'tequila-launcher.exe'))
+    expect(c.env).toEqual({
+      LARP_DATA_DIR: join(pastaConfigTequila(), 'data'),
+      LARP_CACHE_DIR: join(pastaConfigTequila(), 'cache')
+    })
+    expect(pastaConfigTequila()).not.toBe(pastaConfigVodka())
+    const [cache] = await ad.pastasCache(pasta)
+    expect(cache).toMatchObject({ rotulo: 'Cache do Tequila', externa: true })
+    expect(ad.pastasLogs(pasta)[0]).toBe(join(pastaConfigTequila(), 'logs'))
+    expect(ad.preparo?.exe).toBe('tequila.exe')
+  })
+
+  it('modo direto roda o tequila.exe com o FSR em fsr\\', () => {
+    const c = ad.launch(pasta, { console: 'series-x', modo: 'direto', pastaJogo: 'D:\\Jogo' })
+    expect(c.arquivo).toBe(join(pasta, 'tequila.exe'))
+    expect(c.args.slice(0, 2)).toEqual(['run', join('D:\\Jogo', 'game_scarlett_master.exe')])
+    expect(c.env?.['LARP_FSR_PATH']).toBe(join(pasta, 'fsr'))
+  })
+
+  it('baixa o D3D12, o SDL3 e o FSR (os shaders já vêm no pacote)', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'lvi-teq-'))
+    try {
+      await mkdir(join(dir, 'scripts'))
+      await writeFile(join(dir, 'scripts', 'get-runtimes.ps1'), '#')
+      const executar = vi.fn(async () => ({ codigo: 0, log: 'log', final: '' }))
+      await ad.install(
+        {
+          projeto: {} as never,
+          pastaJogo: null,
+          executar,
+          etapa: () => undefined,
+          avisar: () => undefined
+        },
+        dir
+      )
+      expect(executar).toHaveBeenCalledWith(
+        join(dir, 'scripts', 'get-runtimes.ps1'),
+        ['-Destination', dir, '-Components', 'D3D12,SDL3,FSR'],
+        expect.objectContaining({ rotulo: 'tequila-get-runtimes' })
+      )
+    } finally {
+      await rm(dir, { recursive: true, force: true })
+    }
+  })
+})
+
+describe('Mothercore', () => {
+  const ad = adaptadorDe('mothercore')
+  const pasta = join('C:\\apps', 'mothercore')
+
+  it('abre o mothercore.exe (launcher embutido) e guarda tudo ao lado dele', async () => {
+    const c = ad.launch(pasta, { console: 'series-x', modo: 'launcher', pastaJogo: null })
+    expect(c.arquivo).toBe(join(pasta, 'mothercore.exe'))
+    expect(c.codigoDoJogo).toBe(false)
+    expect(c.env).toEqual({
+      MOTHERCORE_DATA_DIR: join(pasta, 'data'),
+      MOTHERCORE_CACHE_DIR: join(pasta, 'cache')
+    })
+    expect(ad.consoles).toEqual([])
+    expect(ad.precisaPastaJogo('launcher')).toBe(false)
+    expect(ad.dataPaths(pasta)).toContain('launcher.ini')
+    expect(await ad.pastasCache(pasta)).toEqual([
+      { caminho: join(pasta, 'cache'), rotulo: 'Shaders e pipelines', externa: false }
+    ])
   })
 })
 

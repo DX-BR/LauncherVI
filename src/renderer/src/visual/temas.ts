@@ -34,7 +34,14 @@ const TEMAS: Record<string, TemaProjeto> = {
     brilho: '#7be4ff',
     lema: 'D3D12 · DLSS · FSR · XESS'
   },
-  victorybogdy: { de: '#ff4d4d', para: '#2a0b3d', brilho: '#ff8a8a', lema: 'AMD · FSR · XESS' }
+  victorybogdy: { de: '#ff4d4d', para: '#2a0b3d', brilho: '#ff8a8a', lema: 'AMD · FSR · XESS' },
+  tequila: {
+    de: '#e8ff3d',
+    para: '#0f7a4d',
+    brilho: '#f3ff8a',
+    lema: 'RTX · RX · ARC · FRAME GEN'
+  },
+  mothercore: { de: '#8a5cff', para: '#0a1f3d', brilho: '#c0a6ff', lema: 'DXIL NATIVO · BETA' }
 }
 
 const RESERVA: Omit<TemaProjeto, 'lema'>[] = [

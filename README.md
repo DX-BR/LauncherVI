@@ -6,7 +6,7 @@ Launcher para Windows que instala, atualiza e inicia os projetos baseados no `la
 
 > **In English:** LauncherVI is a Windows launcher that installs, updates and starts the community
 > projects built on `larp` (LarpCity, Delusion, DropItLikeItsHot, VODKA, Clancy, Bandaid, LarpCity Neo,
-> StivenLVDK, vodka-rdna, AURA, larp-more-better, GimzzyLarp, Kelvaroq and VIctory Bogdy).
+> StivenLVDK, vodka-rdna, AURA, larp-more-better, GimzzyLarp, Kelvaroq, VIctory Bogdy, Tequila and Mothercore).
 > It downloads each project's public GitHub release, checks its SHA-256 and points it at the game folder you
 > already have. It does not ship any game files. Download the installer from
 > [Releases](https://github.com/DX-BR/LauncherVI/releases/latest); the app is available in Portuguese, English and Spanish.
@@ -81,8 +81,10 @@ para o repositório dele.
 | GimzzyLarp       | [gimzzy/GimzzyLarp](https://git.gtahub.st/gimzzy/GimzzyLarp)                              | GPL-3.0-or-later |
 | Kelvaroq         | [fablinoo/kelvaroq](https://github.com/fablinoo/kelvaroq)                                 | GPL-3.0          |
 | VIctory Bogdy    | [victory-bogdy/victory-bogdy](https://git.victorybogdy.com/victory-bogdy/victory-bogdy)   | GPL-3.0          |
+| Tequila          | [recompdev/tequila](https://github.com/recompdev/tequila)                                 | GPL-3.0          |
+| Mothercore       | [motherforge/mothercore](https://github.com/motherforge/mothercore)                       | GPL-3.0          |
 
-Todos, exceto o Kelvaroq e o VIctory Bogdy (motores próprios), derivam do `larp`, a camada de compatibilidade Xbox Series → Windows D3D12. As fotos das capas têm
+Todos, exceto o Kelvaroq, o VIctory Bogdy e o Mothercore (motores próprios), derivam do `larp`, a camada de compatibilidade Xbox Series → Windows D3D12. As fotos das capas têm
 os créditos em [`src/renderer/src/assets/fotos/CREDITOS.md`](src/renderer/src/assets/fotos/CREDITOS.md).
 O LauncherVI também é GPL-3.0-or-later.
 
@@ -95,6 +97,7 @@ O LauncherVI também é GPL-3.0-or-later.
 | `%LOCALAPPDATA%\LauncherVI\dados\bandaid\`     | Saves (`data\`) e cache (`cache\`) do Bandaid, que não aceita pasta dentro da instalação.                                                                          |
 | `%APPDATA%\app.skuza.vodka\`                   | Saves, cache e configuração do VODKA (do vodka-launcher, compartilhados com uma instalação dele fora do LauncherVI).                                               |
 | `%APPDATA%\app.vglalala.vodka-rdna\`           | O mesmo para o vodka-rdna, que usa o vodka-launcher com uma pasta própria.                                                                                         |
+| `%APPDATA%\app.tequila.launcher\`              | O mesmo para o Tequila, que usa o launcher dele com uma pasta própria.                                                                                             |
 | `%LOCALAPPDATA%\LauncherVI\backups\<projeto>\` | Backups dos saves (os 10 mais novos de cada projeto), feitos antes de atualizar, reparar, trocar de versão, apagar a versão anterior e desinstalar.                |
 | `%LOCALAPPDATA%\LauncherVI\downloads\`         | Downloads em andamento (`.part`). O zip sai depois de instalado.                                                                                                   |
 | `%LOCALAPPDATA%\LauncherVI\cache\`             | Respostas da API do GitHub e do espelho, para abrir rápido e funcionar sem internet.                                                                               |

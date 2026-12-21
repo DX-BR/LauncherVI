@@ -47,6 +47,9 @@ const ASSETS_REAIS: Record<string, string[]> = {
     'StivenLarp-update-v1.6.zip'
   ],
   'vodka-rdna': ['vodka-rdna-win64.zip', 'SHA256SUMS.txt'],
+  // Coletados em 20/12/2026 (tequila v0.5.1; mothercore v0.3.6.2 e v0.4.0-beta: só exes soltos).
+  tequila: ['tequila-win64.zip', 'SHA256SUMS.txt'],
+  mothercore: ['mothercore.exe', 'mothercore-launcher.exe'],
   // Coletados em 17/12/2026 (v0.6.0 a v0.6.3; no gtahub.st o zip da v0.6.3 vem em 3 partes .001-.003).
   'larp-more-better': [
     'larp-more-better-v0.6.3-universal.zip',
@@ -140,6 +143,8 @@ const ESPERADO: Record<string, Record<string, { completo: string[]; atualizacao?
   },
   stivenlvdk: { padrao: { completo: ['StivenLVDK-v3.7.zip', 'StivenLVDK-v2.0.zip'] } },
   'vodka-rdna': { padrao: { completo: ['vodka-rdna-win64.zip'] } },
+  tequila: { padrao: { completo: ['tequila-win64.zip'] } },
+  mothercore: { padrao: { completo: ['mothercore.exe'] } },
   'larp-more-better': { padrao: { completo: ['larp-more-better-v0.6.3-universal.zip'] } },
   gimzzylarp: {
     padrao: {
@@ -172,7 +177,7 @@ const casam = (regex: string, nomes: string[]): string[] =>
 describe('catálogo embutido', () => {
   const catalogo = carregarCatalogo()
 
-  it('é válido e tem os 14 projetos', () => {
+  it('é válido e tem os 16 projetos', () => {
     expect(catalogo.projetos.map((p) => p.id)).toEqual([
       'larpcity',
       'delusion',
@@ -187,7 +192,9 @@ describe('catálogo embutido', () => {
       'larp-more-better',
       'gimzzylarp',
       'kelvaroq',
-      'victorybogdy'
+      'victorybogdy',
+      'tequila',
+      'mothercore'
     ])
     expect(catalogo.projetos.filter((p) => p.experimental).map((p) => p.id)).toEqual([
       'larpcity-neo',
@@ -195,7 +202,8 @@ describe('catálogo embutido', () => {
       'aura',
       'gimzzylarp',
       'kelvaroq',
-      'victorybogdy'
+      'victorybogdy',
+      'mothercore'
     ])
   })
 
