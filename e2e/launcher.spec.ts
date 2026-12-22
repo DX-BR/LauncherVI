@@ -100,16 +100,17 @@ test('lista os projetos do catálogo com as versões vindas da API', async ({ am
   const { janela } = await amb.abrir()
 
   const catalogo = JSON.parse(readFileSync(join(RAIZ, 'catalog', 'projects.json'), 'utf8')) as {
-    projetos: { nome: string }[]
+    projetos: { nome: string; oculto?: string }[]
   }
-  await expect(janela.locator('article.cartao-projeto')).toHaveCount(catalogo.projetos.length)
-  for (const p of catalogo.projetos) await expect(cartao(janela, p.nome)).toHaveCount(1)
+  const visiveis = catalogo.projetos.filter((p) => !p.oculto)
+  await expect(janela.locator('article.cartao-projeto')).toHaveCount(visiveis.length)
+  for (const p of visiveis) await expect(cartao(janela, p.nome)).toHaveCount(1)
 
   const clancy = cartao(janela, 'Clancy')
   await expect(clancy).toContainText('v1.6.2')
   await expect(clancy.getByRole('button', { name: 'Instalar', exact: true })).toBeEnabled()
   // Repo sem releases: o cartão mostra o traço, sem erro.
-  await expect(cartao(janela, 'VODKA')).not.toContainText('não deu para consultar')
+  await expect(cartao(janela, 'Tequila')).not.toContainText('não deu para consultar')
   expect(amb.servidor.pedidos).toContain('/api.github.com/repos/ka1qux/clancy-larp/releases')
 })
 

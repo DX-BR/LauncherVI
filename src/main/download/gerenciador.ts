@@ -352,7 +352,7 @@ export class GerenciadorDownloads {
         }
       })
     }
-    // Segunda opção (GitHub ou espelho) só com o SHA-256 do GitHub para conferir no fim.
+    // Segunda opção (GitHub, espelho ou Gitea) só com o SHA-256 (GitHub ou catálogo) para conferir no fim.
     const reserva = asset.sha256 ? asset.urlReserva : undefined
     try {
       await baixarDe(asset.url)
@@ -361,7 +361,7 @@ export class GerenciadorDownloads {
       const msg = e instanceof Error ? e.message : String(e)
       this.avisar(
         t,
-        `O download por ${servidor(asset.url)} falhou (${msg}). Continuando por ${servidor(reserva)}; o arquivo é conferido com o SHA-256 do GitHub.`
+        `O download por ${servidor(asset.url)} falhou (${msg}). Continuando por ${servidor(reserva)}; o arquivo é conferido pelo SHA-256.`
       )
       // Mesmo arquivo e mesmo hash: o que já foi baixado (.part) continua valendo.
       this.mudar(t, { tentativa: undefined })

@@ -75,6 +75,11 @@ export function urlDownloadEspelho(espelho: Espelho, tag: string, nome: string):
   return prefixoDownloadEspelho(espelho) + caminho(tag, nome)
 }
 
+/** Endereço no servidor de arquivos do projeto (`fonte.downloads`). */
+export function urlDownloadServidor(downloads: string, tag: string, nome: string): string {
+  return `${downloads}/${caminho(tag, nome)}`
+}
+
 export function urlDownloadGitHub(repo: string, tag: string, nome: string): string {
   return prefixoDownloadGitHub(repo) + caminho(tag, nome)
 }

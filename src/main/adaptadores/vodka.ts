@@ -73,7 +73,7 @@ const pastaAppData = (nome: string): string =>
  */
 export const pastaConfigVodka = (): string => pastaAppData('app.skuza.vodka')
 
-/** O vodka-launcher do vodka-rdna é o mesmo, mas com a pasta própria. */
+/** Pasta do vodka-rdna (saiu do catálogo em 22/12/2026): só para importar os saves de quem o usava. */
 export const pastaConfigVodkaRdna = (): string => pastaAppData('app.vglalala.vodka-rdna')
 
 /** O vodka-launcher do Tequila (fork do VODKA) também tem pasta própria. */
@@ -157,7 +157,7 @@ interface OpcoesVodka {
   componentes(extras: readonly string[] | undefined): string[]
   /** Variáveis a mais do modo direto (ex.: LARP_FSR_PATH). */
   ambienteDireto?(pasta: string): Record<string, string>
-  /** Mostra o estado dos shaders (o launcher dele prepara; conferido no VODKA, no vodka-rdna não). */
+  /** Mostra o estado dos shaders (o launcher dele prepara). */
   prepareShaders?: boolean
 }
 
@@ -271,25 +271,6 @@ export const vodka: Adapter = criarVodka({
   pastaConfig: pastaConfigVodka,
   componentes: (extras) => componentesVodka(extras),
   prepareShaders: true
-})
-
-/**
- * Componentes do vodka-rdna: os shaders de substituição (do release v0.6.1 do VODKA, conferidos
- * pelo scripts\shader-pack.sha256), o Agility SDK, o FSR e o SDL3. O que é da NVIDIA não serve na AMD.
- */
-export const COMPONENTES_VODKA_RDNA = ['Shaders', 'D3D12', 'FSR', 'SDL3'] as const
-
-/**
- * vodka-rdna: o VODKA ajustado para placas AMD Radeon, com o vodka-launcher apontado para a pasta
- * própria (%APPDATA%\app.vglalala.vodka-rdna). O modo direto aponta o FSR para `fsr\`, como o
- * play.ps1 dele.
- */
-export const vodkaRdna: Adapter = criarVodka({
-  nome: 'vodka-rdna',
-  rotulo: 'vodka-rdna',
-  pastaConfig: pastaConfigVodkaRdna,
-  componentes: () => [...COMPONENTES_VODKA_RDNA],
-  ambienteDireto: (pasta) => ({ LARP_FSR_PATH: join(pasta, 'fsr') })
 })
 
 /**

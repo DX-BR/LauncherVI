@@ -11,7 +11,6 @@ export const ADAPTADORES = [
   'clancy',
   'bandaid',
   'neo',
-  'vodka-rdna',
   'stivenlvdk',
   'aura',
   'larp-more-better',
@@ -138,10 +137,15 @@ export const projetoSchema = z
       .optional(),
     /**
      * Projeto que só existe num servidor Gitea (sem GitHub): as releases vêm de lá, de `repo`. O
-     * Gitea não publica SHA-256, então só valem as versões com hash em `hashes`.
+     * Gitea não publica SHA-256, então só valem as versões com hash em `hashes`. `downloads` é o
+     * servidor de arquivos do próprio projeto (`<downloads>/<tag>/<arquivo>`), usado antes do Gitea.
      */
     fonte: z
-      .object({ tipo: z.literal('gitea'), url: urlServidor })
+      .object({
+        tipo: z.literal('gitea'),
+        url: urlServidor,
+        downloads: urlServidor.optional()
+      })
       .strict()
       .optional(),
     /** SHA-256 conferido por nós de cada pacote (tag → nome do asset → hash). Exigido com `fonte`. */

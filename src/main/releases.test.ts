@@ -40,26 +40,28 @@ describe('resumirProjeto', () => {
 
   it('sem digest na API, usa o arquivo de hashes da release', async () => {
     const semDigest = release('v0.4.13', '2026-12-09T19:17:35Z', false, [])
-    semDigest.assets = [asset('vodka-win64.zip', null), asset('SHA256SUMS.txt', null)]
-    const cliente = clienteFalso([semDigest], new Map([['vodka-win64.zip', 'f'.repeat(64)]]))
+    semDigest.assets = [asset('tequila-win64.zip', null), asset('SHA256SUMS.txt', null)]
+    const cliente = clienteFalso([semDigest], new Map([['tequila-win64.zip', 'f'.repeat(64)]]))
 
-    const r = await resumirProjeto(cliente, projeto('vodka'), false)
+    const r = await resumirProjeto(cliente, projeto('tequila'), false)
     expect(r.variantes[0]?.asset).toMatchObject({ sha256: 'f'.repeat(64), fonteHash: 'arquivo' })
     expect(cliente.hashesDoArquivo).toHaveBeenCalledWith(
-      'skuza-oss/vodka',
+      'recompdev/tequila',
       expect.stringMatching(/SHA256SUMS\.txt$/)
     )
   })
 
   it('asset sem tamanho (lista das páginas do github.com) pergunta o tamanho ao servidor', async () => {
     const r0 = release('v0.4.13', '2026-12-09T19:17:35Z', false, [])
-    r0.assets = [{ ...asset('vodka-win64.zip', `sha256:${'f'.repeat(64)}`), tamanho: 0 }]
+    r0.assets = [{ ...asset('tequila-win64.zip', `sha256:${'f'.repeat(64)}`), tamanho: 0 }]
     const cliente = Object.assign(clienteFalso([r0]), {
       tamanhoDoAsset: vi.fn().mockResolvedValue(17181336)
     })
-    const r = await resumirProjeto(cliente, projeto('vodka'), false)
+    const r = await resumirProjeto(cliente, projeto('tequila'), false)
     expect(r.variantes[0]?.asset?.tamanho).toBe(17181336)
-    expect(cliente.tamanhoDoAsset).toHaveBeenCalledWith(expect.stringMatching(/vodka-win64\.zip$/))
+    expect(cliente.tamanhoDoAsset).toHaveBeenCalledWith(
+      expect.stringMatching(/tequila-win64\.zip$/)
+    )
   })
 
   it('LarpCity pelo GitHub: baixa do GitHub e tem o espelho como reserva', async () => {
@@ -210,6 +212,37 @@ describe('projeto de servidor Gitea (GimzzyLarp)', () => {
   it('o hash vale por tag e nome: mesmo nome em outra tag fica sem hash e fora da lista', async () => {
     const cliente = clienteGitea([gitea('GimzzyLarpV5.zip', 'V5.2', '2026-12-17T01:04:38Z')])
     const r = await resumirProjeto(cliente, projeto('gimzzylarp'), false)
+    expect(r.variantes[0]?.versao).toBeUndefined()
+  })
+})
+
+describe('fonte Gitea com servidor de arquivos próprio (VODKA)', () => {
+  const GIT = 'https://git.vodka.build/skuza/vodka/releases/download'
+  const vodka = (tag: string): ReleaseGh => ({
+    ...release(tag, '2026-12-22T07:04:41Z', false, []),
+    assets: [{ ...asset('vodka-win64.zip', null), url: `${GIT}/${tag}/vodka-win64.zip` }]
+  })
+  const cliente = (releases: ReleaseGh[]) =>
+    ({
+      listarReleasesDaFonte: vi.fn().mockResolvedValue({
+        releases,
+        origem: 'rede',
+        buscadoEm: '2026-12-22T22:00:00.000Z'
+      })
+    }) as unknown as ClienteGitHub
+
+  it('baixa do servidor de arquivos, com o Gitea de reserva e o hash do catálogo', async () => {
+    const r = await resumirProjeto(cliente([vodka('v0.9.0')]), projeto('vodka'), false)
+    expect(r.variantes[0]?.asset).toMatchObject({
+      url: 'https://download.vodka.build/v0.9.0/vodka-win64.zip',
+      urlReserva: `${GIT}/v0.9.0/vodka-win64.zip`,
+      sha256: 'c748557fd805ee45d5ee331cae6b08790b490f0882333018be9ce4759eaa437e',
+      fonteHash: 'catalogo'
+    })
+  })
+
+  it('versão sem hash no catálogo não é oferecida', async () => {
+    const r = await resumirProjeto(cliente([vodka('v9.9.9')]), projeto('vodka'), false)
     expect(r.variantes[0]?.versao).toBeUndefined()
   })
 })

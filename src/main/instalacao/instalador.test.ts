@@ -419,6 +419,31 @@ describe('Instalador', () => {
     )
   })
 
+  it('VODKA: aceita o servidor de arquivos do catálogo, cai para o Gitea e recusa outro', async () => {
+    const original = projeto('vodka')
+    // Porta fechada no lugar do download.vodka.build: o teste não sai para a internet.
+    const p: Projeto = {
+      ...original,
+      fonte: { ...original.fonte!, downloads: 'http://127.0.0.1:1' }
+    }
+    const com = (url: string) =>
+      montar(p, [{ tag: 'v0.9.0', zip: [{ nome: 'vodka.exe', dados: 'x' }] }], undefined, (r) => ({
+        ...r,
+        variantes: r.variantes.map((v) => ({
+          ...v,
+          asset: { ...v.asset!, url, urlReserva: v.asset!.url }
+        }))
+      }))
+    const ruim = await com('http://127.0.0.1:10/v0.9.0/vodka-win64.zip')
+    await expect(ruim.instalador.instalar(p, 'padrao')).rejects.toThrow(
+      /Endereço de download inesperado/
+    )
+    const m = await com('http://127.0.0.1:1/v0.9.0/vodka-win64.zip')
+    await m.instalador.instalar(p, 'padrao')
+    const fim = await m.esperar()
+    expect(fim.avisos?.join()).toMatch(/Continuando por git\.vodka\.build.*pelo SHA-256/)
+  })
+
   it('recusa endereço de download fora do GitHub e do espelho do catálogo', async () => {
     const p = projeto('clancy')
     const m = await montar(

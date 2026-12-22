@@ -81,11 +81,6 @@ describe('compatibilidade', () => {
     expect(avaliar('aura', ARC_A770).nivel).toBe('incompativel')
   })
 
-  it('vodka-rdna: só AMD', () => {
-    expect(avaliar('vodka-rdna', RTX_3060).nivel).toBe('incompativel')
-    expect(avaliar('vodka-rdna', RX_7800).nivel).toBe('ok')
-  })
-
   it('VODKA em AMD: incompatível, sem bloquear a recomendação dos outros', () => {
     const c = avaliar('vodka', RX_7800)
     expect(c.nivel).toBe('incompativel')

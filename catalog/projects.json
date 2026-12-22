@@ -106,7 +106,7 @@
       "id": "vodka",
       "nome": "VODKA",
       "descricao": "Fork do larp focado em FPS e estabilidade de VRAM, com launcher próprio, página de ajustes do PC, ultrawide e frame generation em RTX 20/30/40.",
-      "repo": "skuza-oss/vodka",
+      "repo": "skuza/vodka",
       "licenca": "GPL-3.0",
       "adaptador": "vodka",
       "sugerido": { "gpu": ["nvidia"], "gpuModelo": "\\bRTX\\b" },
@@ -123,10 +123,94 @@
           "asset": "^vodka-win64\\.zip$"
         }
       ],
-      "checksum": { "arquivo": "^SHA256SUMS\\.txt$" },
+      "fonte": {
+        "tipo": "gitea",
+        "url": "https://git.vodka.build",
+        "downloads": "https://download.vodka.build"
+      },
+      "hashes": {
+        "v0.9.0": {
+          "vodka-win64.zip": "c748557fd805ee45d5ee331cae6b08790b490f0882333018be9ce4759eaa437e"
+        },
+        "v0.9.0-rc.4": {
+          "vodka-win64.zip": "5de3c4e891f360195c30c3c4aee7449c113c63b140f694f6e9120a0e4d4d2d56"
+        },
+        "v0.9.0-rc.3": {
+          "vodka-win64.zip": "4085548c81bb897488897040668c6e9cc0cebeb1b256955c9433ddefd0376148"
+        },
+        "v0.9.0-rc.2": {
+          "vodka-win64.zip": "0b8826ab41f5bbe0300dfe9142a1ce267826075cffbd5dd09193d086c6217306"
+        },
+        "v0.8.1": {
+          "vodka-win64.zip": "e12bd35aa927ef22825e6ae130b85f83de66baf06bf6e869c755f0d3662de040"
+        },
+        "v0.8.0": {
+          "vodka-win64.zip": "a5aff08c3e97dff451f5f7031378986ee25431abc7934e6fcfe13f7d9730c907"
+        },
+        "v0.7.7": {
+          "vodka-win64.zip": "33adef9bf127396137a40876e6ff0eae59da65ca95745c61224234db10961971"
+        },
+        "v0.7.6": {
+          "vodka-win64.zip": "7424562edf1573cb1d5254295c37c36cba9babbf3b1a753a00c5515a9a706b72"
+        },
+        "v0.7.3": {
+          "vodka-win64.zip": "6fc2091e7f894448ae57934873c2848472aa63996b9678ff5eb25769fbb61047"
+        },
+        "v0.7.2": {
+          "vodka-win64.zip": "1409b689d96a380bb0b36298226e581eb538212732ccae8a753325f211e23760"
+        },
+        "v0.7.1": {
+          "vodka-win64.zip": "6a71a72e4ff896dda4811592e2cf4f1107b3929305f9e206e0d177a18bf158ff"
+        },
+        "v0.7.0": {
+          "vodka-win64.zip": "5b13c9a6b0df6579185e0d856c015afacced2a65d93d4817838ba18f98880a19"
+        },
+        "v0.6.3": {
+          "vodka-win64.zip": "648141989cbd35a587e784c62411f35020a91a6a2b477e69dbe3951f2b952786"
+        },
+        "v0.6.2": {
+          "vodka-win64.zip": "a40de0eb46cb157386fb10579c5914c4d994a1fd2949e558f588ec07847cb14f"
+        },
+        "v0.6.1": {
+          "vodka-win64.zip": "c8ad9fe90938b6ad6d34b4731242c82a784f9336a2f5aef1c100bb2020b69ec4"
+        },
+        "v0.6.0": {
+          "vodka-win64.zip": "9ac826fb485f3254a298e916caa51d4e573095656cbdcdcdd3ad3a01b820607b"
+        },
+        "v0.5.5": {
+          "vodka-win64.zip": "a7d809ff99f24631cb1c5fc1fb583a1cd3e889ec0c46d1b867d0f00262e7e1f8"
+        },
+        "v0.5.4": {
+          "vodka-win64.zip": "390db9da2c6b7a8dfd61b92788b3648462d8c8716c157499d5423fb32dea4381"
+        },
+        "v0.5.3": {
+          "vodka-win64.zip": "4ad6612ed02a2d1de852102e0a27a810c59111c1bea5e6054291c4be5c01d60d"
+        },
+        "v0.5.2": {
+          "vodka-win64.zip": "659a120aa4ff25b19b3583ebfadd97192c55f950f0a72569b39c22de8cc32a91"
+        },
+        "v0.4.15": {
+          "vodka-win64.zip": "d28c5b079406cd8a0d933fdbe1c2e3a8fa865bc2c17d693f932375cec6dd6ac0"
+        },
+        "v0.4.13": {
+          "vodka-win64.zip": "f34f1bce2cd7d70593319d167e9b0dd4cc19ceaefa3571d49d6287328d90371e"
+        },
+        "v0.4.12": {
+          "vodka-win64.zip": "dde54407160c84a445743cd5e81c9eb3dce69c1e102d58a2e65d5bcea242ddfb"
+        },
+        "v0.4.11": {
+          "vodka-win64.zip": "3b7ef56f4de175e5ccc048ba7c2f4e025895cb865e7e506df22914191f85add4"
+        },
+        "v0.4.10": {
+          "vodka-win64.zip": "37ee721040524e97099d3a8d342c80e15d982ca7596f94f6551f2c2b8c64dccf"
+        },
+        "v0.4.9": {
+          "vodka-win64.zip": "930785cb130392544c07d5c79f5671357f8eee38cd4a40d8c9a550950abe8784"
+        }
+      },
       "links": {
-        "repo": "https://github.com/skuza-oss/vodka",
-        "releases": "https://github.com/skuza-oss/vodka/releases",
+        "repo": "https://git.vodka.build/skuza/vodka",
+        "releases": "https://git.vodka.build/skuza/vodka/releases",
         "comunidade": "https://fluxer.gg/KWtkSeP9"
       }
     },
@@ -241,27 +325,6 @@
       "links": {
         "repo": "https://github.com/Stiven0101/StivenLVDK",
         "releases": "https://github.com/Stiven0101/StivenLVDK/releases"
-      }
-    },
-    {
-      "id": "vodka-rdna",
-      "nome": "vodka-rdna",
-      "descricao": "O VODKA ajustado para rodar em placas AMD Radeon, com o launcher dele. Na primeira instalação baixa os shaders do VODKA, o Agility SDK do DirectX 12 e o FSR, todos conferidos por SHA-256.",
-      "repo": "VGLALALA/vodka-rdna",
-      "licenca": "GPL-3.0",
-      "experimental": true,
-      "adaptador": "vodka-rdna",
-      "requisitos": {
-        "gpu": ["amd"],
-        "avx2": true,
-        "observacao": "Testado só numa RX 7900 XTX; RX 6000 e RX 9000 podem ter problemas. Precisa de ray tracing em hardware. Em NVIDIA, use o VODKA."
-      },
-      "variantes": [{ "id": "padrao", "nome": "Windows x64", "asset": "^vodka-rdna-win64\\.zip$" }],
-      "checksum": { "arquivo": "^SHA256SUMS\\.txt$" },
-      "links": {
-        "repo": "https://github.com/VGLALALA/vodka-rdna",
-        "releases": "https://github.com/VGLALALA/vodka-rdna/releases",
-        "comunidade": "https://discord.gg/UbvZsSkxz"
       }
     },
     {
@@ -442,11 +505,7 @@
       "licenca": "GPL-3.0",
       "adaptador": "tequila",
       "requisitos": {
-        "gpu": [
-          "nvidia",
-          "amd",
-          "intel"
-        ],
+        "gpu": ["nvidia", "amd", "intel"],
         "avx2": true,
         "observacao": "Placa com DirectX 12 Ultimate (RTX 20 ou mais nova, RX 6000 ou mais nova, ou Intel Arc), 8 GB de VRAM ou mais e processador com AVX2. Saves, cache e configurações ficam em %APPDATA%\\app.tequila.launcher, na pasta do launcher dele."
       },
@@ -475,11 +534,7 @@
       "experimental": true,
       "adaptador": "mothercore",
       "requisitos": {
-        "gpu": [
-          "nvidia",
-          "amd",
-          "intel"
-        ],
+        "gpu": ["nvidia", "amd", "intel"],
         "avx2": true,
         "observacao": "Placa com DirectX 12 Ultimate (mesh shaders, DXR 1.1 e Enhanced Barriers: RTX 20, RX 6000 ou Intel Arc em diante), 8 GB de VRAM e processador de 6 núcleos com AVX2. Em NVIDIA, ajuste o shader heap do driver uma vez com `mothercore.exe nv-profile --mb 1024`. Configurações, saves e cache ficam ao lado do mothercore.exe."
       },

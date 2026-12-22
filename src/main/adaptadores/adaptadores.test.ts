@@ -20,7 +20,6 @@ import {
   componentesVodka,
   pastaConfigVodka,
   pastaConfigTequila,
-  pastaConfigVodkaRdna,
   pathComUmCurl
 } from './vodka'
 
@@ -75,7 +74,6 @@ describe('outros adaptadores', () => {
     expect(modo('clancy')).toBe('por-cima')
     expect(modo('dilih')).toBe('pasta-nova')
     expect(modo('neo')).toBe('pasta-nova')
-    expect(modo('vodka-rdna')).toBe('por-cima')
     expect(modo('stivenlvdk')).toBe('por-cima')
     expect(modo('aura')).toBe('pasta-nova')
     expect(modo('larp-more-better')).toBe('pasta-nova')
@@ -412,76 +410,6 @@ describe('comandoPowerShell', () => {
     ).toBe(
       "try { & 'C:\\a b\\get-runtimes.ps1' -Destination 'C:\\o''k' -Components D3D12,SDL3; if ($LASTEXITCODE) { exit $LASTEXITCODE } } catch { $_ | Out-String | Write-Host; exit 1 }"
     )
-  })
-})
-
-describe('vodka-rdna', () => {
-  const ad = adaptadorDe('vodka-rdna')
-  const pasta = join('apps', 'vodka-rdna')
-
-  it('usa a pasta própria do vodka-launcher (%APPDATA%\\app.vglalala.vodka-rdna)', async () => {
-    const c = ad.launch(pasta, { console: 'series-s', modo: 'launcher', pastaJogo: null })
-    expect(c.arquivo).toBe(join(pasta, 'vodka-launcher.exe'))
-    expect(c.env).toEqual({
-      LARP_DATA_DIR: join(pastaConfigVodkaRdna(), 'data'),
-      LARP_CACHE_DIR: join(pastaConfigVodkaRdna(), 'cache')
-    })
-    expect(pastaConfigVodkaRdna()).not.toBe(pastaConfigVodka())
-    const [cache] = await ad.pastasCache(pasta)
-    expect(cache).toMatchObject({
-      rotulo: 'Cache do vodka-rdna',
-      externa: true,
-      compartilhada: true
-    })
-    expect(ad.pastasLogs(pasta)[0]).toBe(join(pastaConfigVodkaRdna(), 'logs'))
-  })
-
-  it('modo direto aponta o FSR para fsr\\, como o play.ps1', () => {
-    const c = ad.launch(pasta, { console: 'series-x', modo: 'direto', pastaJogo: 'D:\\Jogo' })
-    expect(c.arquivo).toBe(join(pasta, 'vodka.exe'))
-    expect(c.args).toEqual([
-      'run',
-      join('D:\\Jogo', 'game_scarlett_master.exe'),
-      '--execute',
-      '--console',
-      'series-x'
-    ])
-    expect(c.env?.['LARP_FSR_PATH']).toBe(join(pasta, 'fsr'))
-    expect(c.codigoDoJogo).toBe(true)
-    // O VODKA não ganha a variável.
-    const v = adaptadorDe('vodka').launch(pasta, {
-      console: 'series-x',
-      modo: 'direto',
-      pastaJogo: 'D:\\J'
-    })
-    expect(v.env?.['LARP_FSR_PATH']).toBeUndefined()
-  })
-
-  it('baixa os shaders, o D3D12, o FSR e o SDL3 (nada da NVIDIA, mesmo escolhido)', async () => {
-    const dir = await mkdtemp(join(tmpdir(), 'lvi-rdna-'))
-    try {
-      await mkdir(join(dir, 'scripts'))
-      await writeFile(join(dir, 'scripts', 'get-runtimes.ps1'), '#')
-      const executar = vi.fn(async () => ({ codigo: 0, log: 'log', final: '' }))
-      await ad.install(
-        {
-          projeto: {} as never,
-          pastaJogo: null,
-          executar,
-          etapa: () => undefined,
-          avisar: () => undefined,
-          componentes: ['DLSS']
-        },
-        dir
-      )
-      expect(executar).toHaveBeenCalledWith(
-        join(dir, 'scripts', 'get-runtimes.ps1'),
-        ['-Destination', dir, '-Components', 'Shaders,D3D12,FSR,SDL3'],
-        expect.objectContaining({ rotulo: 'vodka-rdna-get-runtimes' })
-      )
-    } finally {
-      await rm(dir, { recursive: true, force: true })
-    }
   })
 })
 

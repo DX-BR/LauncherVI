@@ -13,7 +13,7 @@ import { stivenlvdk } from './stivenlvdk'
 import type { Adapter } from './tipos'
 import { victorybogdy } from './victorybogdy'
 import { mothercore } from './mothercore'
-import { tequila, vodka, vodkaRdna } from './vodka'
+import { tequila, vodka } from './vodka'
 
 const ADAPTADORES: Record<NomeAdaptador, Adapter> = {
   larpcity,
@@ -23,7 +23,6 @@ const ADAPTADORES: Record<NomeAdaptador, Adapter> = {
   clancy,
   bandaid,
   neo,
-  'vodka-rdna': vodkaRdna,
   stivenlvdk,
   aura,
   'larp-more-better': larpMoreBetter,

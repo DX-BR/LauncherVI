@@ -1,7 +1,7 @@
 import type { Projeto } from '@shared/catalog'
 import type { AssetGh, InfoAsset, ListaVersoes, ReleaseGh, ResumoProjeto } from '@shared/releases'
 import type { ClienteGitHub, ResultadoReleases } from './github/cliente'
-import { urlDownloadEspelho, urlDownloadGitHub } from './github/espelho'
+import { urlDownloadEspelho, urlDownloadGitHub, urlDownloadServidor } from './github/espelho'
 import { hashDaApi, hashParaAsset } from './github/hashes'
 import { nomeDoZipDasPartes } from './github/partes'
 import { escolherRelease } from './github/selecao'
@@ -91,7 +91,12 @@ export async function resumirProjeto(
         : urlDownloadEspelho(projeto.espelho, release.tag, asset.nome)
       : undefined
     // Lista do espelho: baixa de lá primeiro (o GitHub acabou de falhar) e do GitHub em seguida.
-    const [url, reserva] = r.espelho ? [esp!, gh] : [gh, esp]
+    // Servidor de arquivos da fonte: vem primeiro, com o Gitea de reserva (e só com hash conferido).
+    const servidor =
+      projeto.fonte?.downloads && hash.sha256
+        ? urlDownloadServidor(projeto.fonte.downloads, release.tag, asset.nome)
+        : undefined
+    const [url, reserva] = servidor ? [servidor, gh] : r.espelho ? [esp!, gh] : [gh, esp]
     return {
       nome: asset.nome,
       // Tamanho 0: a lista veio das páginas do github.com, que não mostram o tamanho exato.

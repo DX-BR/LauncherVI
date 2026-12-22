@@ -46,7 +46,6 @@ const ASSETS_REAIS: Record<string, string[]> = {
     'StivenLarp-v1.6.zip',
     'StivenLarp-update-v1.6.zip'
   ],
-  'vodka-rdna': ['vodka-rdna-win64.zip', 'SHA256SUMS.txt'],
   // Coletados em 20/12/2026 (tequila v0.5.1; mothercore v0.3.6.2 e v0.4.0-beta: só exes soltos).
   tequila: ['tequila-win64.zip', 'SHA256SUMS.txt'],
   mothercore: ['mothercore.exe', 'mothercore-launcher.exe'],
@@ -142,7 +141,6 @@ const ESPERADO: Record<string, Record<string, { completo: string[]; atualizacao?
     amd: { completo: ['larpcity-neo-t5-windows-amd-FULL.zip'] }
   },
   stivenlvdk: { padrao: { completo: ['StivenLVDK-v3.7.zip', 'StivenLVDK-v2.0.zip'] } },
-  'vodka-rdna': { padrao: { completo: ['vodka-rdna-win64.zip'] } },
   tequila: { padrao: { completo: ['tequila-win64.zip'] } },
   mothercore: { padrao: { completo: ['mothercore.exe'] } },
   'larp-more-better': { padrao: { completo: ['larp-more-better-v0.6.3-universal.zip'] } },
@@ -177,7 +175,7 @@ const casam = (regex: string, nomes: string[]): string[] =>
 describe('catálogo embutido', () => {
   const catalogo = carregarCatalogo()
 
-  it('é válido e tem os 16 projetos', () => {
+  it('é válido e tem os 15 projetos', () => {
     expect(catalogo.projetos.map((p) => p.id)).toEqual([
       'larpcity',
       'delusion',
@@ -187,7 +185,6 @@ describe('catálogo embutido', () => {
       'bandaid',
       'larpcity-neo',
       'stivenlvdk',
-      'vodka-rdna',
       'aura',
       'larp-more-better',
       'gimzzylarp',
@@ -198,7 +195,6 @@ describe('catálogo embutido', () => {
     ])
     expect(catalogo.projetos.filter((p) => p.experimental).map((p) => p.id)).toEqual([
       'larpcity-neo',
-      'vodka-rdna',
       'aura',
       'gimzzylarp',
       'kelvaroq',
