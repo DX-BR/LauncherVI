@@ -1,11 +1,26 @@
 import { describe, expect, it, vi } from 'vitest'
+import type { Projeto } from '@shared/catalog'
 import type { ReleaseGh } from '@shared/releases'
 import { carregarCatalogo } from './catalog'
 import type { ClienteGitHub } from './github/cliente'
 import { RELEASES_LARPCITY, asset, release } from './github/fixtures'
 import { resumirProjeto } from './releases'
 
-const projeto = (id: string) => carregarCatalogo().projetos.find((p) => p.id === id)!
+/**
+ * O LarpCity e o Neo saíram do GitHub (DMCA) e hoje são `fonte` no catálogo. Os testes do GitHub com
+ * espelho usam os dois como eram antes.
+ */
+const projeto = (id: string): Projeto => {
+  const p = carregarCatalogo().projetos.find((x) => x.id === id)!
+  if (id !== 'larpcity' && id !== 'larpcity-neo') return p
+  return {
+    ...p,
+    fonte: undefined,
+    hashes: undefined,
+    espelho: { tipo: 'gitea', url: 'https://git.larpcity.xyz', repo: p.repo },
+    checksum: { arquivo: '^(?:SHA256SUMS|sha256(?:-amd)?)\\.txt$' }
+  }
+}
 
 function clienteFalso(releases: ReleaseGh[], hashes = new Map<string, string>(), espelho?: string) {
   return {

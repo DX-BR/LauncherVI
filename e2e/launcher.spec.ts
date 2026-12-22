@@ -196,33 +196,37 @@ test('recusa um pacote cujo SHA-256 não confere, sem instalar nada', async ({ a
   )
 })
 
-test('Jogar no LarpCity acompanha o processo e traduz o código de erro', async ({ amb }) => {
-  // O launch.ps1 falso sai com o código do "Device Removed" (0x887A0006).
-  amb.servidor.publicar('larpcity/larp', {
-    tag: 'v1.3.0',
+test('Jogar no AURA acompanha o processo e traduz o código de erro', async ({ amb }) => {
+  // O launch-aura.ps1 falso sai com o código do "Device Removed" (0x887A0006).
+  amb.servidor.publicar('nogueiraaaabb/aura', {
+    tag: 'v1.1.0',
     publicadoEm: '2026-12-01T10:00:00Z',
+    // Um pacote por variante: a tela escolhe a da placa deste PC.
     pacotes: [
-      {
-        nome: 'larp-v1.3.0-windows-FULL.zip',
-        arquivos: [
-          {
-            nome: 'Larp/bin/launch.ps1',
-            dados: 'Write-Output "larp falso"\r\nexit -2005270523\r\n'
-          },
-          { nome: 'Larp/bin/larp.exe', dados: 'falso' },
-          { nome: 'Larp/options.ini', dados: '[larp]\r\n' }
-        ]
-      }
-    ]
+      'AURA-v1.1.0-NVIDIA-windows',
+      'AURA-v1.1.0-AMD-windows',
+      'AURA-RX580-v1.1.0-windows'
+    ].map((nome) => ({
+      nome: `${nome}.zip`,
+      arquivos: [
+        {
+          nome: `${nome}/bin/launch-aura.ps1`,
+          dados:
+            'Write-Output "aura falso"\r\n$p = @{ ExitCode = -2005270523 }\r\nexit $p.ExitCode\r\n'
+        },
+        { nome: `${nome}/aura.cmd`, dados: 'falso' },
+        { nome: `${nome}/options.ini`, dados: '[aura]\r\n' }
+      ]
+    }))
   })
   const { janela } = await amb.abrir()
-  const larp = cartao(janela, 'LarpCity')
-  await larp.getByRole('button', { name: 'Instalar', exact: true }).click()
-  const jogar = larp.getByRole('button', { name: 'Jogar' })
+  const aura = cartao(janela, 'AURA')
+  await aura.getByRole('button', { name: 'Instalar', exact: true }).click()
+  const jogar = aura.getByRole('button', { name: 'Jogar' })
   await expect(jogar).toBeEnabled({ timeout: 30_000 })
   await jogar.click()
 
-  await larp.getByRole('button', { name: 'Detalhes' }).click()
+  await aura.getByRole('button', { name: 'Detalhes' }).click()
   const diagnostico = janela.locator('.diagnostico')
   await expect(diagnostico).toBeVisible({ timeout: 30_000 })
   await expect(janela.locator('section.instalacao')).toContainText('-2005270523')

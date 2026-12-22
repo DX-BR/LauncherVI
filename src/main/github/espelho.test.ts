@@ -215,7 +215,7 @@ describe('ClienteGitHub com espelho', () => {
     expect(porTag['v3']!.assets[0]!.digest).toBeNull()
   })
 
-  it('limite de consultas e erro 5xx também usam o espelho; 404 não', async () => {
+  it('limite de consultas, erro 5xx e repositório removido ou bloqueado também usam o espelho', async () => {
     rotear(
       () =>
         Promise.resolve(json({}, 403, { 'x-ratelimit-remaining': '0', 'x-ratelimit-reset': '0' })),
@@ -232,10 +232,17 @@ describe('ClienteGitHub com espelho', () => {
     expect(r.aviso).toMatch(/HTTP 503/)
     expect(r.espelho).toBe('git.exemplo.org')
 
-    rotear(() => Promise.resolve(json({}, 404)), [releaseGitea('v1', ['a.zip'])])
-    await expect(novo().listarReleases(REPO, { espelho: ESPELHO, forcar: true })).rejects.toThrow(
-      /não encontrado/
-    )
+    for (const [status, motivo] of [
+      [404, /não encontrado/],
+      [451, /DMCA/]
+    ] as const) {
+      rotear(() => Promise.resolve(json({}, status)), [releaseGitea('v1', ['a.zip'])])
+      const sumiu = await novo().listarReleases(REPO, { espelho: ESPELHO, forcar: true })
+      expect(sumiu.espelho).toBe('git.exemplo.org')
+      expect(sumiu.aviso).toMatch(motivo)
+      // Sem espelho, continua sendo erro.
+      await expect(novo().listarReleases(REPO, { forcar: true })).rejects.toThrow(motivo)
+    }
   })
 
   it('sem espelho no projeto, só o GitHub', async () => {

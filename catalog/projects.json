@@ -37,12 +37,257 @@
           "requisitos": { "gpu": ["intel"] }
         }
       ],
-      "checksum": { "arquivo": "^SHA256SUMS\\.txt$" },
-      "espelho": { "tipo": "gitea", "url": "https://git.larpcity.xyz", "repo": "larpcity/larp" },
+      "fonte": { "tipo": "gitea", "url": "https://git.larpcity.xyz" },
+      "hashes": {
+        "v1.4-rc.3": {
+          "larp-v1.4-amd-rc.3-windows-amd-FULL.zip": "922ec3b6048b0041635766a28f0025abb82ae7fe00148d48b9350359117ea1ef",
+          "larp-v1.4-amd-rc.3-windows-amd-UPDATE.zip": "d94360ff899103e9e12d90b43c79d0669f91680f740802e16442f35df738dba3",
+          "larp-v1.4-arc-rc.3-windows-arc-FULL.zip": "f68d512541925407f5529811219888ca5bd4b3a9566a6701c2aa2707c5f7cd39",
+          "larp-v1.4-arc-rc.3-windows-arc-UPDATE.zip": "9217673b32c33ae47f968f8cf0593d160329c09b8b9071fc0d289d98c3a7175c",
+          "larp-v1.4-rc.3-windows-FULL.zip": "19bb7c5153ee4036dc656ac0b593ff17e1de00f6cb865ca38baf6b1c4dd8ba80",
+          "larp-v1.4-rc.3-windows-UPDATE.zip": "35e46c90c95084ee0bd14410c44241cd69657a28eaf29ad29306d22b51e539d7"
+        },
+        "v1.4-rc.1": {
+          "larp-v1.4-amd-rc.1-windows-amd-FULL.zip": "a227724d3f138e346609ee0232d626884b0eb75c1d921f90021c87fe828c1714",
+          "larp-v1.4-amd-rc.1-windows-amd-UPDATE.zip": "96baa6b70b2ca571a7ae2e20d73626c21fc01d4d229545684956bd01589798f6",
+          "larp-v1.4-arc-rc.1-windows-arc-FULL.zip": "fbc37e3a9b693f3a9eb3fa31756c0bcb56e72ee590c83f1cf0cae47f3094ae76",
+          "larp-v1.4-arc-rc.1-windows-arc-UPDATE.zip": "39b0e97012f616e44013d7cc25955f6e089fd7f88a9c923f33c395feb10f2f26",
+          "larp-v1.4-rc.1-windows-FULL.zip": "17181fa18cb0397fe26d7822078a945e681cdf602f65ddc22a3d59f1656a8e53",
+          "larp-v1.4-rc.1-windows-UPDATE.zip": "d093a5bdf7eb453f60c3f3cec3f56e401634f54e62b14b697c30a22754fd8e4e"
+        },
+        "v1.3.1": {
+          "larp-v1.3.1-amd-windows-amd-FULL.zip": "cc0a6fc2a5e7551d432a38a36b60c4f24f2aca9f9630ce2b7064aab55f50fa50",
+          "larp-v1.3.1-amd-windows-amd-UPDATE.zip": "6f8ba3566c6250c236971159fbf3d913c2168178d2738fc8f3dc2d092f31c996",
+          "larp-v1.3.1-arc-windows-arc-FULL.zip": "165a771190c5693ceb1f7d63743f861cf1ee8e04ffa4935ebc94bc4f14e17e2b",
+          "larp-v1.3.1-arc-windows-arc-UPDATE.zip": "9261f0902ad991a871ea4375dd60f124c421f1578b18d68f6c45f0f63dcf5e43",
+          "larp-v1.3.1-windows-FULL.zip": "646510d49837cad8b7efc6adb5b48a7e1abcad36da95a07bee05cde66e6dd7a8",
+          "larp-v1.3.1-windows-UPDATE.zip": "48bab3736681e32bf7bf2c4271a26dbaa7c0c32b3fc109ee647c818c0ac2b67b"
+        },
+        "v1.3.1-arc-rc.4": {
+          "larp-v1.3.1-arc-rc.4-windows-arc-FULL.zip": "5d680f5f4a721dfad7878c89ca231d77fe0c39a73bf27173dde4f55c142cf65c",
+          "larp-v1.3.1-arc-rc.4-windows-arc-UPDATE.zip": "2f2692f6e1012223e5e2d01b143b9a3f6353a5ee6b2a7565f9e1e1a6a99954d7"
+        },
+        "v1.3.1-amd-rc.4": {
+          "larp-v1.3.1-amd-rc.4-windows-amd-FULL.zip": "5453b8e75df84b4e25277dea33fd084bf4bb545e7c658f2edbdef4ae75c962cf",
+          "larp-v1.3.1-amd-rc.4-windows-amd-UPDATE.zip": "05931c2d04e75aa10ed5efc415105b8ba940924842f8dee44f32176c858bdda4"
+        },
+        "v1.3.1-rc.4": {
+          "larp-v1.3.1-rc.4-windows-FULL.zip": "472225c05981ab0f7782abb4a5a41bf082a5a736b6d083bebc2f249c25059c6b",
+          "larp-v1.3.1-rc.4-windows-UPDATE.zip": "512989e98c6bee6bb726486a4de5a8828a692e5a125e79c9f2da6dcfabd23ded"
+        },
+        "v1.3.1-arc-rc.3": {
+          "larp-v1.3.1-arc-rc.3-windows-arc-FULL.zip": "bc00945630e38b42316d289fdc28b818c9a7088819606006b539b5f6e742a612",
+          "larp-v1.3.1-arc-rc.3-windows-arc-UPDATE.zip": "592e25f8321603913f2c9a1e44605f37613e01391aaab8ef57e79c90d2947645"
+        },
+        "v1.3.1-amd-rc.3": {
+          "larp-v1.3.1-amd-rc.3-windows-amd-FULL.zip": "eb418aaace1bd9c9b9ed25cd9a9465422b657ffc5d06d4134a32d69d6d3804a8",
+          "larp-v1.3.1-amd-rc.3-windows-amd-UPDATE.zip": "719b798ab20010e1ebfdebb7470962d215ee1d2bf15016a155f549ca9cc6519e"
+        },
+        "v1.3.1-rc.3": {
+          "larp-v1.3.1-rc.3-windows-FULL.zip": "e7e207fec26bb310bde473882786e10e3e223ba57e42b1031380293f4b8562e0",
+          "larp-v1.3.1-rc.3-windows-UPDATE.zip": "01b9da7003c82354dee938b3edbec9ad6e1632c2f68120f7875560330609f07c"
+        },
+        "v1.3.1-rc.3-test1": {
+          "larp-v1.3.1-rc.3-test1-windows-nvidia-UPDATE.zip": "5d79ae65d77cc8cf4a12121aec5fa8f2be013112e7772353e9b5897aa2791981"
+        },
+        "v1.3.1-arc-rc.2": {
+          "larp-v1.3.1-arc-rc.2-windows-arc-FULL.zip": "b241eaf4400c1b1c254139cb4fb7644b95fa0f7b65f77ced257e1700b6a7966c",
+          "larp-v1.3.1-arc-rc.2-windows-arc-UPDATE.zip": "e6a63b861fe940b83775f9825f86a47153ec6c4160f65bad109999c877608249"
+        },
+        "v1.3.1-amd-rc.2": {
+          "larp-v1.3.1-amd-rc.2-windows-amd-FULL.zip": "f2c6ff99d102f421862c5b72378ad66646bd7b71fda92ad234f934a6e3fdd9dd",
+          "larp-v1.3.1-amd-rc.2-windows-amd-UPDATE.zip": "6fac83e70c62f53713154a8a19782e56fad03d5312bf193f9283768d46925b66"
+        },
+        "v1.3.1-rc.2": {
+          "larp-v1.3.1-rc.2-windows-FULL.zip": "6b5be4d99d7417928e1667678c722d9a23bf4dd73391468c13592bbf9c0ddca3",
+          "larp-v1.3.1-rc.2-windows-UPDATE.zip": "58ba896cc95f29b0e616b10f69c75adf41b7b6751548f90caee950fd73dc5811"
+        },
+        "v1.3.1-arc-rc.1": {
+          "larp-v1.3.1-arc-rc.1-windows-arc-FULL.zip": "7bff0869fefb3a64a501514f8809a7bf2e8dae65cae4979e240bf7ff24cd0b5c",
+          "larp-v1.3.1-arc-rc.1-windows-arc-UPDATE.zip": "afa3fdfd3a3998825759b54f7886a4f5a7694ed33c2b6950d072218d78da83fd"
+        },
+        "v1.3.1-amd-rc.1": {
+          "larp-v1.3.1-amd-rc.1-windows-amd-FULL.zip": "73964bbbb6c3ff51ddeb1cdb353b21134c966549645f53e1a86f76254a1b6683",
+          "larp-v1.3.1-amd-rc.1-windows-amd-UPDATE.zip": "9410ac4a71c7effd8c95c9edd9a2ca624f61cc608340944e3b1c483106bbc3f7"
+        },
+        "v1.3.1-rc.1": {
+          "larp-v1.3.1-rc.1-windows-FULL.zip": "0de3f815f2f0d19600293763abf1a102852a527bda9d9755606d534559a60819",
+          "larp-v1.3.1-rc.1-windows-UPDATE.zip": "e49eebd531a6217796cd1b6903d8957dc1e8ceb001b048453fa3d3edf41ffc1f"
+        },
+        "v1.3.0": {
+          "larp-v1.3.0-amd-windows-amd-FULL.zip": "e767d83f171e1fbbe5526382f6fc766b973d24fcb01e4c45d59fa1bdea256f73",
+          "larp-v1.3.0-amd-windows-amd-UPDATE.zip": "db7e5873a7be1deea8575e87b510d8714a0351322b7f2aa7475bc19e98ad0d38",
+          "larp-v1.3.0-windows-FULL.zip": "4b8e5aa91feb90ff199679624efef402dc9864d11773533fc7d075d734873be7",
+          "larp-v1.3.0-windows-UPDATE.zip": "19497e9de1002550fe7faa16444a5367b49a94ea1d125d4dc5bb083cf5828841"
+        },
+        "v1.3.0-arc-rc.1": {
+          "larp-v1.3.0-arc-rc.1-windows-arc-FULL.zip": "04a4e44f265edc249f7f4332b996f833317b42b5c9538874d6264ddf30207f78",
+          "larp-v1.3.0-arc-rc.1-windows-arc-UPDATE.zip": "ca5a385ac0b2cabbf27737a5551b74985b68d8b8030f2c43b69356d4369f6d60"
+        },
+        "v1.3.0-amd-rc.2": {
+          "larp-v1.3.0-amd-rc.2-windows-amd-FULL.zip": "24a67a3f83cf9015e67a1797debae5176086bb26c7f71f4c31b17453aee2e1aa",
+          "larp-v1.3.0-amd-rc.2-windows-amd-UPDATE.zip": "8a86765ff2225a443f4715da0fabf099676f06615361123328d0e88e5bded7f7"
+        },
+        "v1.3.0-amd-rc.1": {
+          "larp-v1.3.0-amd-rc.1-windows-amd-FULL.zip": "8ce80578834cd999c347f6f4bedfb85e73ea73c945808b971ebe5b977b15e59b",
+          "larp-v1.3.0-amd-rc.1-windows-amd-UPDATE.zip": "9889b607551c4d0b62c9dd380f97a6629270db89543e7d2132b2ff613264ccd9"
+        },
+        "v1.3.0-rc.1": {
+          "larp-v1.3.0-rc.1-windows-FULL.zip": "34d8a151d5e1b587169a0a477b7647d70808ea6e8c58aa8af6beb2a3c475031a",
+          "larp-v1.3.0-rc.1-windows-UPDATE.zip": "7f452a42f421385fdf1e7e3986f79f0d455f933a603e9e07a2f4effbd2bb578f"
+        },
+        "v1.2.6-rc.2": {
+          "larp-v1.2.6-rc.2-windows-FULL.zip": "8e430a951163d12076b67bb015b2a76583d97828f240f2226361bc5cbfe1e5fc",
+          "larp-v1.2.6-rc.2-windows-UPDATE.zip": "c256d6e84dc21032c17211a8215af629c2996834a37bcfca2dc4c21df67deeed"
+        },
+        "v1.2.6-rc.1": {
+          "larp-v1.2.6-rc.1-windows-FULL.zip": "571068e498059335a4178886591e5252d9274ae6e8486bb32d8a3e9281cb84cc",
+          "larp-v1.2.6-rc.1-windows-UPDATE.zip": "e922a0e1c2c8fb5f446f9e706aaba6ef2bcf2b5e0a496e0984e1b4632681dc35"
+        },
+        "v1.2.5-rc.1": {
+          "larp-v1.2.5-rc.1-windows-FULL.zip": "119ac03e1b4c6dd01b4b0dd06f67ab254868cf0533cb4bdb76e980e475bf6eb7",
+          "larp-v1.2.5-rc.1-windows-UPDATE.zip": "4ffd642023c89eb1dc76d663d42cd29ad9295b1deca1140ec1d6cd846142a03b"
+        },
+        "v1.2.5": {
+          "larp-v1.2.5-windows-FULL.zip": "bc0d3c87874186d602b0c2de912b2b15badd18cb2fc686f3e75cd9a8e29b425d",
+          "larp-v1.2.5-windows-UPDATE.zip": "a4775a802da0a3d3242960582781064f3a08368ea5349832ddf2e96d83c4812f"
+        },
+        "v1.2.4-amd": {
+          "larp-v1.2.4-amd-windows-amd-FULL.zip": "d56efbc2227550fd5305aadf0507444b41afcb8b1161fd2e6b8d1e7165da64c6",
+          "larp-v1.2.4-amd-windows-amd-UPDATE.zip": "e1285f726a3c2331885b462b072669dd49d971f5b260894dba52071428abaf07"
+        },
+        "v1.2.4": {
+          "larp-v1.2.4-windows-FULL.zip": "fedad17e1312dbd43ced5534c3f766c4b52fd7abc42a477ed6ff1cb60e022f67",
+          "larp-v1.2.4-windows-UPDATE.zip": "5476a555838c7bf5b4c64cec488a2ce587dc8289485619cf8f6cfadcce96bf65"
+        },
+        "v1.2.3-amd.2": {
+          "larp-v1.2.3-amd.2-windows-amd-FULL.zip": "dd933db411aed5e8d1d5c81eff6d22751005be16c0721b240b7400e663de090b",
+          "larp-v1.2.3-amd.2-windows-amd-UPDATE.zip": "fbeb61a5235d9b487aadbdf5d2d21a512f3031393b960a7902f49bae1767f3e7"
+        },
+        "v1.2.3-amd.1": {
+          "larp-v1.2.3-amd.1-windows-amd-FULL.zip": "4b39b9737a7168f9793836d59d8f9911ee0f727ac6915fb6054f7f89b07ccd56",
+          "larp-v1.2.3-amd.1-windows-amd-UPDATE.zip": "530dcfc7693eacb15ab866510a099eb6133655fe224d45dfdd1e05b24d08ad18"
+        },
+        "v1.2.3-amd": {
+          "larp-v1.2.3-windows-amd-FULL.zip": "bc9857b63eab157fded8235b05ebbe4c26a7cdea759aac1ff6e536670f06f03d",
+          "larp-v1.2.3-windows-amd-UPDATE.zip": "7e02c9cf9a25b3408d42ad630a92d0e662b645a31133d9d92da9e3099f2b9ed0"
+        },
+        "v1.2.3": {
+          "larp-v1.2.3-windows-FULL.zip": "fe327978f17801c4fb8e0afb344db21d95fe9382c462578db70c8adf6fd37449",
+          "larp-v1.2.3-windows-UPDATE.zip": "ff6b23208ea651117d78908fa6c2b6804b7bf2022fe4de68cdccba21e6179aca"
+        },
+        "v1.2.2": {
+          "larp-v1.2.2-windows-FULL.zip": "c040f7be1743e543459b509704985f6c03d8555a61607b53e6925ca6606b0dbf",
+          "larp-v1.2.2-windows-UPDATE.zip": "98ace8fa92a4861e5f82e41f194a372ffb0c896eb0f9c911113f70e49a4be356"
+        },
+        "v1.2.1": {
+          "larp-v1.2.1-windows-FULL.zip": "feec202e0657f18e2f76f6723fb62e2ae581b36625b145f5bddb6cd85b21e35d",
+          "larp-v1.2.1-windows-UPDATE.zip": "394d1606125342e898fea04e22cf5ec593ac0cb9103c927d16e6651344e81d45",
+          "larp-v1.2.1-windows-amd-FULL.zip": "c980d5e2a7932a033739da22f88301429b89d30bf60619a5225e29b41c07f110",
+          "larp-v1.2.1-windows-amd-UPDATE.zip": "955ae5112b25cc42b364639966b1aea7402375d4d8897aa370ce710b5e22936e"
+        },
+        "v1.2.0": {
+          "larp-v1.2.0-windows-FULL.zip": "07b2714965ba22cd8380d6c37f1d84743de2919976a6185d3be79d4a0a95bfd2",
+          "larp-v1.2.0-windows-UPDATE.zip": "cf42bee6d19a7d09ae12636c96c152ec1d8a649b054b2cc01b9e2dca6bd31516",
+          "larp-v1.2.0-windows-amd-FULL.zip": "5bcc72f036e68ccfc40f09ead3b54f66cee15918c176e16853772429097f498d",
+          "larp-v1.2.0-windows-amd-UPDATE.zip": "e65e5fab36f8b91eee92e719fe3bafb429289e961b257c3522834883bef02611"
+        },
+        "v1.1.12-amd.2": {
+          "larp-v1.1.12.2-windows-amd-FULL.zip": "2cb011881e3482ab604f548123cbe348fdf8f82d486e1332cb279ef0a4adc80e",
+          "larp-v1.1.12.2-windows-amd-UPDATE.zip": "6e6f327eaa00006e4efc622cb6173cb848f39dd69fd0b0f7f5492b4249d73e8d"
+        },
+        "v1.1.12-amd": {
+          "larp-v1.1.12-windows-amd-FULL.zip": "d7ecb61a7b4fce031f46162625a9d2b9fb2fb439bc1920c8f42bf36cf1ce291d",
+          "larp-v1.1.12-windows-amd-UPDATE.zip": "6d5b70a4c8bace2aecb6c2b2716be66b58d3d5c96ab3300ee40e3b9540cce151"
+        },
+        "v1.1.12": {
+          "larp-v1.1.12-windows-nvidia-FULL.zip": "26eab6af6213767b671ca43051541e0bad38ee9a826b1352a8aa4a9d1e2b02bd",
+          "larp-v1.1.12-windows-nvidia-UPDATE.zip": "7c3a5dc1af123ed42d7bfe55f67b27d4af1102ba1a86f1ec17cf5b462d757a26"
+        },
+        "v1.1.11-amd": {
+          "larp-v1.1.11-windows-amd-FULL.zip": "c6ace73c7e9db869ba79e4ecb9e68c7d0048fced6b62bfd728770ad49e97b260",
+          "larp-v1.1.11-windows-amd-UPDATE.zip": "277296e4e101f62a29e81802009fe5e60f0f27dac3d21b789c5aae780fae30e0"
+        },
+        "v1.1.11": {
+          "larp-v1.1.11-windows-nvidia-FULL.zip": "f17d5e59c9c5f46b2fe37daa29f7a0d4497e6aba1f246c0dc6334a668c217cfb",
+          "larp-v1.1.11-windows-nvidia-UPDATE.zip": "2f5339a750a038d242ed9d6d124ea9980540155b4dcab23842de872f99bbbff3"
+        },
+        "v1.1.10": {
+          "larp-v1.1.10-windows-nvidia-FULL.zip": "688cf22a48d1d628fdd318766f3a3d002fa575de70d3c1f1270c730445df1c42",
+          "larp-v1.1.10-windows-nvidia-UPDATE.zip": "8704b539dda6ee3acdfe56d22caa29b75b7232808f94572eb149b4a7579f20dc"
+        },
+        "v1.1.9": {
+          "larp-v1.1.9-windows-nvidia-FULL.zip": "ac27d77cfd84b78681371d32bf3314d9473f81fc3f9f05298253702bb014de4c",
+          "larp-v1.1.9-windows-nvidia-UPDATE.zip": "4997af919216d73ba301e2fbc41ff01aa9d26e53aa7329f0fa0b9d4ebe7286bf"
+        },
+        "v1.1.8-amd": {
+          "larp-v1.1.8-windows-amd-FULL.zip": "3b400bfd89cad0429574000f61e60307c3d0a04f92e4f56a51d05fbbfc94b571",
+          "larp-v1.1.8-windows-amd-UPDATE.zip": "b8758867dd912f51df9132c77ae85dce9454d75f62dd1cf9a4e7a8de7b40c8e5"
+        },
+        "v1.1.8": {
+          "larp-v1.1.8-windows-nvidia-FULL.zip": "45523668daacac8fa91a00d6bd19509ed3a6eaa1ed8a78a7fefb103afbcc9d61",
+          "larp-v1.1.8-windows-nvidia-UPDATE.zip": "9e9a48d5d127d0d4ae4bf8e7470940a3339a35f1a5ef502a5e70c9c7533cd700"
+        },
+        "v1.1.7-amd": {
+          "larp-v1.1.7-windows-amd-FULL.zip": "b01db48a3ba8d136fd6dd1a929ca2f141180a31e9a15db1b037973d73b0e8f4e",
+          "larp-v1.1.7-windows-amd-UPDATE.zip": "f256dca35d63d6e94441412009a30e6146cba30373a5827c78f2cd6120a070af"
+        },
+        "v1.1.7": {
+          "larp-v1.1.7-windows-nvidia-FULL.zip": "92964d947ef356218b067406ed1c01f0be43aace68cd63b654e569dda2f0383a",
+          "larp-v1.1.7-windows-nvidia-UPDATE.zip": "7c5fea8ad74b18abfaefd03c113cf6e311fc6c641bcaa4a8bfbf09f5181195d9"
+        },
+        "v1.1.6-amd": {
+          "larp-v1.1.6-windows-amd-FULL.zip": "2538ca2b16a6c05194673cf915a10f6f984d8cd92c17ec0fbb44c0ca30aab044",
+          "larp-v1.1.6-windows-amd-UPDATE.zip": "394b3a916ee2dc8aa42fc041b93bccdab6480c9c0572c80843345381e29946fd"
+        },
+        "v1.1.6": {
+          "larp-v1.1.6-windows-nvidia-FULL.zip": "05085673fa30bb66be41a47a4c8bc010a8966e5ff83d64bdae4064233a4ffb20",
+          "larp-v1.1.6-windows-nvidia-UPDATE.zip": "675c8ae96f94ae5f59ef3890dd9874d895fed89f0ad48b03d9b82a857476d7df"
+        },
+        "v1.1.5-amd": {
+          "larp-v1.1.5-windows-amd-FULL.zip": "1b92aa026675327d82925a55c15f4aaf20645a3ba3950170c79c3ca109661aeb",
+          "larp-v1.1.5-windows-amd-UPDATE.zip": "383287e455271d9c12e1bc92f36026f8aaeca585f6d510373fa0dd0a85851fa2"
+        },
+        "v1.1.5": {
+          "larp-v1.1.5-windows-nvidia-FULL.zip": "62e9477f5499152390046355c080b429e489cc37bb1ead79b32f007e74f30368",
+          "larp-v1.1.5-windows-nvidia-UPDATE.zip": "1df65a9bbf731c95dc62fdbcbec3f8a59540b210a46bc5460a336b1d5ef09cfb"
+        },
+        "v1.1.4-amd": {
+          "larp-v1.1.4-windows-amd-FULL.zip": "46b5cb5b1b870d1b8075609bedc2f98d8caae30b6656ed451fc4ddbcc852486d",
+          "larp-v1.1.4-windows-amd-UPDATE.zip": "6caf561d1c52c9c4f6a598fac835e972f9bad899331c8143be860594ace7e707"
+        },
+        "v1.1.4": {
+          "larp-v1.1.4-windows-nvidia-FULL.zip": "ad7c72e0704ae3a6a0ca37ec94fe3e66392042456c7555c3fb4d2db7e3d2f107",
+          "larp-v1.1.4-windows-nvidia-UPDATE.zip": "9ddeba5fea035b2a46d31a1bd73625785bb5bd10bb619a1e0bd4546f310530f8"
+        },
+        "v1.1.3": {
+          "larp-v1.1.3-windows-nvidia-FULL.zip": "f9d44e98a3c68a4bcfcd1c4153c72be28735534cc6c8dab7e275eadfae123e00",
+          "larp-v1.1.3-windows-nvidia-UPDATE.zip": "294d8ac2e42cfdee30874348cfc065104b687b70d4040a7eed1622bf703066d4"
+        },
+        "v1.1.3-amd": {
+          "larp-v1.1.3-windows-amd-FULL.zip": "08c70f182e505e999ce7515f67edc0d808c28b0d8d7f7c8e6cf1a80e83b55c71",
+          "larp-v1.1.3-windows-amd-UPDATE.zip": "4f40340d4a912b27dd6312d2aad588d61e93248975da17bea397b86650d1476f"
+        },
+        "v1.1.2": {
+          "larp-v1.1.2-windows-nvidia-FULL.zip": "0c290518cf2ced26b20894d6415c3857da5a6a4ccc542c282589ba6479bdc4a3",
+          "larp-v1.1.2-windows-nvidia-UPDATE.zip": "5d00a181c5459b9938fec77be389eba8ce230be92cb2e9d711ac659f67ff0cd7"
+        },
+        "v1.1.2-amd": {
+          "larp-v1.1.2-windows-amd-FULL.zip": "9e3ad3c418dddb76040a11e74207e6e8afb02ed38cb47d71aaf812318ece8aa7",
+          "larp-v1.1.2-windows-amd-UPDATE.zip": "3ecf774e1885c5ece132c313ab729d7253b00dc470dd24740f14197e0399ee81"
+        },
+        "v1.1.1": {
+          "larp-v1.1.1-windows-nvidia-FULL.zip": "4a189e1cd8c3f175121eeaaaa78df481e3a9644d07c0193b271473d2435510b9",
+          "larp-v1.1.1-windows-nvidia-UPDATE.zip": "77dc5bd2fdac7e0f34a85eab1e1048c0885bdf22e29e6be2877b2e4c71745f30"
+        },
+        "v1.1.1-amd": {
+          "larp-v1.1.1-windows-amd-FULL.zip": "9eaa10ff36fe254030f283834a6f62a3510a01ccd88add070e917fefd4284647",
+          "larp-v1.1.1-windows-amd-UPDATE.zip": "38f2854a8e6da1f21a280c4656cf1489408aca5f5a0874d0a5b46688ea8fe5de"
+        }
+      },
       "links": {
-        "repo": "https://github.com/larpcity/larp",
-        "releases": "https://github.com/larpcity/larp/releases",
-        "discussoes": "https://github.com/larpcity/larp/discussions",
+        "repo": "https://git.larpcity.xyz/larpcity/larp",
+        "releases": "https://git.larpcity.xyz/larpcity/larp/releases",
         "comunidade": "https://fluxer.gg/AIsq2bg7"
       }
     },
@@ -294,17 +539,65 @@
           }
         }
       ],
-      "checksum": {
-        "arquivo": "^sha256(?:-amd)?\\.txt$"
-      },
-      "espelho": {
-        "tipo": "gitea",
-        "url": "https://git.larpcity.xyz",
-        "repo": "larpcity/larpcity-neo"
+      "fonte": { "tipo": "gitea", "url": "https://git.larpcity.xyz" },
+      "hashes": {
+        "neo-t15": {
+          "larpcity-neo-t15-windows-amd-FULL.zip": "7a4f2a7c8c30fa455d40933e1fbfe041e6784a92c5d62b23468c94ddf96a9928",
+          "larpcity-neo-t15-windows-nvidia-FULL.zip": "83fb2b0e0d8b4c5c3d7b75cbfd9485943ded2dd37710211f340be3e9798385f7"
+        },
+        "neo-t13": {
+          "larpcity-neo-t13-windows-amd-FULL.zip": "e1796e1663ce10a6c74f608e41871666000c7518f460d526f929774c3843778e",
+          "larpcity-neo-t13-windows-nvidia-FULL.zip": "d55e200204c76ae439d0ffbbae0612714294adbb0b315386881096670e1eea7f"
+        },
+        "neo-t12": {
+          "larpcity-neo-t12-windows-amd-FULL.zip": "85caf3d0f84b4ac0935b106626a53deedc72036977058d3f6c3efce12350accf",
+          "larpcity-neo-t12-windows-nvidia-FULL.zip": "96ba41e9c86162bff26c4ef5cb88c051a9e389ad4d05a614efd52b839ec9e0b4"
+        },
+        "neo-t11": {
+          "larpcity-neo-t11-windows-amd-FULL.zip": "906c19f159e5cfac447d9f0a109c49e48c63e7381af0a27be9aea612765cf095",
+          "larpcity-neo-t11-windows-nvidia-FULL.zip": "11de99cb9a3a4a8d6c22059bf07c5d619e7a24fa29456acae496860599a88b8a"
+        },
+        "neo-t10": {
+          "larpcity-neo-t10-windows-amd-FULL.zip": "f5c8112628f2a239f8c9c38eb11127cbe3770ba3bf05acb580031787f059eff4",
+          "larpcity-neo-t10-windows-nvidia-FULL.zip": "a782142c337fa1f09d8b9c66695fb714c241cc11cf384477f2242bd2479eab8c"
+        },
+        "neo-t9": {
+          "larpcity-neo-t9-windows-amd-FULL.zip": "db9047158eb789ef865bebd08f5e85327d9a1c95ad3a8dc2853be81369d6b974",
+          "larpcity-neo-t9-windows-nvidia-FULL.zip": "f4aa002b36fe11260fba630ede274662415ea00c8bef5d095b2adc959517ac24"
+        },
+        "neo-t8": {
+          "larpcity-neo-t8-windows-nvidia-FULL.zip": "d964aaffed6525eda113398d960b8ecb40e14f8dc9410235de63c975fc8d75ce"
+        },
+        "neo-t7": {
+          "larpcity-neo-t7-windows-nvidia-FULL.zip": "f310a23a19376c910aea16f3a1a936cb9a21c8e86e02fb050ecf4bea4f5e1001"
+        },
+        "neo-t6": {
+          "larpcity-neo-t6-windows-amd-FULL.zip": "1d6d8fd1d515428b86421b1ba46fa2213f579e242b6527bcae571c8860482294",
+          "larpcity-neo-t6-windows-nvidia-FULL.zip": "7f26eca0d2219733013378ad5270641dcea530711bb6adf8235ae0ec678a6362"
+        },
+        "neo-t5": {
+          "larpcity-neo-t5-windows-amd-FULL.zip": "5fd86bc89bfa03c4151efff859132ab16c86389a36959fbbb793615f363cf90c",
+          "larpcity-neo-t5-windows-nvidia-FULL.zip": "a2b02ad4a638063cc1c4cf64f66d390b1876a9c8ff938217944cda28d0660c8c"
+        },
+        "neo-t4": {
+          "larpcity-neo-t4-windows-amd-FULL.zip": "65bb65315dfeb11736e8d441310bdd04facfc5405642824b8bb7cf6626b0d543",
+          "larpcity-neo-t4-windows-nvidia-FULL.zip": "aca7d10a110ced46c0ef817930f9b529915a187ece801ef1218a5e0d2e1ec8fa"
+        },
+        "neo-t3": {
+          "larpcity-neo-t3-windows-amd-FULL.zip": "6acdd0eecf349742775641815c20a0acc432c48dc2727034b81b29d9f9660d44",
+          "larpcity-neo-t3-windows-nvidia-FULL.zip": "6c94bba536da541619be0c0c1b0ea2ed428365c8206d48c0dba5a293be39ac10"
+        },
+        "neo-t2": {
+          "larpcity-neo-t2-windows-amd-FULL.zip": "2f05bf6686048cdf738d033c40501a6b1f8411fe6e9d33703dfb6f9372c03201",
+          "larpcity-neo-t2-windows-nvidia-FULL.zip": "6e5f7469033bb43261313c3f7692c62fb5a49b48c11f07038c55a54ace9a516b"
+        },
+        "neo-t1": {
+          "larpcity-neo-t1-windows-nvidia-FULL.zip": "cd029777bc2d960685e9aac2493393b6cf2f7b7f2a92f7781671b3c77a8ae4ae"
+        }
       },
       "links": {
-        "repo": "https://github.com/larpcity/larpcity-neo",
-        "releases": "https://github.com/larpcity/larpcity-neo/releases"
+        "repo": "https://git.larpcity.xyz/larpcity/larpcity-neo",
+        "releases": "https://git.larpcity.xyz/larpcity/larpcity-neo/releases"
       }
     },
     {

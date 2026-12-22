@@ -34,7 +34,7 @@ limite: devolve a última guardada.
 Para subir: envie `releases.php` junto do `online.php` e preencha o `github_token` do `config.php` com um token
 fine-grained criado em GitHub → Settings → Developer settings → Fine-grained tokens, com "Public repositories
 (read-only)" e nenhuma permissão a mais. Sem token também funciona, com 60 consultas por hora para o servidor todo
-(ainda bem melhor que cada casa sozinha, graças ao cache). Teste: `https://seu-dominio/LauncherVI/releases.php?repo=larpcity/larp`
+(ainda bem melhor que cada casa sozinha, graças ao cache). Teste: `https://seu-dominio/LauncherVI/releases.php?repo=recompdev/tequila`
 deve mostrar a lista de releases em JSON.
 
 ## Testar no PC
@@ -42,5 +42,5 @@ deve mostrar a lista de releases em JSON.
 ```sh
 CONTADOR_CONFIG=caminho/do/config.php php -S 127.0.0.1:8080 -t servidor-online
 curl -X POST -d '{"id":"0123456789abcdef0123456789abcdef","projeto":"larpcity","jogando":true}' http://127.0.0.1:8080/online.php
-curl -i "http://127.0.0.1:8080/releases.php?repo=larpcity/larp"
+curl -i "http://127.0.0.1:8080/releases.php?repo=recompdev/tequila"
 ```

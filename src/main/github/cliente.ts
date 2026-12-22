@@ -253,8 +253,13 @@ export class ClienteGitHub {
         motivo = motivoLimite(await this.anotarBloqueio(reset))
       } else if (resp.status === 404) {
         motivo = `Repositório ${repo} não encontrado no GitHub.`
+      } else if (resp.status === 451) {
+        motivo = `O GitHub bloqueou o repositório ${repo} por motivo legal (DMCA).`
       }
-      // O espelho serve para o GitHub fora do ar ou no limite, não para um repo que sumiu.
+      // Repo que sumiu ou foi bloqueado: só o espelho do projeto ainda pode ter as versões (o
+      // intermediário e as páginas consultam o mesmo GitHub).
+      if (espelho && (resp.status === 404 || resp.status === 451))
+        return this.tentarEspelho(repo, cache, motivo, espelho, forcar, false, false)
       if (limite || resp.status >= 500)
         return this.tentarEspelho(repo, cache, motivo, espelho, forcar)
       return this.usarCacheOuFalhar(cache, motivo)
@@ -287,9 +292,10 @@ export class ClienteGitHub {
     motivo: string,
     espelho: Espelho | undefined,
     forcar: boolean,
-    paginas = true
+    paginas = true,
+    intermediario = true
   ): Promise<ResultadoReleases> {
-    const doIntermediario = await this.tentarIntermediario(repo, cache)
+    const doIntermediario = intermediario ? await this.tentarIntermediario(repo, cache) : null
     if (doIntermediario) return doIntermediario
     if (!espelho || !this.opcoes.espelho)
       return this.usarCacheOuPaginas(repo, cache, motivo, paginas)

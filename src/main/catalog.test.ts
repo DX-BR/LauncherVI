@@ -247,11 +247,13 @@ describe('validarCatalogo', () => {
     expect(() => validarCatalogo(c)).toThrow(/expressão regular inválida/)
   })
 
-  it('aceita o espelho Gitea do LarpCity e recusa espelho com caminho ou sem https', () => {
-    expect(carregarCatalogo().projetos.find((p) => p.id === 'larpcity')?.espelho).toEqual({
+  it('aceita o espelho Gitea do larp-more-better e recusa espelho com caminho ou sem https', () => {
+    const comEspelho = (c: { projetos: Record<string, unknown>[] }) =>
+      c.projetos.find((p) => p['id'] === 'larp-more-better')!
+    expect(comEspelho(base())['espelho']).toEqual({
       tipo: 'gitea',
-      url: 'https://git.larpcity.xyz',
-      repo: 'larpcity/larp'
+      url: 'https://git.gtahub.st',
+      repo: 'larp-more-better/larp-more-better'
     })
     for (const url of [
       'https://git.larpcity.xyz/',
@@ -259,7 +261,7 @@ describe('validarCatalogo', () => {
       'http://git.larpcity.xyz'
     ]) {
       const c = base()
-      c.projetos[0]!['espelho'] = { tipo: 'gitea', url, repo: 'larpcity/larp' }
+      comEspelho(c)['espelho'] = { tipo: 'gitea', url, repo: 'larpcity/larp' }
       expect(() => validarCatalogo(c), url).toThrow(/Catálogo inválido/)
     }
   })

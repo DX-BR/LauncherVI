@@ -67,13 +67,13 @@ para o repositório dele.
 
 | Projeto          | Repositório                                                                               | Licença          |
 | :--------------- | :---------------------------------------------------------------------------------------- | :--------------- |
-| LarpCity         | [larpcity/larp](https://github.com/larpcity/larp)                                         | GPL-3.0          |
+| LarpCity         | [larpcity/larp](https://git.larpcity.xyz/larpcity/larp)                                   | GPL-3.0          |
 | Delusion         | [DelusionalWizard/Delusion](https://github.com/DelusionalWizard/Delusion)                 | GPL-3.0          |
 | DropItLikeItsHot | [RicerBoy/DropItLikeItsHot](https://github.com/RicerBoy/DropItLikeItsHot)                 | GPL-3.0          |
 | VODKA            | [skuza/vodka](https://git.vodka.build/skuza/vodka)                                        | GPL-3.0          |
 | Clancy           | [ka1qux/clancy-larp](https://github.com/ka1qux/clancy-larp)                               | GPL-3.0          |
 | Bandaid          | [dasidk/bandaid](https://github.com/dasidk/bandaid)                                       | GPL-3.0          |
-| LarpCity Neo     | [larpcity/larpcity-neo](https://github.com/larpcity/larpcity-neo)                         | GPL-3.0-or-later |
+| LarpCity Neo     | [larpcity/larpcity-neo](https://git.larpcity.xyz/larpcity/larpcity-neo)                   | GPL-3.0-or-later |
 | StivenLVDK       | [Stiven0101/StivenLVDK](https://github.com/Stiven0101/StivenLVDK)                         | GPL-3.0          |
 | AURA             | [nogueiraaaabb/aura](https://github.com/nogueiraaaabb/aura)                               | GPL-3.0-or-later |
 | larp-more-better | [larp-more-better/larp-more-better](https://github.com/larp-more-better/larp-more-better) | GPL-3.0          |

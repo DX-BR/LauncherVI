@@ -16,12 +16,10 @@ declare(strict_types=1);
 
 // Os repositórios do GitHub do catalog/projects.json (sem os de `fonte`, que não estão lá), em minúsculas. Um teste do launcher confere a lista.
 const REPOS = [
-    'larpcity/larp',
     'delusionalwizard/delusion',
     'ricerboy/dropitlikeitshot',
     'ka1qux/clancy-larp',
     'dasidk/bandaid',
-    'larpcity/larpcity-neo',
     'stiven0101/stivenlvdk',
     'nogueiraaaabb/aura',
     'larp-more-better/larp-more-better',

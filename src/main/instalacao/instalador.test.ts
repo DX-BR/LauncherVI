@@ -23,7 +23,21 @@ import type { Executor } from './processos'
 import { arquivoSave, gravarSave } from '../saves/fixtures'
 import { listarSaves } from '../saves/lerSaves'
 
-const projeto = (id: string): Projeto => carregarCatalogo().projetos.find((p) => p.id === id)!
+/**
+ * O LarpCity e o Neo saíram do GitHub (DMCA) e hoje são `fonte` no catálogo. Os testes do GitHub com
+ * espelho usam os dois como eram antes.
+ */
+const projeto = (id: string): Projeto => {
+  const p = carregarCatalogo().projetos.find((x) => x.id === id)!
+  if (id !== 'larpcity' && id !== 'larpcity-neo') return p
+  return {
+    ...p,
+    fonte: undefined,
+    hashes: undefined,
+    espelho: { tipo: 'gitea', url: 'https://git.larpcity.xyz', repo: p.repo },
+    checksum: { arquivo: '^(?:SHA256SUMS|sha256(?:-amd)?)\\.txt$' }
+  }
+}
 
 let raiz: string
 let servidores: ServidorTeste[] = []
