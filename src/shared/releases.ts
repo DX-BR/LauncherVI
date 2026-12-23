@@ -17,6 +17,11 @@ export interface ReleaseGh {
   notas: string
   url: string
   assets: AssetGh[]
+  /**
+   * SHA-256 que o autor publicou num arquivo da própria release (nome do arquivo → hash). Só em
+   * projeto com `fonte` e `checksum`, nas versões que o catálogo ainda não tem.
+   */
+  hashes?: Record<string, string>
 }
 
 /** De onde vieram os dados: rede, cache recente ou cache usado porque a rede falhou. */

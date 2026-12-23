@@ -137,8 +137,8 @@ export const projetoSchema = z
       .optional(),
     /**
      * Projeto que só existe num servidor Gitea (sem GitHub): as releases vêm de lá, de `repo`. O
-     * Gitea não publica SHA-256, então só valem as versões com hash em `hashes`. `downloads` é o
-     * servidor de arquivos do próprio projeto (`<downloads>/<tag>/<arquivo>`), usado antes do Gitea.
+     * Gitea não publica SHA-256, então só valem as versões com hash em `hashes` e, se houver
+     * `checksum`, as mais novas que elas com o hash publicado pelo autor. `downloads` é o servidor de arquivos do próprio projeto (`<downloads>/<tag>/<arquivo>`), usado antes do Gitea.
      */
     fonte: z
       .object({
@@ -155,7 +155,10 @@ export const projetoSchema = z
      * Sem ele (ou sem o hash de alguma parte) a versão não é oferecida.
      */
     hashesZip: z.record(z.string().min(1), z.record(z.string().min(1), sha256)).optional(),
-    /** Asset extra com os hashes, quando o projeto publica um. O digest da API do GitHub vem antes. */
+    /**
+     * Asset extra com os hashes, quando o projeto publica um. O digest da API do GitHub vem antes;
+     * com `fonte`, é o que libera uma versão nova sem esperar o catálogo.
+     */
     checksum: z.object({ arquivo: regex }).strict().optional(),
     links: z
       .object({

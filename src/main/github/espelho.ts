@@ -4,7 +4,8 @@ import { join } from 'node:path'
 import { z } from 'zod'
 import type { Espelho } from '@shared/catalog'
 import type { OrigemDados, ReleaseGh } from '@shared/releases'
-import { VALIDADE_CACHE_MS } from './cliente'
+import { LIMITE_ARQUIVO_HASH, VALIDADE_CACHE_MS } from './cliente'
+import { lerArquivoHashes } from './hashes'
 
 /**
  * Releases por página na API do Gitea. O git.larpcity.xyz leva de 10 a 30 s para montar uma
@@ -14,6 +15,7 @@ export const POR_PAGINA = 10
 const MAX_PAGINAS = 30
 const PAGINAS_EM_PARALELO = 5
 const TEMPO_LIMITE_MS = 30_000
+const HASHES_EM_PARALELO = 5
 
 const releaseGiteaSchema = z.object({
   tag_name: z.string(),
@@ -43,6 +45,14 @@ export interface ResultadoEspelho {
   origem: OrigemDados
   buscadoEm: string
   aviso?: string
+}
+
+/** Leitura dos arquivos de hashes que o autor publica nas releases (projeto com `fonte`). */
+export interface BuscaHashes {
+  /** Nome do arquivo de hashes entre os assets da release. */
+  arquivo: RegExp
+  /** Quais releases da lista precisam dos hashes do autor. */
+  escolher: (releases: ReleaseGh[]) => ReleaseGh[]
 }
 
 export interface OpcoesEspelho {
@@ -87,7 +97,8 @@ export function urlDownloadGitHub(repo: string, tag: string, nome: string): stri
 /**
  * Lê as releases de um espelho Gitea (`GET /api/v1/repos/{repo}/releases`, paginada), com cache
  * em disco próprio. O Gitea não publica SHA-256: o `digest` sai sempre vazio, e quem usa estas
- * releases completa o hash com o que veio do GitHub.
+ * releases completa o hash com o que veio do GitHub ou, num projeto com `fonte`, com o catálogo e
+ * os arquivos de hashes do autor (`hashes`, guardados no mesmo cache).
  */
 export class ClienteEspelho {
   private readonly fetch: typeof fetch
@@ -98,7 +109,10 @@ export class ClienteEspelho {
     this.agora = opcoes.agora ?? Date.now
   }
 
-  async listarReleases(espelho: Espelho, { forcar = false } = {}): Promise<ResultadoEspelho> {
+  async listarReleases(
+    espelho: Espelho,
+    { forcar = false, hashes }: { forcar?: boolean; hashes?: BuscaHashes } = {}
+  ): Promise<ResultadoEspelho> {
     const cache = await this.lerCache(espelho)
     if (cache && !forcar && this.agora() - Date.parse(cache.buscadoEm) < VALIDADE_CACHE_MS) {
       return { releases: cache.releases, origem: 'cache', buscadoEm: cache.buscadoEm }
@@ -116,6 +130,7 @@ export class ClienteEspelho {
         aviso: motivo
       }
     }
+    if (hashes) await this.completarHashes(releases, cache?.releases ?? [], hashes, forcar)
     const buscadoEm = new Date(this.agora()).toISOString()
     await this.salvarCache(espelho, {
       versao: 1,
@@ -191,6 +206,52 @@ export class ClienteEspelho {
             digest: null
           }))
       }))
+  }
+
+  /**
+   * Põe em cada release escolhida os hashes que o autor publicou nela. Os já lidos são aproveitados
+   * enquanto os assets forem os mesmos (`forcar` lê de novo). Se a leitura falhar, a release fica
+   * com os hashes de antes ou sem nenhum; a lista nunca deixa de vir por causa disso.
+   */
+  private async completarHashes(
+    releases: ReleaseGh[],
+    salvas: ReleaseGh[],
+    { arquivo, escolher }: BuscaHashes,
+    forcar: boolean
+  ): Promise<void> {
+    const assinatura = (r: ReleaseGh): string =>
+      JSON.stringify(r.assets.map((a) => `${a.nome}|${a.tamanho}`).sort())
+    const fila = escolher(releases)
+    const completar = async (r: ReleaseGh): Promise<void> => {
+      const antiga = salvas.find((x) => x.tag === r.tag)
+      const lidos = antiga && assinatura(antiga) === assinatura(r) ? antiga.hashes : undefined
+      if (lidos) r.hashes = lidos
+      if (lidos && !forcar) return
+      const arquivos = r.assets.filter((a) => arquivo.test(a.nome))
+      try {
+        const mapas = await Promise.all(arquivos.map((a) => this.lerHashes(a.url)))
+        // Linha só com o hash, sem nome: não dá para saber de qual arquivo é.
+        const pares = mapas.flatMap((m) => [...m]).filter(([nome]) => nome !== '')
+        if (pares.length > 0) r.hashes = Object.fromEntries(pares)
+      } catch {
+        // fica com o que já tinha; tenta de novo na próxima consulta
+      }
+    }
+    for (let i = 0; i < fila.length; i += HASHES_EM_PARALELO) {
+      await Promise.all(fila.slice(i, i + HASHES_EM_PARALELO).map(completar))
+    }
+  }
+
+  private async lerHashes(url: string): Promise<Map<string, string>> {
+    const resp = await this.fetch(url, {
+      headers: { 'User-Agent': 'LauncherVI' },
+      signal: AbortSignal.timeout(TEMPO_LIMITE_MS)
+    })
+    if (!resp.ok) throw new ErroEspelho(`Arquivo de hashes: HTTP ${resp.status}.`)
+    const texto = await resp.text()
+    if (texto.length > LIMITE_ARQUIVO_HASH)
+      throw new ErroEspelho('Arquivo de hashes grande demais.')
+    return lerArquivoHashes(texto)
   }
 
   private arquivo(espelho: Espelho): string {

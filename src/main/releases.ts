@@ -1,15 +1,95 @@
 import type { Projeto } from '@shared/catalog'
-import type { AssetGh, InfoAsset, ListaVersoes, ReleaseGh, ResumoProjeto } from '@shared/releases'
+import type {
+  AssetGh,
+  FonteHash,
+  InfoAsset,
+  ListaVersoes,
+  ReleaseGh,
+  ResumoProjeto
+} from '@shared/releases'
 import type { ClienteGitHub, ResultadoReleases } from './github/cliente'
-import { urlDownloadEspelho, urlDownloadGitHub, urlDownloadServidor } from './github/espelho'
+import {
+  urlDownloadEspelho,
+  urlDownloadGitHub,
+  urlDownloadServidor,
+  type BuscaHashes
+} from './github/espelho'
 import { hashDaApi, hashParaAsset } from './github/hashes'
 import { nomeDoZipDasPartes } from './github/partes'
 import { escolherRelease } from './github/selecao'
 
+type HashConhecido = { sha256: string; fonteHash: FonteHash }
+
+const fixada = (projeto: Projeto, tag: string): boolean => tag in (projeto.hashes ?? {})
+
 /**
- * Releases do projeto. Com `fonte` (só existe num Gitea, que não publica hash), só valem as
- * versões que o catálogo tem com SHA-256 fixado: uma versão nova do autor só aparece depois de
- * entrar no catálogo.
+ * SHA-256 do catálogo ou, numa versão que o catálogo não tem, o do arquivo de hashes do autor
+ * (`ReleaseGh.hashes`). Versão que está no catálogo só vale com o hash de lá.
+ */
+function hashConhecido(
+  projeto: Projeto,
+  release: ReleaseGh,
+  nome: string,
+  doCatalogo: Projeto['hashes'] = projeto.hashes
+): HashConhecido | null {
+  const catalogo = doCatalogo?.[release.tag]?.[nome]
+  if (catalogo) return { sha256: catalogo, fonteHash: 'catalogo' }
+  const autor = fixada(projeto, release.tag) ? undefined : release.hashes?.[nome]
+  return autor ? { sha256: autor, fonteHash: 'arquivo' } : null
+}
+
+/** Hash do zip inteiro de uma variante em partes. */
+const hashDoZip = (projeto: Projeto, release: ReleaseGh, nomeZip: string): HashConhecido | null =>
+  hashConhecido(projeto, release, nomeZip, projeto.hashesZip)
+
+/**
+ * Hashes do autor: só das versões com pacote para alguma variante e mais novas que a última do
+ * catálogo. As antigas que ficaram de fora do catálogo continuam de fora.
+ */
+function buscaHashes(projeto: Projeto): BuscaHashes | undefined {
+  if (!projeto.checksum) return undefined
+  const pacotes = projeto.variantes.map((v) => new RegExp((v.asset ?? v.partes)!))
+  return {
+    arquivo: new RegExp(projeto.checksum.arquivo),
+    escolher: (releases) => {
+      const ultima = Math.max(
+        0,
+        ...releases.filter((r) => fixada(projeto, r.tag)).map((r) => Date.parse(r.publicadoEm))
+      )
+      return releases.filter(
+        (r) =>
+          !fixada(projeto, r.tag) &&
+          Date.parse(r.publicadoEm) > ultima &&
+          r.assets.some((a) => pacotes.some((re) => re.test(a.nome)))
+      )
+    }
+  }
+}
+
+/** Tira da release os pacotes sem hash; num zip em partes, ou todas as partes têm hash ou nenhuma fica. */
+function soComHash(projeto: Projeto, release: ReleaseGh): ReleaseGh {
+  const fora = new Set<string>()
+  const semHash = (a: AssetGh): boolean => !hashConhecido(projeto, release, a.nome)
+  const casam = (re: string | undefined): AssetGh[] =>
+    re ? release.assets.filter((a) => new RegExp(re).test(a.nome)) : []
+  for (const v of projeto.variantes) {
+    for (const a of [...casam(v.asset), ...casam(v.assetAtualizacao)]) {
+      if (semHash(a)) fora.add(a.nome)
+    }
+    const partes = casam(v.partes)
+    if (
+      partes.some((a) => semHash(a) || !hashDoZip(projeto, release, nomeDoZipDasPartes(a.nome)))
+    ) {
+      for (const a of partes) fora.add(a.nome)
+    }
+  }
+  return { ...release, assets: release.assets.filter((a) => !fora.has(a.nome)) }
+}
+
+/**
+ * Releases do projeto. Com `fonte` (só existe num Gitea, que não publica hash na API), só valem as
+ * versões com SHA-256: o fixado no catálogo ou, se o projeto publica um arquivo de hashes
+ * (`checksum`), o do autor nas versões mais novas. Sem nenhum dos dois, a versão não aparece.
  */
 async function listarDoProjeto(
   cliente: ClienteGitHub,
@@ -22,9 +102,18 @@ async function listarDoProjeto(
       ...(projeto.espelho && { espelho: projeto.espelho })
     })
   }
-  const r = await cliente.listarReleasesDaFonte(projeto.repo, projeto.fonte, { forcar })
-  const fixados = projeto.hashes ?? {}
-  return { ...r, releases: r.releases.filter((x) => x.tag in fixados) }
+  const hashes = buscaHashes(projeto)
+  const r = await cliente.listarReleasesDaFonte(projeto.repo, projeto.fonte, {
+    forcar,
+    ...(hashes && { hashes })
+  })
+  const pacotes = projeto.variantes.map((v) => new RegExp((v.asset ?? v.partes)!))
+  return {
+    ...r,
+    releases: r.releases
+      .map((x) => soComHash(projeto, x))
+      .filter((x) => x.assets.some((a) => pacotes.some((re) => re.test(a.nome))))
+  }
 }
 
 /** Monta o que a tela mostra de cada variante: release escolhida, asset e hash. */
@@ -51,9 +140,9 @@ export async function resumirProjeto(
     release: ReleaseGh,
     asset: AssetGh
   ): Promise<Pick<InfoAsset, 'sha256' | 'fonteHash'>> => {
-    // Hash fixado no catálogo (projeto de servidor Gitea): vale mais que qualquer outro.
-    const fixado = projeto.hashes?.[release.tag]?.[asset.nome]
-    if (fixado) return { sha256: fixado, fonteHash: 'catalogo' }
+    // Projeto de servidor Gitea: o hash do catálogo ou, em versão nova, o do arquivo do autor.
+    const conhecido = hashConhecido(projeto, release, asset.nome)
+    if (conhecido) return conhecido
     // Com a lista do espelho, o digest já veio do cache do GitHub (veja `completarComGitHub`).
     const daApi = hashDaApi(asset)
     if (daApi) return { sha256: daApi, fonteHash: 'api' }
@@ -75,12 +164,12 @@ export async function resumirProjeto(
     return { sha256: null, fonteHash: null }
   }
 
-  // Variante em partes: o hash de cada parte (catálogo ou API) e o do zip inteiro (catálogo)
-  // precisam existir antes de a versão ser oferecida.
+  // Variante em partes: o hash de cada parte e o do zip inteiro precisam existir antes de a versão
+  // ser oferecida.
   const temHash = (release: ReleaseGh, asset: AssetGh): boolean =>
-    Boolean(projeto.hashes?.[release.tag]?.[asset.nome] ?? hashDaApi(asset))
+    Boolean(hashConhecido(projeto, release, asset.nome) ?? hashDaApi(asset))
   const temHashZip = (release: ReleaseGh, nomeZip: string): boolean =>
-    Boolean(projeto.hashesZip?.[release.tag]?.[nomeZip])
+    Boolean(hashDoZip(projeto, release, nomeZip))
 
   const infoAsset = async (release: ReleaseGh, asset: AssetGh): Promise<InfoAsset> => {
     const hash = await hashDoAsset(release, asset)
@@ -119,8 +208,8 @@ export async function resumirProjeto(
       nome: nomeZip,
       tamanho: infos.reduce((soma, p) => soma + p.tamanho, 0),
       url: infos[0]!.url,
-      sha256: projeto.hashesZip![release.tag]![nomeZip]!,
-      fonteHash: 'catalogo',
+      // `temHashZip` já garantiu que existe.
+      ...hashDoZip(projeto, release, nomeZip)!,
       partes: infos
     }
   }

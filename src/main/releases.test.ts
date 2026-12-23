@@ -4,7 +4,8 @@ import type { ReleaseGh } from '@shared/releases'
 import { carregarCatalogo } from './catalog'
 import type { ClienteGitHub } from './github/cliente'
 import { RELEASES_LARPCITY, asset, release } from './github/fixtures'
-import { resumirProjeto } from './releases'
+import type { BuscaHashes } from './github/espelho'
+import { listarVersoes, resumirProjeto } from './releases'
 
 /**
  * O LarpCity e o Neo saíram do GitHub (DMCA) e hoje são `fonte` no catálogo. Os testes do GitHub com
@@ -256,9 +257,105 @@ describe('fonte Gitea com servidor de arquivos próprio (VODKA)', () => {
     })
   })
 
-  it('versão sem hash no catálogo não é oferecida', async () => {
+  it('versão sem hash no catálogo nem do autor não é oferecida', async () => {
     const r = await resumirProjeto(cliente([vodka('v9.9.9')]), projeto('vodka'), false)
     expect(r.variantes[0]?.versao).toBeUndefined()
+  })
+
+  const HASH_AUTOR = 'b'.repeat(64)
+  const nova = (hashes?: Record<string, string>): ReleaseGh => ({
+    ...vodka('v9.9.9'),
+    publicadoEm: '2027-01-10T00:00:00Z',
+    ...(hashes && { hashes })
+  })
+
+  it('versão nova com o hash publicado pelo autor aparece sem estar no catálogo', async () => {
+    const c = cliente([nova({ 'vodka-win64.zip': HASH_AUTOR }), vodka('v0.9.0')])
+    const r = await resumirProjeto(c, projeto('vodka'), false)
+    expect(r.variantes[0]?.versao?.tag).toBe('v9.9.9')
+    expect(r.variantes[0]?.asset).toMatchObject({
+      url: 'https://download.vodka.build/v9.9.9/vodka-win64.zip',
+      urlReserva: `${GIT}/v9.9.9/vodka-win64.zip`,
+      sha256: HASH_AUTOR,
+      fonteHash: 'arquivo'
+    })
+    const lista = await listarVersoes(c, projeto('vodka'))
+    expect(lista.versoes.map((v) => v.tag)).toEqual(['v9.9.9', 'v0.9.0'])
+  })
+
+  it('sem o hash do pacote (arquivo ausente ou de outro nome), fica a versão anterior', async () => {
+    for (const hashes of [undefined, { 'VODKA-Setup.exe': HASH_AUTOR }]) {
+      const c = cliente([nova(hashes), vodka('v0.9.0')])
+      const r = await resumirProjeto(c, projeto('vodka'), false)
+      expect(r.variantes[0]?.versao?.tag).toBe('v0.9.0')
+      expect((await listarVersoes(c, projeto('vodka'))).versoes.map((v) => v.tag)).toEqual([
+        'v0.9.0'
+      ])
+    }
+  })
+
+  it('numa versão do catálogo, o hash do autor não vale', async () => {
+    const c = cliente([{ ...vodka('v0.9.0'), hashes: { 'vodka-win64.zip': HASH_AUTOR } }])
+    const r = await resumirProjeto(c, projeto('vodka'), false)
+    expect(r.variantes[0]?.asset?.fonteHash).toBe('catalogo')
+    expect(r.variantes[0]?.asset?.sha256).not.toBe(HASH_AUTOR)
+  })
+
+  it('só pede os hashes do autor das versões mais novas que a última do catálogo', async () => {
+    const c = cliente([])
+    await resumirProjeto(c, projeto('vodka'), false)
+    const { hashes } = vi.mocked(c.listarReleasesDaFonte).mock.calls[0]![2] as {
+      hashes: BuscaHashes
+    }
+    expect(hashes.arquivo.test('SHA256SUMS.txt')).toBe(true)
+    const antiga = { ...vodka('v0.0.1'), publicadoEm: '2026-12-01T00:00:00Z' }
+    const semPacote = { ...nova(), tag: 'linux', assets: [asset('vodka-linux.tar.gz', null)] }
+    expect(hashes.escolher([nova(), semPacote, vodka('v0.9.0'), antiga]).map((r) => r.tag)).toEqual(
+      ['v9.9.9']
+    )
+  })
+})
+
+describe('zip em partes com o hash do autor (VIctory Bogdy)', () => {
+  const ZIP = 'victory-bogdy-v9.0.0-windows-x64-x86-64-v3.zip'
+  const partes = ['001', '002'].map((n) => `${ZIP}.${n}`)
+  const cliente = (hashes: Record<string, string>) =>
+    ({
+      listarReleasesDaFonte: vi.fn().mockResolvedValue({
+        releases: [
+          {
+            ...release('v9.0.0', '2027-01-10T00:00:00Z', false, []),
+            assets: partes.map((n) => asset(n, null)),
+            hashes
+          }
+        ],
+        origem: 'rede',
+        buscadoEm: '2027-01-10T01:00:00.000Z'
+      })
+    }) as unknown as ClienteGitHub
+  const todos = {
+    [ZIP]: 'e'.repeat(64),
+    [partes[0]!]: '1'.repeat(64),
+    [partes[1]!]: '2'.repeat(64)
+  }
+
+  it('com o hash de todas as partes e do zip inteiro, a versão é oferecida', async () => {
+    const r = await resumirProjeto(cliente(todos), projeto('victorybogdy'), false)
+    expect(r.variantes[0]?.asset).toMatchObject({
+      nome: ZIP,
+      sha256: 'e'.repeat(64),
+      fonteHash: 'arquivo'
+    })
+    expect(r.variantes[0]?.asset?.partes).toHaveLength(2)
+  })
+
+  it('faltando o hash da última parte ou do zip, a versão não aparece', async () => {
+    for (const falta of [partes[1]!, ZIP]) {
+      const c = cliente(Object.fromEntries(Object.entries(todos).filter(([n]) => n !== falta)))
+      const r = await resumirProjeto(c, projeto('victorybogdy'), false)
+      expect(r.variantes[0]?.versao).toBeUndefined()
+      expect((await listarVersoes(c, projeto('victorybogdy'))).versoes).toEqual([])
+    }
   })
 })
 

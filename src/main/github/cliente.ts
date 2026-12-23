@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { z } from 'zod'
 import type { Espelho, FonteProjeto } from '@shared/catalog'
 import type { OrigemDados, ReleaseGh } from '@shared/releases'
-import { servidorEspelho, type ClienteEspelho } from './espelho'
+import { servidorEspelho, type BuscaHashes, type ClienteEspelho } from './espelho'
 import { lerArquivoHashes } from './hashes'
 import { releasesPelasPaginas, tamanhoPeloServidor } from './paginas'
 
@@ -18,7 +18,7 @@ export const VALIDADE_CACHE_MS = 30 * 60 * 1000
 const BLOQUEIO_PADRAO_MS = 10 * 60 * 1000
 /** Bloqueio mais longo aceito (a cota do GitHub volta em até 1 hora). */
 const BLOQUEIO_MAXIMO_MS = 60 * 60 * 1000
-const LIMITE_ARQUIVO_HASH = 64 * 1024
+export const LIMITE_ARQUIVO_HASH = 64 * 1024
 
 // Só os campos que o launcher usa; o resto da resposta é descartado.
 const releaseApiSchema = z.object({
@@ -161,16 +161,20 @@ export class ClienteGitHub {
   /**
    * Releases de um projeto que só existe num servidor Gitea (`fonte`): consulta direta, sem passar
    * pelo GitHub, com o cache em disco do cliente do espelho. Servidor fora do ar: o cache, se houver.
+   * Com `hashes`, as releases pedidas vêm com o SHA-256 publicado pelo autor.
    */
   async listarReleasesDaFonte(
     repo: string,
     fonte: FonteProjeto,
-    { forcar = false }: { forcar?: boolean } = {}
+    { forcar = false, hashes }: { forcar?: boolean; hashes?: BuscaHashes } = {}
   ): Promise<ResultadoReleases> {
     if (!this.opcoes.espelho) throw new ErroGitHub('Sem cliente para o servidor Gitea.')
     const servidor = servidorEspelho({ ...fonte, repo })
     try {
-      const r = await this.opcoes.espelho.listarReleases({ ...fonte, repo }, { forcar })
+      const r = await this.opcoes.espelho.listarReleases(
+        { ...fonte, repo },
+        { forcar, ...(hashes && { hashes }) }
+      )
       return {
         releases: r.releases,
         origem: r.origem,

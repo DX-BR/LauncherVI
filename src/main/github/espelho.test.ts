@@ -263,3 +263,60 @@ describe('ClienteGitHub com espelho', () => {
     expect(r.aviso).toMatch(/GitHub.*espelho git\.exemplo\.org.*dados salvos/)
   })
 })
+
+describe('hashes publicados pelo autor (projeto com fonte)', () => {
+  const HASHES = 'SHA256SUMS.txt'
+  let arquivo: () => Response
+  let lidos: number
+  let nomes: string[]
+  const fetchFalso = vi.fn<typeof fetch>(async (url) => {
+    if (!String(url).endsWith(HASHES)) return json([releaseGitea('v2', nomes)])
+    lidos++
+    return arquivo()
+  })
+  const consultar = (forcar = false) =>
+    new ClienteEspelho({ pastaCache: pasta, fetch: fetchFalso, agora: () => agora }).listarReleases(
+      ESPELHO,
+      { forcar, hashes: { arquivo: /^SHA256SUMS\.txt$/, escolher: (r) => r } }
+    )
+  const esperarCache = () => (agora += 31 * 60_000)
+  beforeEach(() => {
+    lidos = 0
+    nomes = ['a.zip', HASHES]
+    arquivo = () => new Response(`${SHA}  a.zip\n`)
+  })
+
+  it('lê uma vez, guarda no cache e aproveita sem rede', async () => {
+    expect((await consultar()).releases[0]?.hashes).toEqual({ 'a.zip': SHA })
+    esperarCache()
+    expect((await consultar()).releases[0]?.hashes).toEqual({ 'a.zip': SHA })
+    expect(lidos).toBe(1)
+    esperarCache()
+    fetchFalso.mockRejectedValueOnce(new Error('sem rede'))
+    const r = await consultar()
+    expect(r.origem).toBe('cache-offline')
+    expect(r.releases[0]?.hashes).toEqual({ 'a.zip': SHA })
+  })
+
+  it('falha no arquivo não derruba a lista e é tentada de novo na consulta seguinte', async () => {
+    arquivo = () => new Response('', { status: 500 })
+    const r = await consultar()
+    expect(r.releases).toHaveLength(1)
+    expect(r.releases[0]?.hashes).toBeUndefined()
+    esperarCache()
+    arquivo = () => new Response(`${SHA}  a.zip\n`)
+    expect((await consultar()).releases[0]?.hashes).toEqual({ 'a.zip': SHA })
+  })
+
+  it('lê de novo com forcar ou quando os arquivos mudam; se falhar, mantém o que tinha', async () => {
+    await consultar()
+    arquivo = () => new Response(`${'c'.repeat(64)}  a.zip\n`)
+    expect((await consultar(true)).releases[0]?.hashes).toEqual({ 'a.zip': 'c'.repeat(64) })
+    arquivo = () => new Response('', { status: 500 })
+    expect((await consultar(true)).releases[0]?.hashes).toEqual({ 'a.zip': 'c'.repeat(64) })
+    // Outro arquivo na release: os hashes antigos não servem mais.
+    nomes = ['a.zip', 'b.zip', HASHES]
+    esperarCache()
+    expect((await consultar()).releases[0]?.hashes).toBeUndefined()
+  })
+})

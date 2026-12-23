@@ -285,6 +285,9 @@
           "larp-v1.1.1-windows-amd-UPDATE.zip": "38f2854a8e6da1f21a280c4656cf1489408aca5f5a0874d0a5b46688ea8fe5de"
         }
       },
+      "checksum": {
+        "arquivo": "^SHA256SUMS\\.txt$"
+      },
       "links": {
         "repo": "https://git.larpcity.xyz/larpcity/larp",
         "releases": "https://git.larpcity.xyz/larpcity/larp/releases",
@@ -374,6 +377,9 @@
         "downloads": "https://download.vodka.build"
       },
       "hashes": {
+        "v0.9.1": {
+          "vodka-win64.zip": "4d03d6493c246b33a69490f38fe852b56cd525ea1ff137b9d4b28b870410e068"
+        },
         "v0.9.0": {
           "vodka-win64.zip": "c748557fd805ee45d5ee331cae6b08790b490f0882333018be9ce4759eaa437e"
         },
@@ -452,6 +458,9 @@
         "v0.4.9": {
           "vodka-win64.zip": "930785cb130392544c07d5c79f5671357f8eee38cd4a40d8c9a550950abe8784"
         }
+      },
+      "checksum": {
+        "arquivo": "^SHA256SUMS\\.txt$"
       },
       "links": {
         "repo": "https://git.vodka.build/skuza/vodka",
@@ -594,6 +603,9 @@
         "neo-t1": {
           "larpcity-neo-t1-windows-nvidia-FULL.zip": "cd029777bc2d960685e9aac2493393b6cf2f7b7f2a92f7781671b3c77a8ae4ae"
         }
+      },
+      "checksum": {
+        "arquivo": "^sha256(?:-amd)?\\.txt$"
       },
       "links": {
         "repo": "https://git.larpcity.xyz/larpcity/larpcity-neo",
@@ -773,6 +785,12 @@
       ],
       "fonte": { "tipo": "gitea", "url": "https://git.victorybogdy.com" },
       "hashes": {
+        "v3.1.0": {
+          "victory-bogdy-v3.1.0-windows-x64-x86-64-v3.zip.001": "371e44ecb1486e154c0a1e078097a2f6a6261329f2eb258071b4d4dde320a710",
+          "victory-bogdy-v3.1.0-windows-x64-x86-64-v3.zip.002": "5f6a6d2dd2d41cce225ffdb3742553f7597a2554b87d975692da3a9184347e77",
+          "victory-bogdy-v3.1.0-windows-x64-x86-64-v3.zip.003": "c8ad71f82f388e778a62da1156dbdb4d16a6ab5d550549d2f4625d95d4e3bce4",
+          "victory-bogdy-v3.1.0-windows-x64-x86-64-v3.zip.004": "fc83bb1acb4982bcce53409f6f02a19547c728be9bef6e49cc72f55487e6c547"
+        },
         "v2.6.0": {
           "victory-bogdy-v2.6.0-windows-x64-x86-64-v3.zip.001": "7c7281e356b7f9adf650bb97e54a73532d3e550efffafbdc6bb8edea59c6f439",
           "victory-bogdy-v2.6.0-windows-x64-x86-64-v3.zip.002": "c5e176f6cdf445b3f887f49c668c95d3a21f1ec971692df1fbee9935085bc3f3",
@@ -781,9 +799,15 @@
         }
       },
       "hashesZip": {
+        "v3.1.0": {
+          "victory-bogdy-v3.1.0-windows-x64-x86-64-v3.zip": "03402a3f5a4c821f9350c398a9f7201443dba07857cee04717fa6eb84ca3fc26"
+        },
         "v2.6.0": {
           "victory-bogdy-v2.6.0-windows-x64-x86-64-v3.zip": "39dfd057279f78d2184d2d18f9f8643fd68af7bb7513c41a2aa6b3a80ac99b2a"
         }
+      },
+      "checksum": {
+        "arquivo": "^SHA256SUMS\\.txt$"
       },
       "links": {
         "repo": "https://git.victorybogdy.com/victory-bogdy/victory-bogdy",

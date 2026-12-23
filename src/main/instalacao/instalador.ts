@@ -1208,7 +1208,7 @@ export class Instalador {
           : 'Esta variante não tem versão para baixar.'
       )
     }
-    // Projeto de servidor Gitea: os downloads saem de lá (e só com o hash do catálogo, abaixo).
+    // Projeto de servidor Gitea: os downloads saem de lá (e só com SHA-256, abaixo).
     const fonte = projeto.fonte
       ? prefixoDownloadEspelho({ ...projeto.fonte, repo: projeto.repo })
       : null
@@ -1227,7 +1227,7 @@ export class Instalador {
     }
     if (fonte && assets.some((a) => !a.sha256)) {
       throw new ErroInstalacao(
-        `A versão ${v.versao.tag} não tem SHA-256 conferido no catálogo; por segurança o download foi recusado.`
+        `A versão ${v.versao.tag} não tem SHA-256 conferido; por segurança o download foi recusado.`
       )
     }
     // O espelho não publica hash: só é usado com o SHA-256 que veio do GitHub.
