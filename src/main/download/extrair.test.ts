@@ -66,6 +66,22 @@ describe('extrairZip', () => {
     expect(progresso.at(-1)).toBe(r.bytes)
   })
 
+  it('subpasta auto/<pasta>: pula a raiz com a versão no nome e extrai só a pasta', async () => {
+    const zip = await zipEm(
+      'raiz.zip',
+      criarZip([
+        { nome: 'Mod-1.38/README.md', dados: 'a' },
+        { nome: 'Mod-1.38/mods/Mod.asi', dados: 'b' },
+        { nome: 'Mod-1.38/mods/dados/x.json', dados: 'c' }
+      ])
+    )
+    const destino = join(pasta, 'saida')
+    expect((await extrairZip(zip, destino, { subpasta: 'auto/mods' })).arquivos).toBe(2)
+    expect(await readFile(join(destino, 'Mod.asi'), 'utf8')).toBe('b')
+    expect(await readFile(join(destino, 'dados', 'x.json'), 'utf8')).toBe('c')
+    await expect(extrairZip(zip, destino, { subpasta: 'auto/nada' })).rejects.toThrow(/não tem/)
+  })
+
   it('recusa zip-slip sem gravar nenhum arquivo', async () => {
     const zip = await zipEm(
       'mal.zip',

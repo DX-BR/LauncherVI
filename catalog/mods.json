@@ -386,41 +386,6 @@
       }
     },
     {
-      "id": "vipresence",
-      "nome": "VI-Presence",
-      "descricao": "Mostra no Discord o que você está fazendo no jogo (missão, passeio, menu), com tempo de jogo e botões. Uma DLL só, que se configura pelo VI-Presence.ini.",
-      "categoria": "diversao",
-      "imagem": "https://raw.githubusercontent.com/IkBrian/VI-Presence/HEAD/docs/modpage/banner.png",
-      "repo": "IkBrian/VI-Presence",
-      "licenca": "MIT",
-      "assets": "^VI-Presence\\.dll$",
-      "projetos": [
-        "larpcity",
-        "larpcity-neo",
-        "delusion",
-        "dilih",
-        "aura",
-        "stivenlvdk",
-        "bandaid",
-        "vodka",
-        "clancy"
-      ],
-      "naoTestado": [
-        "larpcity",
-        "larpcity-neo",
-        "delusion",
-        "dilih",
-        "aura",
-        "stivenlvdk",
-        "bandaid",
-        "clancy"
-      ],
-      "links": {
-        "repo": "https://github.com/IkBrian/VI-Presence",
-        "releases": "https://github.com/IkBrian/VI-Presence/releases"
-      }
-    },
-    {
       "id": "spotifyradio",
       "nome": "Spotify Radio",
       "descricao": "Uma estação de rádio na roda do jogo que toca o seu Spotify do Windows, com nome da música e capa. Atualiza-se sozinho a partir do GitHub e guarda a versão anterior como .old.",
@@ -448,13 +413,13 @@
     },
     {
       "id": "localachievements",
-      "nome": "local-achievements",
-      "descricao": "Conquistas, checklist de 100% e mapa para o modo história. A pasta de fotos do mapa (local_achievements.pak, uns 650 MB) é um arquivo à parte: sem ela tudo funciona, só o mapa fica sem fotos.",
+      "nome": "Local-Interactive",
+      "descricao": "Conquistas, checklist de 100% e mapa interativo para o modo história (antes se chamava local-achievements). As fotos do mapa são um arquivo à parte (local_achievements.pak, uns 700 MB), que precisa ser da mesma versão do mod: sem ele tudo funciona, só o mapa fica sem fotos.",
       "categoria": "diversao",
-      "imagem": "https://raw.githubusercontent.com/Kindeeer/local-achievements/HEAD/assets/banner-1280.png",
-      "repo": "Kindeeer/local-achievements",
+      "imagem": "https://raw.githubusercontent.com/Kindeeer/Local-Interactive/HEAD/assets/banner-1280.png",
+      "repo": "Kindeeer/Local-Interactive",
       "licenca": "GPL-3.0",
-      "assets": "^local-achievements-[\\d.]+\\.zip$",
+      "assets": "^local-(?:achievements|interactive)-[\\d.]+\\.zip$",
       "subpasta": "mods",
       "incluir": "^local_achievements\\.dll$",
       "projetos": [
@@ -470,8 +435,8 @@
       ],
       "naoTestado": ["delusion", "dilih", "aura", "stivenlvdk", "bandaid", "clancy"],
       "links": {
-        "repo": "https://github.com/Kindeeer/local-achievements",
-        "releases": "https://github.com/Kindeeer/local-achievements/releases"
+        "repo": "https://github.com/Kindeeer/Local-Interactive",
+        "releases": "https://github.com/Kindeeer/Local-Interactive/releases"
       }
     },
     {
@@ -498,6 +463,359 @@
       "links": {
         "repo": "https://github.com/paulohenriquekavasouza/vicenativeels",
         "releases": "https://github.com/paulohenriquekavasouza/vicenativeels/releases"
+      }
+    },
+    {
+      "id": "drivehud",
+      "nome": "Evail's DriveHUD",
+      "descricao": "Velocímetro em quatro estilos, com medidores de combustível, motor e nitro e a rota do GPS na tela. O menu abre no F3.",
+      "categoria": "jogabilidade",
+      "imagem": "https://raw.githubusercontent.com/evaildev/vodka-evail/HEAD/images/gallery-1-speedometer.jpg",
+      "repo": "evaildev/vodka-evail",
+      "licenca": "GPL-3.0",
+      "assets": "^evail-drivehud-v[\\d.]+\\.zip$",
+      "subpasta": "auto/files",
+      "incluir": "^drivehud\\.dll$",
+      "projetos": [
+        "larpcity",
+        "larpcity-neo",
+        "delusion",
+        "dilih",
+        "aura",
+        "stivenlvdk",
+        "bandaid",
+        "vodka",
+        "clancy"
+      ],
+      "naoTestado": [
+        "larpcity",
+        "larpcity-neo",
+        "delusion",
+        "dilih",
+        "aura",
+        "stivenlvdk",
+        "bandaid",
+        "clancy"
+      ],
+      "links": {
+        "repo": "https://github.com/evaildev/vodka-evail",
+        "releases": "https://github.com/evaildev/vodka-evail/releases"
+      }
+    },
+    {
+      "id": "leonidamap",
+      "nome": "Leonida Map Tracker",
+      "descricao": "Mostra os colecionáveis no mapa de pausa e no minimapa do próprio jogo, marca os que você já pegou e traça a rota até o próximo.",
+      "categoria": "jogabilidade",
+      "imagem": "https://raw.githubusercontent.com/dimouch-design/Leonida-Map-Tracker/HEAD/docs/banner.png",
+      "repo": "dimouch-design/Leonida-Map-Tracker",
+      "licenca": "MIT",
+      "assets": "^Leonida-Map-Tracker-[\\d.]+\\.zip$",
+      "subpasta": "auto/mods",
+      "requer": ["vicehook"],
+      "projetos": [
+        "larpcity",
+        "larpcity-neo",
+        "delusion",
+        "dilih",
+        "aura",
+        "stivenlvdk",
+        "bandaid",
+        "vodka",
+        "clancy"
+      ],
+      "naoTestado": [
+        "larpcity",
+        "larpcity-neo",
+        "delusion",
+        "dilih",
+        "aura",
+        "stivenlvdk",
+        "bandaid",
+        "clancy"
+      ],
+      "links": {
+        "repo": "https://github.com/dimouch-design/Leonida-Map-Tracker",
+        "releases": "https://github.com/dimouch-design/Leonida-Map-Tracker/releases"
+      }
+    },
+    {
+      "id": "radiowheel",
+      "nome": "Radio Wheel",
+      "descricao": "Troca de estação numa roda redonda, no estilo do GTA V: segure o botão, aponte para a rádio e solte.",
+      "categoria": "jogabilidade",
+      "imagem": "https://raw.githubusercontent.com/qub3d2/gta6-radio-wheel/HEAD/docs/images/wheel.jpg",
+      "repo": "qub3d2/gta6-radio-wheel",
+      "licenca": "MIT",
+      "assets": "^RadioWheel-v[\\d.]+\\.zip$",
+      "subpasta": "mods",
+      "requer": ["vicehook"],
+      "projetos": [
+        "larpcity",
+        "larpcity-neo",
+        "delusion",
+        "dilih",
+        "aura",
+        "stivenlvdk",
+        "bandaid",
+        "vodka",
+        "clancy"
+      ],
+      "naoTestado": [
+        "larpcity-neo",
+        "delusion",
+        "dilih",
+        "aura",
+        "stivenlvdk",
+        "bandaid",
+        "clancy"
+      ],
+      "links": {
+        "repo": "https://github.com/qub3d2/gta6-radio-wheel",
+        "releases": "https://github.com/qub3d2/gta6-radio-wheel/releases"
+      }
+    },
+    {
+      "id": "carsleep",
+      "nome": "CarSleep",
+      "descricao": "Durma no banco de trás do seu carro para avançar o relógio do jogo. Pede o ViceHook 0.16 ou mais novo.",
+      "categoria": "jogabilidade",
+      "imagem": "https://raw.githubusercontent.com/eeoonf/ViceCarSleep/HEAD/assets/icon.png",
+      "repo": "eeoonf/ViceCarSleep",
+      "licenca": "MIT",
+      "assets": "^CarSleep\\.asi$",
+      "requer": ["vicehook"],
+      "projetos": [
+        "larpcity",
+        "larpcity-neo",
+        "delusion",
+        "dilih",
+        "aura",
+        "stivenlvdk",
+        "bandaid",
+        "vodka",
+        "clancy"
+      ],
+      "naoTestado": [
+        "larpcity",
+        "larpcity-neo",
+        "delusion",
+        "dilih",
+        "aura",
+        "stivenlvdk",
+        "bandaid",
+        "clancy"
+      ],
+      "links": {
+        "repo": "https://github.com/eeoonf/ViceCarSleep",
+        "releases": "https://github.com/eeoonf/ViceCarSleep/releases"
+      }
+    },
+    {
+      "id": "viceunbound",
+      "nome": "ViceUnbound",
+      "descricao": "Tira o teto de altitude das aeronaves e o limite das bordas do mapa. Não tem menu nem ajustes.",
+      "categoria": "jogabilidade",
+      "repo": "paulohenriquekavasouza/viceunbound",
+      "licenca": "MIT",
+      "assets": "^ViceUnbound\\.asi$",
+      "requer": ["vicehook"],
+      "projetos": [
+        "larpcity",
+        "larpcity-neo",
+        "delusion",
+        "dilih",
+        "aura",
+        "stivenlvdk",
+        "bandaid",
+        "vodka",
+        "clancy"
+      ],
+      "naoTestado": [
+        "larpcity-neo",
+        "delusion",
+        "dilih",
+        "aura",
+        "stivenlvdk",
+        "bandaid",
+        "clancy"
+      ],
+      "links": {
+        "repo": "https://github.com/paulohenriquekavasouza/viceunbound",
+        "releases": "https://github.com/paulohenriquekavasouza/viceunbound/releases"
+      }
+    },
+    {
+      "id": "dualsenseps5",
+      "nome": "DualSense PS5",
+      "descricao": "Aproxima o DualSense de como ele funciona no PS5: vibração, alto-falante e barra de luz, por USB ou Bluetooth. Com o ViceHook, as luzes também mostram vida, munição e nível de procurado. O VODKA 0.9.2 já traz suporte próprio ao controle, e o autor ainda não testou os dois juntos.",
+      "categoria": "correcoes",
+      "imagem": "https://raw.githubusercontent.com/StuartVoid/dualsense-ps5-compatibility/HEAD/images/banner.jpg",
+      "repo": "StuartVoid/dualsense-ps5-compatibility",
+      "licenca": "GPL-3.0",
+      "assets": "^dualsense-ps5\\.(dll|ini)$",
+      "projetos": [
+        "larpcity",
+        "larpcity-neo",
+        "delusion",
+        "dilih",
+        "aura",
+        "stivenlvdk",
+        "bandaid",
+        "vodka",
+        "clancy"
+      ],
+      "naoTestado": [
+        "larpcity",
+        "larpcity-neo",
+        "delusion",
+        "dilih",
+        "aura",
+        "stivenlvdk",
+        "bandaid",
+        "clancy"
+      ],
+      "links": {
+        "repo": "https://github.com/StuartVoid/dualsense-ps5-compatibility",
+        "releases": "https://github.com/StuartVoid/dualsense-ps5-compatibility/releases"
+      }
+    },
+    {
+      "id": "companionpets",
+      "nome": "Companion Pets: K9",
+      "descricao": "Um cachorro que segue você, defende, fareja, busca objetos e anda no banco do carona. O menu abre no F6, a mesma tecla do Rotating Quicksave.",
+      "categoria": "diversao",
+      "imagem": "https://raw.githubusercontent.com/alborlin/gta6-companion-pets/HEAD/docs/brand/banner-1280x720.png",
+      "repo": "alborlin/gta6-companion-pets",
+      "licenca": "MIT",
+      "assets": "^companion-pets-k9-v[\\d.]+\\.zip$",
+      "incluir": "^(?:companion-pets\\.(?:dll|ini)|breeds\\.json|companion-pets/.+)$",
+      "projetos": [
+        "larpcity",
+        "larpcity-neo",
+        "delusion",
+        "dilih",
+        "aura",
+        "stivenlvdk",
+        "bandaid",
+        "vodka",
+        "clancy"
+      ],
+      "naoTestado": [
+        "larpcity-neo",
+        "delusion",
+        "dilih",
+        "aura",
+        "stivenlvdk",
+        "bandaid",
+        "clancy"
+      ],
+      "links": {
+        "repo": "https://github.com/alborlin/gta6-companion-pets",
+        "releases": "https://github.com/alborlin/gta6-companion-pets/releases"
+      }
+    },
+    {
+      "id": "contentfilter",
+      "nome": "Content Filter",
+      "descricao": "Você escolhe o que quer ver e ouvir: roupas dos personagens, cenas íntimas, vídeos, imagens e palavrões, com ajustes separados. O menu abre no F1.",
+      "categoria": "diversao",
+      "repo": "schr5500/npc-clothing-filter",
+      "licenca": "GPL-3.0",
+      "assets": "^Content-Filter-[\\d.]+\\.zip$",
+      "incluir": "^content-filter\\.dll$",
+      "projetos": [
+        "larpcity",
+        "larpcity-neo",
+        "delusion",
+        "dilih",
+        "aura",
+        "stivenlvdk",
+        "bandaid",
+        "vodka",
+        "clancy"
+      ],
+      "naoTestado": [
+        "larpcity-neo",
+        "delusion",
+        "dilih",
+        "aura",
+        "stivenlvdk",
+        "bandaid",
+        "clancy"
+      ],
+      "links": {
+        "repo": "https://github.com/schr5500/npc-clothing-filter",
+        "releases": "https://github.com/schr5500/npc-clothing-filter/releases"
+      }
+    },
+    {
+      "id": "rotatingquicksave",
+      "nome": "Rotating Quicksave",
+      "descricao": "Save rápido no F6 (a mesma tecla do menu do Companion Pets) e autosave opcional, alternando entre vários slots. Faça uma cópia dos seus saves antes de usar.",
+      "categoria": "jogabilidade",
+      "repo": "JiggsNephron/rotating-quicksave",
+      "licenca": "GPL-3.0",
+      "assets": "^rotating-quicksave-v[\\d.]+-win64\\.zip$",
+      "incluir": "^quicksave_ring\\.(?:dll|ini|wav)$",
+      "projetos": [
+        "larpcity",
+        "larpcity-neo",
+        "delusion",
+        "dilih",
+        "aura",
+        "stivenlvdk",
+        "bandaid",
+        "vodka",
+        "clancy"
+      ],
+      "naoTestado": [
+        "larpcity",
+        "larpcity-neo",
+        "delusion",
+        "dilih",
+        "aura",
+        "stivenlvdk",
+        "bandaid",
+        "clancy"
+      ],
+      "links": {
+        "repo": "https://github.com/JiggsNephron/rotating-quicksave",
+        "releases": "https://github.com/JiggsNephron/rotating-quicksave/releases"
+      }
+    },
+    {
+      "id": "x3vice",
+      "nome": "x3Vice",
+      "descricao": "Menu de trapaças de código aberto: jogador, veículos, armas, teleporte, clima e criação de objetos, com busca e tradução para o português. Abre no Page Down.",
+      "categoria": "menus",
+      "imagem": "https://raw.githubusercontent.com/Alexr03/x3Vice/HEAD/docs/x3vice-cover.png",
+      "repo": "Alexr03/x3Vice",
+      "licenca": "MIT",
+      "assets": "^x3Vice-v[\\d.]+\\.zip$",
+      "projetos": [
+        "larpcity",
+        "larpcity-neo",
+        "delusion",
+        "dilih",
+        "aura",
+        "stivenlvdk",
+        "bandaid",
+        "vodka",
+        "clancy"
+      ],
+      "naoTestado": [
+        "larpcity-neo",
+        "delusion",
+        "dilih",
+        "aura",
+        "stivenlvdk",
+        "bandaid",
+        "clancy"
+      ],
+      "links": {
+        "repo": "https://github.com/Alexr03/x3Vice",
+        "releases": "https://github.com/Alexr03/x3Vice/releases"
       }
     }
   ]

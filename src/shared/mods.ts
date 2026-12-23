@@ -49,7 +49,10 @@ export const modSchema = z
      * `incluir`); qualquer outro arquivo vai como está para a pasta `mods`.
      */
     assets: regex,
-    /** Pasta de dentro do zip que corresponde à pasta `mods` (sem ela: a raiz do zip). */
+    /**
+     * Pasta de dentro do zip que corresponde à pasta `mods` (sem ela: a raiz do zip). `auto` pula
+     * a pasta única da raiz, e `auto/<pasta>` entra numa pasta dela (raiz com a versão no nome).
+     */
     subpasta: subpasta.optional(),
     /** Só os arquivos (caminho relativo à `subpasta`, com "/") que casam com esta regex. */
     incluir: regex.optional(),

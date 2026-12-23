@@ -86,16 +86,38 @@ const ASSETS_REAIS: Record<string, { sim: string[]; nao: string[] }> = {
   heavyweight: { sim: ['HeavyWeight-0.27.2.zip'], nao: [] },
   // Do PortWatch (18/12/2026).
   x3gps: { sim: ['x3GPS-v0.2.0.zip'], nao: [] },
-  vipresence: { sim: ['VI-Presence.dll'], nao: ['VI-Presence.ini'] },
   spotifyradio: {
     sim: ['vi_radio.zip'],
     nao: ['vi_radio.asi', 'vi_radio.dll', 'vi_radio.pdb', 'SHA256SUMS.txt']
   },
   localachievements: {
-    sim: ['local-achievements-3.1.0.zip'],
+    sim: ['local-achievements-3.1.0.zip', 'local-interactive-4.2.0.zip'],
     nao: ['local_achievements.pak']
   },
-  vicenativeels: { sim: ['ViceNativeELS.asi'], nao: [] }
+  vicenativeels: { sim: ['ViceNativeELS.asi'], nao: [] },
+  // Do PortWatch (23/12/2026).
+  drivehud: { sim: ['evail-drivehud-v2.1.2.zip'], nao: [] },
+  leonidamap: {
+    sim: ['Leonida-Map-Tracker-1.38.zip'],
+    nao: ['Leonida-Map-Tracker-reshade-test1.zip']
+  },
+  radiowheel: { sim: ['RadioWheel-v0.12.1.zip'], nao: ['RadioWheel-v0.12.1-with-menyoo-page.zip'] },
+  carsleep: { sim: ['CarSleep.asi'], nao: ['CarSleep-v0.1.0.zip', 'SHA256SUMS.txt'] },
+  viceunbound: { sim: ['ViceUnbound.asi'], nao: [] },
+  dualsenseps5: {
+    sim: ['dualsense-ps5.dll', 'dualsense-ps5.ini'],
+    nao: ['dualsense-ps5-1.2.5.zip']
+  },
+  companionpets: {
+    sim: ['companion-pets-k9-v1.3.0.zip'],
+    nao: ['companion-pets.dll', 'companion-pets.ini']
+  },
+  contentfilter: { sim: ['Content-Filter-2.0.1.zip'], nao: ['NPC-Clothing-1.3.0-Easy.zip'] },
+  rotatingquicksave: {
+    sim: ['rotating-quicksave-v0.1.9-win64.zip'],
+    nao: ['rotating-quicksave-v0.1.9-source.zip', 'quicksave_ring.dll', 'SHA256SUMS.txt']
+  },
+  x3vice: { sim: ['x3Vice-v0.5.0.zip'], nao: [] }
 }
 
 describe('catalog/mods.json', () => {
@@ -404,7 +426,7 @@ describe('GerenciadorMods', () => {
 
   function montar(
     releases: Record<string, ReleaseGh[]>,
-    extra: { ocupado?: string; projetoId?: string } = {}
+    extra: { ocupado?: string; projetoId?: string; tamanho?: number } = {}
   ) {
     const pastaInst = join(base, 'inst')
     const projetoId = extra.projetoId ?? 'larpcity'
@@ -424,6 +446,7 @@ describe('GerenciadorMods', () => {
       projetos: () => carregarCatalogo().projetos,
       ocupado: () => extra.ocupado ?? null,
       releases: async (repo) => ({ releases: releases[repo] ?? [] }),
+      tamanhoDoAsset: async () => extra.tamanho ?? 0,
       semMods: async () => true,
       pastasExtras: () => [join(base, 'larp-local', 'mods')],
       agora: () => agora
@@ -551,6 +574,15 @@ describe('GerenciadorMods', () => {
     expect(await lerSe(join(mods, 'ViceHook.dll'))).toBe('hook 1')
   })
 
+  it('lista sem o tamanho (limite da API do GitHub): pergunta ao servidor e instala', async () => {
+    const zip = zipViceHook('1')
+    const r = await release('v0.9.1', [{ nome: 'ViceHook-0.9.1-windows-x64.zip', dados: zip }])
+    r.assets[0]!.tamanho = 0
+    const g = montar({ '0x000NULL/vicehook': [r] }, { tamanho: zip.length })
+    await g.instalar(projeto('larpcity'), 'vicehook')
+    expect(await lerSe(join(mods, 'ViceHook.dll'))).toBe('hook 1')
+  })
+
   it('não instala com SHA-256 diferente nem sem SHA-256 publicado', async () => {
     const g = montar({
       '0x000NULL/vicehook': [
@@ -586,6 +618,15 @@ describe('GerenciadorMods', () => {
     expect(await g.info(projeto('kelvaroq'))).toBeNull()
     expect(await g.info(projeto('delusion'))).toBeNull() // não instalado
     await expect(g.instalar(projeto('larpcity'), 'nada')).rejects.toThrow(/Mod desconhecido/)
+  })
+
+  it('mod instalado que saiu do catálogo aparece entre os postos à mão', async () => {
+    const lc = projeto('larpcity')
+    const g = montar({})
+    const pasta = (await g.info(lc))!.pasta
+    const m = { id: 'saiu', nome: 'Saiu' }
+    await aplicarArquivos(pasta, m, await pacote('saiu', { 'Saiu.dll': 'x' }), 'v1', agora)
+    expect((await g.info(lc))!.manuais).toMatchObject([{ nome: 'Saiu.dll', daInstalacao: true }])
   })
 
   it('a visão da página Mods: catálogo com categoria e os projetos instalados', async () => {

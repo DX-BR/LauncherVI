@@ -744,6 +744,7 @@ async function registerIpc(): Promise<void> {
       const r = await cliente.listarReleases(repo, { forcar })
       return { releases: r.releases, ...(r.aviso && { aviso: r.aviso }) }
     },
+    tamanhoDoAsset: (url) => cliente.tamanhoDoAsset(url),
     semMods: (p) => jogador.aceitaSemMods(p),
     projetos: () => carregarCatalogo().projetos,
     fetch: buscarNaRede,

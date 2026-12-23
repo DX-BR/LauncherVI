@@ -17,7 +17,8 @@ export interface OpcoesExtrair {
   antesDeExtrair?: (totalBytes: number) => Promise<void> | void
   /**
    * Pasta de dentro do zip a extrair no lugar da raiz. Um nome extrai só o que está nessa pasta
-   * (o resto é ignorado); `'auto'` tira a pasta raiz quando o zip inteiro está dentro de uma só.
+   * (o resto é ignorado); `'auto'` tira a pasta raiz quando o zip inteiro está dentro de uma só, e
+   * `'auto/<pasta>'` faz isso e extrai só a pasta de dentro dela (raiz com a versão no nome).
    */
   subpasta?: string
 }
@@ -88,6 +89,8 @@ export function dentroDaSubpasta<T extends { caminho: string }>(
   entradas: T[],
   subpasta: string
 ): T[] {
+  if (/^auto\//.test(subpasta))
+    return dentroDaSubpasta(dentroDaSubpasta(entradas, 'auto'), subpasta.slice('auto/'.length))
   let prefixo: string
   if (subpasta === 'auto') {
     const primeiras = new Set(entradas.map((e) => e.caminho.split('/')[0]!.toLowerCase()))

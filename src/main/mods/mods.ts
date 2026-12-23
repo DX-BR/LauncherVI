@@ -404,6 +404,11 @@ export interface OpcoesMods {
   /** Por que não dá para mexer nos mods agora (jogo aberto, instalação), ou null. */
   ocupado: (projetoId: string) => string | null
   releases: (repo: string, forcar: boolean) => Promise<{ releases: ReleaseGh[]; aviso?: string }>
+  /**
+   * Tamanho real de um asset que veio com 0: com o limite da API do GitHub, a lista sai das páginas
+   * do site, que não mostram o tamanho exato.
+   */
+  tamanhoDoAsset: (url: string) => Promise<number>
   /** O projeto aceita "Jogar sem mods". */
   semMods: (projeto: Projeto) => Promise<boolean>
   /** Projetos do catálogo (para a página Mods). */
@@ -540,14 +545,21 @@ export class GerenciadorMods {
         aviso: reg ? this.avisoInstalado(m, manifesto) : null
       })
     }
-    const manuais: ModManual[] = (await carregaveisManuais(pasta.mods, manifesto)).map((nome) => ({
+    // Mod instalado que saiu do catálogo aparece como posto à mão: sem isso ele continuaria no jogo
+    // sem aparecer em lugar nenhum.
+    const ids = new Set(this.op.catalogo().mods.map((m) => m.id))
+    const conhecidos: Manifesto = {
+      ...manifesto,
+      mods: Object.fromEntries(Object.entries(manifesto.mods).filter(([id]) => ids.has(id)))
+    }
+    const manuais: ModManual[] = (await carregaveisManuais(pasta.mods, conhecidos)).map((nome) => ({
       nome,
       pasta: pasta.mods,
       daInstalacao: true
     }))
     // Os que o launcher do projeto desligou (na pasta dele, como o mods_off do VODKA).
     if (!pasta.desligadosProprios)
-      for (const nome of await carregaveisManuais(pasta.desligados, manifesto))
+      for (const nome of await carregaveisManuais(pasta.desligados, conhecidos))
         manuais.push({ nome, pasta: pasta.desligados, daInstalacao: true, desligado: true })
     for (const extra of this.extras(projeto)) {
       for (const nome of await carregaveisManuais(extra, null))
@@ -661,7 +673,7 @@ export class GerenciadorMods {
     await baixarArquivo({
       url: a.url,
       destino: arquivo,
-      tamanho: a.tamanho,
+      tamanho: a.tamanho || (await this.op.tamanhoDoAsset(a.url)),
       ...(this.op.fetch && { fetch: this.op.fetch })
     })
     const real = await sha256DoArquivo(arquivo)
