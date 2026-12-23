@@ -232,8 +232,14 @@ describe('projeto de servidor Gitea (GimzzyLarp)', () => {
   })
 })
 
-describe('fonte Gitea com servidor de arquivos próprio (VODKA)', () => {
-  const GIT = 'https://git.vodka.build/skuza/vodka/releases/download'
+describe('fonte Gitea com servidor de arquivos próprio (fonte.downloads)', () => {
+  const GIT = 'https://git.gtahub.st/skuza/vodka/releases/download'
+  // Hoje nenhum projeto do catálogo usa `downloads`: o VODKA deixou o dele em 23/12/2026.
+  const VODKA = projeto('vodka')
+  const COM_SERVIDOR: Projeto = {
+    ...VODKA,
+    fonte: { ...VODKA.fonte!, downloads: 'https://arquivos.exemplo.com' }
+  }
   const vodka = (tag: string): ReleaseGh => ({
     ...release(tag, '2026-12-22T07:04:41Z', false, []),
     assets: [{ ...asset('vodka-win64.zip', null), url: `${GIT}/${tag}/vodka-win64.zip` }]
@@ -248,17 +254,28 @@ describe('fonte Gitea com servidor de arquivos próprio (VODKA)', () => {
     }) as unknown as ClienteGitHub
 
   it('baixa do servidor de arquivos, com o Gitea de reserva e o hash do catálogo', async () => {
-    const r = await resumirProjeto(cliente([vodka('v0.9.0')]), projeto('vodka'), false)
+    const r = await resumirProjeto(cliente([vodka('v0.9.0')]), COM_SERVIDOR, false)
     expect(r.variantes[0]?.asset).toMatchObject({
-      url: 'https://download.vodka.build/v0.9.0/vodka-win64.zip',
+      url: 'https://arquivos.exemplo.com/v0.9.0/vodka-win64.zip',
       urlReserva: `${GIT}/v0.9.0/vodka-win64.zip`,
       sha256: 'c748557fd805ee45d5ee331cae6b08790b490f0882333018be9ce4759eaa437e',
       fonteHash: 'catalogo'
     })
   })
 
+  it('VODKA no catálogo: baixa direto do git.gtahub.st, sem reserva', async () => {
+    const r = await resumirProjeto(cliente([vodka('v0.9.2'), vodka('v0.9.0')]), VODKA, false)
+    expect(r.variantes[0]?.versao?.tag).toBe('v0.9.2')
+    expect(r.variantes[0]?.asset).toMatchObject({
+      url: `${GIT}/v0.9.2/vodka-win64.zip`,
+      sha256: '8661734d7297ecf32f295c882f81f193d0ed5b208aa2a840608133d46a92fb3c',
+      fonteHash: 'catalogo'
+    })
+    expect(r.variantes[0]?.asset?.urlReserva).toBeUndefined()
+  })
+
   it('versão sem hash no catálogo nem do autor não é oferecida', async () => {
-    const r = await resumirProjeto(cliente([vodka('v9.9.9')]), projeto('vodka'), false)
+    const r = await resumirProjeto(cliente([vodka('v9.9.9')]), COM_SERVIDOR, false)
     expect(r.variantes[0]?.versao).toBeUndefined()
   })
 
@@ -271,39 +288,37 @@ describe('fonte Gitea com servidor de arquivos próprio (VODKA)', () => {
 
   it('versão nova com o hash publicado pelo autor aparece sem estar no catálogo', async () => {
     const c = cliente([nova({ 'vodka-win64.zip': HASH_AUTOR }), vodka('v0.9.0')])
-    const r = await resumirProjeto(c, projeto('vodka'), false)
+    const r = await resumirProjeto(c, COM_SERVIDOR, false)
     expect(r.variantes[0]?.versao?.tag).toBe('v9.9.9')
     expect(r.variantes[0]?.asset).toMatchObject({
-      url: 'https://download.vodka.build/v9.9.9/vodka-win64.zip',
+      url: 'https://arquivos.exemplo.com/v9.9.9/vodka-win64.zip',
       urlReserva: `${GIT}/v9.9.9/vodka-win64.zip`,
       sha256: HASH_AUTOR,
       fonteHash: 'arquivo'
     })
-    const lista = await listarVersoes(c, projeto('vodka'))
+    const lista = await listarVersoes(c, COM_SERVIDOR)
     expect(lista.versoes.map((v) => v.tag)).toEqual(['v9.9.9', 'v0.9.0'])
   })
 
   it('sem o hash do pacote (arquivo ausente ou de outro nome), fica a versão anterior', async () => {
     for (const hashes of [undefined, { 'VODKA-Setup.exe': HASH_AUTOR }]) {
       const c = cliente([nova(hashes), vodka('v0.9.0')])
-      const r = await resumirProjeto(c, projeto('vodka'), false)
+      const r = await resumirProjeto(c, COM_SERVIDOR, false)
       expect(r.variantes[0]?.versao?.tag).toBe('v0.9.0')
-      expect((await listarVersoes(c, projeto('vodka'))).versoes.map((v) => v.tag)).toEqual([
-        'v0.9.0'
-      ])
+      expect((await listarVersoes(c, COM_SERVIDOR)).versoes.map((v) => v.tag)).toEqual(['v0.9.0'])
     }
   })
 
   it('numa versão do catálogo, o hash do autor não vale', async () => {
     const c = cliente([{ ...vodka('v0.9.0'), hashes: { 'vodka-win64.zip': HASH_AUTOR } }])
-    const r = await resumirProjeto(c, projeto('vodka'), false)
+    const r = await resumirProjeto(c, COM_SERVIDOR, false)
     expect(r.variantes[0]?.asset?.fonteHash).toBe('catalogo')
     expect(r.variantes[0]?.asset?.sha256).not.toBe(HASH_AUTOR)
   })
 
   it('só pede os hashes do autor das versões mais novas que a última do catálogo', async () => {
     const c = cliente([])
-    await resumirProjeto(c, projeto('vodka'), false)
+    await resumirProjeto(c, COM_SERVIDOR, false)
     const { hashes } = vi.mocked(c.listarReleasesDaFonte).mock.calls[0]![2] as {
       hashes: BuscaHashes
     }

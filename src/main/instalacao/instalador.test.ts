@@ -433,9 +433,9 @@ describe('Instalador', () => {
     )
   })
 
-  it('VODKA: aceita o servidor de arquivos do catálogo, cai para o Gitea e recusa outro', async () => {
+  it('aceita o servidor de arquivos do catálogo (fonte.downloads), cai para o Gitea e recusa outro', async () => {
     const original = projeto('vodka')
-    // Porta fechada no lugar do download.vodka.build: o teste não sai para a internet.
+    // Porta fechada no lugar do servidor de arquivos: o teste não sai para a internet.
     const p: Projeto = {
       ...original,
       fonte: { ...original.fonte!, downloads: 'http://127.0.0.1:1' }
@@ -455,7 +455,7 @@ describe('Instalador', () => {
     const m = await com('http://127.0.0.1:1/v0.9.0/vodka-win64.zip')
     await m.instalador.instalar(p, 'padrao')
     const fim = await m.esperar()
-    expect(fim.avisos?.join()).toMatch(/Continuando por git\.vodka\.build.*pelo SHA-256/)
+    expect(fim.avisos?.join()).toMatch(/Continuando por git\.gtahub\.st.*pelo SHA-256/)
   })
 
   it('recusa endereço de download fora do GitHub e do espelho do catálogo', async () => {

@@ -70,7 +70,7 @@ para o repositório dele.
 | LarpCity         | [larpcity/larp](https://git.larpcity.xyz/larpcity/larp)                                   | GPL-3.0          |
 | Delusion         | [DelusionalWizard/Delusion](https://github.com/DelusionalWizard/Delusion)                 | GPL-3.0          |
 | DropItLikeItsHot | [RicerBoy/DropItLikeItsHot](https://github.com/RicerBoy/DropItLikeItsHot)                 | GPL-3.0          |
-| VODKA            | [skuza/vodka](https://git.vodka.build/skuza/vodka)                                        | GPL-3.0          |
+| VODKA            | [skuza/vodka](https://git.gtahub.st/skuza/vodka)                                          | GPL-3.0          |
 | Clancy           | [ka1qux/clancy-larp](https://github.com/ka1qux/clancy-larp)                               | GPL-3.0          |
 | Bandaid          | [dasidk/bandaid](https://github.com/dasidk/bandaid)                                       | GPL-3.0          |
 | LarpCity Neo     | [larpcity/larpcity-neo](https://git.larpcity.xyz/larpcity/larpcity-neo)                   | GPL-3.0-or-later |
