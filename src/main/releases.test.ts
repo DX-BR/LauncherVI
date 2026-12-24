@@ -233,7 +233,7 @@ describe('projeto de servidor Gitea (GimzzyLarp)', () => {
 })
 
 describe('fonte Gitea com servidor de arquivos próprio (fonte.downloads)', () => {
-  const GIT = 'https://git.gtahub.st/skuza/vodka/releases/download'
+  const GIT = 'https://git.gtahub.st/gtahub/gtahub--vodka/releases/download'
   // Hoje nenhum projeto do catálogo usa `downloads`: o VODKA deixou o dele em 23/12/2026.
   const VODKA = projeto('vodka')
   const COM_SERVIDOR: Projeto = {

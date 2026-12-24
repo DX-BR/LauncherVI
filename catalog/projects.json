@@ -354,7 +354,7 @@
       "id": "vodka",
       "nome": "VODKA",
       "descricao": "Fork do larp focado em FPS e estabilidade de VRAM, com launcher próprio, página de ajustes do PC, ultrawide e frame generation em RTX 20/30/40.",
-      "repo": "skuza/vodka",
+      "repo": "gtahub/gtahub--vodka",
       "licenca": "GPL-3.0",
       "adaptador": "vodka",
       "sugerido": { "gpu": ["nvidia"], "gpuModelo": "\\bRTX\\b" },
@@ -462,8 +462,8 @@
         "arquivo": "^SHA256SUMS\\.txt$"
       },
       "links": {
-        "repo": "https://git.gtahub.st/skuza/vodka",
-        "releases": "https://git.gtahub.st/skuza/vodka/releases",
+        "repo": "https://git.gtahub.st/gtahub/gtahub--vodka",
+        "releases": "https://git.gtahub.st/gtahub/gtahub--vodka/releases",
         "comunidade": "https://fluxer.gg/KWtkSeP9"
       }
     },
