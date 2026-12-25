@@ -468,6 +468,46 @@
       }
     },
     {
+      "id": "vodka-continued",
+      "nome": "Vodka Continued",
+      "descricao": "Continuação do VODKA feita por outro autor enquanto o original está fora do ar: menos uso de VRAM (o foco são placas de 12 GB), menos travadas, correções de imagem e launcher de visual novo, com ultrawide e frame generation em RTX 20/30/40.",
+      "repo": "ClemEsBot1/vodka-continued",
+      "licenca": "GPL-3.0-or-later",
+      "adaptador": "vodka-continued",
+      "requisitos": {
+        "gpu": ["nvidia"],
+        "gpuModelo": { "regex": "\\bRTX\\b", "descricao": "uma NVIDIA GeForce RTX" },
+        "avx2": true,
+        "observacao": "NVIDIA GeForce RTX com 8 GB de VRAM ou mais. O autor só testou numa RTX 4070 SUPER. Usa os mesmos saves, cache e configurações do VODKA, em %APPDATA%\\app.skuza.vodka."
+      },
+      "variantes": [
+        {
+          "id": "padrao",
+          "nome": "Windows x64",
+          "asset": "^vodka-continued-win64\\.zip$"
+        }
+      ],
+      "fonte": { "tipo": "gitea", "url": "https://git.gtahub.st" },
+      "hashes": {
+        "vodka-continued-1.0.2": {
+          "vodka-continued-win64.zip": "26655c85443877f55bf45eaab52181fd27d0946d74fa9746b0fdbfda266f1efe"
+        },
+        "vodka-continued-1.0.1": {
+          "vodka-continued-win64.zip": "57f75cd2caeacf9225afa24dfd48a0414940f14fe761971b0fa7a9da58ca4330"
+        },
+        "vodka-continued-1.0.0": {
+          "vodka-continued-win64.zip": "3917cf194d8f03f0a350428d82f5c3ab1994d8c9ab21d9a52e8bb2e0dcd417bb"
+        }
+      },
+      "checksum": {
+        "arquivo": "^SHA256SUMS\\.txt$"
+      },
+      "links": {
+        "repo": "https://git.gtahub.st/ClemEsBot1/vodka-continued",
+        "releases": "https://git.gtahub.st/ClemEsBot1/vodka-continued/releases"
+      }
+    },
+    {
       "id": "clancy",
       "nome": "Clancy",
       "descricao": "Camada de compatibilidade derivada do larp para qualquer GPU DirectX 12 Ultimate, com launcher próprio que baixa os componentes e se atualiza sozinho.",

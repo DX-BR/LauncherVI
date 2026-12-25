@@ -69,8 +69,7 @@ export const pt = {
   'instalacao.savesVoltam':
     'Os saves vão para o backup e voltam sozinhos se você instalar o projeto de novo.',
   'instalacao.apagarCache': 'Apagar também o cache fora da instalação ({tamanho})',
-  'instalacao.cacheFica':
-    'O cache em {pasta} fica no disco: ele é usado também fora do LauncherVI.',
+  'instalacao.cacheFica': 'O cache em {pasta} fica no disco: outra instalação também o usa.',
   'instalacao.cacheApagado': 'Cache fora da instalação apagado ({tamanho} liberados).',
   'instalacao.desinstalado': 'Desinstalado.',
   'instalacao.desinstaladoBackup': 'Desinstalado. Saves guardados em {pasta}.',
@@ -373,6 +372,7 @@ export const pt = {
   'cache.rotulo.larp': 'Cache do larp',
   'cache.rotulo.bandaid': 'Cache do Bandaid',
   'cache.rotulo.vodka': 'Cache do VODKA',
+  'cache.rotulo.vodkaContinued': 'Cache do Vodka Continued',
   'armazenamento.titulo': 'Armazenamento',
   'armazenamento.explicacao':
     'Para onde foi o espaço em disco: cada projeto instalado (instalação, cache e versão anterior guardada) e as pastas do próprio launcher.',

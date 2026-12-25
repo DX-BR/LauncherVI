@@ -11,7 +11,8 @@ const ROTULOS: Record<string, Chave> = {
   'Shaders e pipelines': 'cache.rotulo.shaders',
   'Cache do larp (compartilhado)': 'cache.rotulo.larp',
   'Cache do Bandaid': 'cache.rotulo.bandaid',
-  'Cache do VODKA': 'cache.rotulo.vodka'
+  'Cache do VODKA': 'cache.rotulo.vodka',
+  'Cache do Vodka Continued': 'cache.rotulo.vodkaContinued'
 }
 
 /** Nome do fabricante da placa nos rótulos. */

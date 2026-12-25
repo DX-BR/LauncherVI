@@ -15,6 +15,7 @@ const TEMAS: Record<string, TemaProjeto> = {
   delusion: { de: '#b23bff', para: '#ff3d8b', brilho: '#e46bff', lema: 'GPU FIXER' },
   dilih: { de: '#ff7a1a', para: '#e5133b', brilho: '#ff9a3d', lema: 'DROP IT LIKE IT’S HOT' },
   vodka: { de: '#7fd6ff', para: '#3157ff', brilho: '#9fe2ff', lema: 'RTX ONLY' },
+  'vodka-continued': { de: '#ffb27f', para: '#5a35d6', brilho: '#ffc9a3', lema: 'RTX · 12 GB' },
   clancy: { de: '#19d18c', para: '#0b6e8a', brilho: '#3dffb0', lema: 'ANY DX12 GPU' },
   bandaid: { de: '#ff6fa8', para: '#ffb35c', brilho: '#ff8fbd', lema: 'PERFORMANCE' },
   'larpcity-neo': { de: '#c6ff3d', para: '#0fb5c9', brilho: '#d8ff6b', lema: 'C++ · EXPERIMENTAL' },

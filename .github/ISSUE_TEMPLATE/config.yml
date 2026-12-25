@@ -18,6 +18,9 @@ contact_links:
   - name: Problema no VODKA
     url: https://git.gtahub.st/gtahub/gtahub--vodka/issues
     about: Problemas dentro do VODKA vão para o repositório dele.
+  - name: Problema no Vodka Continued
+    url: https://git.gtahub.st/ClemEsBot1/vodka-continued/issues
+    about: Problemas dentro do Vodka Continued vão para o repositório dele.
   - name: Problema no Clancy
     url: https://github.com/ka1qux/clancy-larp/issues
     about: Problemas dentro do Clancy vão para o repositório dele.

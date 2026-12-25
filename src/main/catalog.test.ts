@@ -26,6 +26,13 @@ const ASSETS_REAIS: Record<string, string[]> = {
   ],
   dilih: ['Larp-dilih-1.2.4.3.zip'],
   vodka: ['vodka-win64.zip', 'SHA256SUMS.txt'],
+  // Coletados em 24/12/2026 (1.0.2; o vodka-win64.zip é das versões de antes da 1.0.0).
+  'vodka-continued': [
+    'vodka-continued-win64.zip',
+    'vodka-continued-linux-x86_64.tar.gz',
+    'vodka-win64.zip',
+    'SHA256SUMS.txt'
+  ],
   clancy: ['Clancy-1.6.2.zip', 'Clancy-1.6.2.zip.sha256'],
   // O nome do zip não muda entre versões (a 1.0.7 ainda sai como bandaid-20261208.zip).
   bandaid: ['bandaid-20261208.zip'],
@@ -129,6 +136,7 @@ const ESPERADO: Record<string, Record<string, { completo: string[]; atualizacao?
   },
   dilih: { padrao: { completo: ['Larp-dilih-1.2.4.3.zip'] } },
   vodka: { padrao: { completo: ['vodka-win64.zip'] } },
+  'vodka-continued': { padrao: { completo: ['vodka-continued-win64.zip'] } },
   clancy: { padrao: { completo: ['Clancy-1.6.2.zip'] } },
   bandaid: { padrao: { completo: ['bandaid-20261208.zip'] } },
   'larpcity-neo': {
@@ -175,12 +183,13 @@ const casam = (regex: string, nomes: string[]): string[] =>
 describe('catálogo embutido', () => {
   const catalogo = carregarCatalogo()
 
-  it('é válido e tem os 15 projetos', () => {
+  it('é válido e tem os 16 projetos', () => {
     expect(catalogo.projetos.map((p) => p.id)).toEqual([
       'larpcity',
       'delusion',
       'dilih',
       'vodka',
+      'vodka-continued',
       'clancy',
       'bandaid',
       'larpcity-neo',

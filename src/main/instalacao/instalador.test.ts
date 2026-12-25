@@ -146,6 +146,7 @@ async function montar(
     estado,
     downloads,
     adaptador: (x) => adaptadorDe(x.adaptador),
+    projetos: () => carregarCatalogo().projetos,
     resumir,
     pastaJogo: async () => 'D:\\Jogo',
     executar,
@@ -1413,6 +1414,36 @@ describe('Instalador', () => {
       expect(await existe(join(larp, 'a.bin'))).toBe(true)
       expect(r.cacheApagadoBytes).toBeUndefined()
       expect(r.avisos.some((a) => a.includes('larp original'))).toBe(true)
+    })
+
+    it('VODKA e Vodka Continued dividem o cache: só sai com o último', async () => {
+      const p = projeto('vodka')
+      const m = await montar(p, [{ tag: 'v1', zip: [{ nome: 'vodka.exe', dados: 'x' }] }])
+      const cache = join(raiz, 'roaming', 'app.skuza.vodka', 'cache')
+      await m.instalador.instalar(p, 'padrao')
+      const pasta = (await m.esperar()).pasta!
+      await escrever(join(cache, 'a.bin'), '123')
+      await m.estado.salvar({
+        projetoId: 'vodka-continued',
+        varianteId: 'padrao',
+        tag: 'vodka-continued-1.0.2',
+        pasta: join(raiz, 'apps', 'vodka-continued', 'x'),
+        instaladoEm: '2026-12-25T00:00:00.000Z'
+      })
+      // O launcher-config.json aponta para esta instalação: sem o outro projeto, o cache sairia.
+      await escrever(
+        join(raiz, 'roaming', 'app.skuza.vodka', 'launcher-config.json'),
+        JSON.stringify({ paths: { larpExe: join(pasta, 'vodka.exe') } })
+      )
+      const r = await m.instalador.desinstalar(p, { apagarSaves: false, apagarCache: true })
+      expect(await existe(join(cache, 'a.bin'))).toBe(true)
+      expect(r.avisos.some((a) => a.includes('Vodka Continued também usa'))).toBe(true)
+
+      await m.estado.remover('vodka-continued')
+      await m.instalador.instalar(p, 'padrao')
+      await m.esperar()
+      await m.instalador.desinstalar(p, { apagarSaves: false, apagarCache: true })
+      expect(await existe(cache)).toBe(false)
     })
 
     it('VODKA: apaga o cache global só quando nenhuma outra instalação o usa', async () => {

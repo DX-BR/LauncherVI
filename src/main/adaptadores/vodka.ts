@@ -157,6 +157,8 @@ interface OpcoesVodka {
   componentes(extras: readonly string[] | undefined): string[]
   /** Variáveis a mais do modo direto (ex.: LARP_FSR_PATH). */
   ambienteDireto?(pasta: string): Record<string, string>
+  /** O launcher desliga um mod movendo-o para `mods_off` (Tequila); sem isso, põe `.disabled` no nome. */
+  modsOff?: boolean
   /** Mostra o estado dos shaders (o launcher dele prepara). */
   prepareShaders?: boolean
 }
@@ -227,11 +229,11 @@ function criarVodka(o: OpcoesVodka): Adapter {
       )
     },
     dataPaths: () => ['data', 'settings.ini', 'launcher-config.json', 'bindings.ini'],
-    // O vodka.exe carrega a `mods` ao lado dele; o vodka-launcher desliga um mod movendo-o para
-    // `mods_off`, e o LauncherVI usa a mesma pasta para os dois concordarem.
+    // O núcleo carrega a `mods` ao lado dele. O LauncherVI desliga um mod do mesmo jeito que o
+    // launcher do projeto, para os dois concordarem.
     mods: {
       pasta: (pasta) => join(pasta, 'mods'),
-      desligados: (pasta) => join(pasta, 'mods_off')
+      [o.modsOff ? 'desligados' : 'desligadosComSufixo']: (pasta: string) => join(pasta, 'mods_off')
     },
     // Fora da instalação e usado tanto pelo vodka-launcher quanto pelo modo direto.
     pastasCache: async () => [
@@ -274,6 +276,22 @@ export const vodka: Adapter = criarVodka({
 })
 
 /**
+ * Vodka Continued (entrou em 25/12/2026, com o VODKA original fora do ar): mesmo layout, com outros
+ * nomes de executável. O launcher dele manteve o identificador do vodka-launcher, então os dois
+ * dividem saves, cache e launcher-config.json; o `configure`, que roda antes de cada partida,
+ * aponta o launcher para o núcleo do projeto que vai abrir.
+ */
+export const vodkaContinued: Adapter = criarVodka({
+  nome: 'Vodka Continued',
+  rotulo: 'vodka-continued',
+  exe: 'vodka-continued.exe',
+  launcherExe: 'vodka-continued-launcher.exe',
+  pastaConfig: pastaConfigVodka,
+  componentes: (extras) => componentesVodka(extras),
+  prepareShaders: true
+})
+
+/**
  * Tequila: fork do VODKA para qualquer placa DX12 Ultimate (NVIDIA, AMD e Intel Arc), com os
  * shaders de substituição dentro do pacote. O launcher dele guarda tudo em %APPDATA%\app.tequila.launcher.
  * Além do D3D12 e do SDL3, baixa o FSR (AMD e Intel); o resto (DLSS, XeSS...) é escolhido na aba
@@ -287,6 +305,7 @@ export const tequila: Adapter = criarVodka({
   pastaConfig: pastaConfigTequila,
   componentes: () => [...COMPONENTES_VODKA_BASE, 'FSR'],
   ambienteDireto: (pasta) => ({ LARP_FSR_PATH: join(pasta, 'fsr') }),
+  modsOff: true,
   prepareShaders: true
 })
 

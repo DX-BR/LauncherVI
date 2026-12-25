@@ -22,9 +22,10 @@
         "stivenlvdk",
         "bandaid",
         "vodka",
+        "vodka-continued",
         "clancy"
       ],
-      "naoTestado": ["clancy"],
+      "naoTestado": ["vodka-continued", "clancy"],
       "links": {
         "repo": "https://github.com/0x000NULL/vicehook",
         "releases": "https://github.com/0x000NULL/vicehook/releases"
@@ -50,9 +51,10 @@
         "stivenlvdk",
         "bandaid",
         "vodka",
+        "vodka-continued",
         "clancy"
       ],
-      "naoTestado": ["clancy"],
+      "naoTestado": ["vodka-continued", "clancy"],
       "links": {
         "repo": "https://github.com/ACDevkit/Kerosene",
         "releases": "https://github.com/ACDevkit/Kerosene/releases"
@@ -77,9 +79,10 @@
         "stivenlvdk",
         "bandaid",
         "vodka",
+        "vodka-continued",
         "clancy"
       ],
-      "naoTestado": ["vodka", "clancy"],
+      "naoTestado": ["vodka", "vodka-continued", "clancy"],
       "links": {
         "repo": "https://github.com/SkyJinXX/RunAnywhere",
         "releases": "https://github.com/SkyJinXX/RunAnywhere/releases"
@@ -103,9 +106,10 @@
         "stivenlvdk",
         "bandaid",
         "vodka",
+        "vodka-continued",
         "clancy"
       ],
-      "naoTestado": ["vodka", "clancy"],
+      "naoTestado": ["vodka", "vodka-continued", "clancy"],
       "links": {
         "repo": "https://github.com/ZdradaKali/ViceMetric",
         "releases": "https://github.com/ZdradaKali/ViceMetric/releases"
@@ -130,6 +134,7 @@
         "stivenlvdk",
         "bandaid",
         "vodka",
+        "vodka-continued",
         "clancy"
       ],
       "naoTestado": [
@@ -139,6 +144,7 @@
         "aura",
         "stivenlvdk",
         "bandaid",
+        "vodka-continued",
         "clancy"
       ],
       "links": {
@@ -165,6 +171,7 @@
         "stivenlvdk",
         "bandaid",
         "vodka",
+        "vodka-continued",
         "clancy"
       ],
       "naoTestado": [
@@ -174,6 +181,7 @@
         "aura",
         "stivenlvdk",
         "bandaid",
+        "vodka-continued",
         "clancy"
       ],
       "links": {
@@ -199,6 +207,7 @@
         "stivenlvdk",
         "bandaid",
         "vodka",
+        "vodka-continued",
         "clancy"
       ],
       "naoTestado": [
@@ -208,6 +217,7 @@
         "aura",
         "stivenlvdk",
         "bandaid",
+        "vodka-continued",
         "clancy"
       ],
       "links": {
@@ -234,6 +244,7 @@
         "stivenlvdk",
         "bandaid",
         "vodka",
+        "vodka-continued",
         "clancy"
       ],
       "naoTestado": [
@@ -243,6 +254,7 @@
         "aura",
         "stivenlvdk",
         "bandaid",
+        "vodka-continued",
         "clancy"
       ],
       "links": {
@@ -269,6 +281,7 @@
         "stivenlvdk",
         "bandaid",
         "vodka",
+        "vodka-continued",
         "clancy"
       ],
       "naoTestado": [
@@ -278,6 +291,7 @@
         "aura",
         "stivenlvdk",
         "bandaid",
+        "vodka-continued",
         "clancy"
       ],
       "links": {
@@ -305,6 +319,7 @@
         "stivenlvdk",
         "bandaid",
         "vodka",
+        "vodka-continued",
         "clancy"
       ],
       "naoTestado": [
@@ -315,6 +330,7 @@
         "aura",
         "stivenlvdk",
         "bandaid",
+        "vodka-continued",
         "clancy"
       ],
       "links": {
@@ -342,6 +358,7 @@
         "stivenlvdk",
         "bandaid",
         "vodka",
+        "vodka-continued",
         "clancy"
       ],
       "naoTestado": [
@@ -351,6 +368,7 @@
         "aura",
         "stivenlvdk",
         "bandaid",
+        "vodka-continued",
         "clancy"
       ],
       "links": {
@@ -377,9 +395,18 @@
         "stivenlvdk",
         "bandaid",
         "vodka",
+        "vodka-continued",
         "clancy"
       ],
-      "naoTestado": ["delusion", "dilih", "aura", "stivenlvdk", "bandaid", "clancy"],
+      "naoTestado": [
+        "delusion",
+        "dilih",
+        "aura",
+        "stivenlvdk",
+        "bandaid",
+        "vodka-continued",
+        "clancy"
+      ],
       "links": {
         "repo": "https://github.com/Alexr03/x3GPS",
         "releases": "https://github.com/Alexr03/x3GPS/releases"
@@ -403,9 +430,18 @@
         "stivenlvdk",
         "bandaid",
         "vodka",
+        "vodka-continued",
         "clancy"
       ],
-      "naoTestado": ["delusion", "dilih", "aura", "stivenlvdk", "bandaid", "clancy"],
+      "naoTestado": [
+        "delusion",
+        "dilih",
+        "aura",
+        "stivenlvdk",
+        "bandaid",
+        "vodka-continued",
+        "clancy"
+      ],
       "links": {
         "repo": "https://github.com/c4k3ss/GTA-VI-Spotify-Radio",
         "releases": "https://github.com/c4k3ss/GTA-VI-Spotify-Radio/releases"
@@ -431,9 +467,18 @@
         "stivenlvdk",
         "bandaid",
         "vodka",
+        "vodka-continued",
         "clancy"
       ],
-      "naoTestado": ["delusion", "dilih", "aura", "stivenlvdk", "bandaid", "clancy"],
+      "naoTestado": [
+        "delusion",
+        "dilih",
+        "aura",
+        "stivenlvdk",
+        "bandaid",
+        "vodka-continued",
+        "clancy"
+      ],
       "links": {
         "repo": "https://github.com/Kindeeer/Local-Interactive",
         "releases": "https://github.com/Kindeeer/Local-Interactive/releases"
@@ -457,9 +502,18 @@
         "stivenlvdk",
         "bandaid",
         "vodka",
+        "vodka-continued",
         "clancy"
       ],
-      "naoTestado": ["delusion", "dilih", "aura", "stivenlvdk", "bandaid", "clancy"],
+      "naoTestado": [
+        "delusion",
+        "dilih",
+        "aura",
+        "stivenlvdk",
+        "bandaid",
+        "vodka-continued",
+        "clancy"
+      ],
       "links": {
         "repo": "https://github.com/paulohenriquekavasouza/vicenativeels",
         "releases": "https://github.com/paulohenriquekavasouza/vicenativeels/releases"
@@ -485,6 +539,7 @@
         "stivenlvdk",
         "bandaid",
         "vodka",
+        "vodka-continued",
         "clancy"
       ],
       "naoTestado": [
@@ -495,6 +550,7 @@
         "aura",
         "stivenlvdk",
         "bandaid",
+        "vodka-continued",
         "clancy"
       ],
       "links": {
@@ -522,6 +578,7 @@
         "stivenlvdk",
         "bandaid",
         "vodka",
+        "vodka-continued",
         "clancy"
       ],
       "naoTestado": [
@@ -532,6 +589,7 @@
         "aura",
         "stivenlvdk",
         "bandaid",
+        "vodka-continued",
         "clancy"
       ],
       "links": {
@@ -559,6 +617,7 @@
         "stivenlvdk",
         "bandaid",
         "vodka",
+        "vodka-continued",
         "clancy"
       ],
       "naoTestado": [
@@ -568,6 +627,7 @@
         "aura",
         "stivenlvdk",
         "bandaid",
+        "vodka-continued",
         "clancy"
       ],
       "links": {
@@ -594,6 +654,7 @@
         "stivenlvdk",
         "bandaid",
         "vodka",
+        "vodka-continued",
         "clancy"
       ],
       "naoTestado": [
@@ -604,6 +665,7 @@
         "aura",
         "stivenlvdk",
         "bandaid",
+        "vodka-continued",
         "clancy"
       ],
       "links": {
@@ -629,6 +691,7 @@
         "stivenlvdk",
         "bandaid",
         "vodka",
+        "vodka-continued",
         "clancy"
       ],
       "naoTestado": [
@@ -638,6 +701,7 @@
         "aura",
         "stivenlvdk",
         "bandaid",
+        "vodka-continued",
         "clancy"
       ],
       "links": {
@@ -663,6 +727,7 @@
         "stivenlvdk",
         "bandaid",
         "vodka",
+        "vodka-continued",
         "clancy"
       ],
       "naoTestado": [
@@ -673,6 +738,7 @@
         "aura",
         "stivenlvdk",
         "bandaid",
+        "vodka-continued",
         "clancy"
       ],
       "links": {
@@ -699,6 +765,7 @@
         "stivenlvdk",
         "bandaid",
         "vodka",
+        "vodka-continued",
         "clancy"
       ],
       "naoTestado": [
@@ -708,6 +775,7 @@
         "aura",
         "stivenlvdk",
         "bandaid",
+        "vodka-continued",
         "clancy"
       ],
       "links": {
@@ -733,6 +801,7 @@
         "stivenlvdk",
         "bandaid",
         "vodka",
+        "vodka-continued",
         "clancy"
       ],
       "naoTestado": [
@@ -742,6 +811,7 @@
         "aura",
         "stivenlvdk",
         "bandaid",
+        "vodka-continued",
         "clancy"
       ],
       "links": {
@@ -767,6 +837,7 @@
         "stivenlvdk",
         "bandaid",
         "vodka",
+        "vodka-continued",
         "clancy"
       ],
       "naoTestado": [
@@ -777,6 +848,7 @@
         "aura",
         "stivenlvdk",
         "bandaid",
+        "vodka-continued",
         "clancy"
       ],
       "links": {
@@ -802,6 +874,7 @@
         "stivenlvdk",
         "bandaid",
         "vodka",
+        "vodka-continued",
         "clancy"
       ],
       "naoTestado": [
@@ -811,6 +884,7 @@
         "aura",
         "stivenlvdk",
         "bandaid",
+        "vodka-continued",
         "clancy"
       ],
       "links": {

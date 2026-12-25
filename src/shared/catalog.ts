@@ -8,6 +8,7 @@ export const ADAPTADORES = [
   'delusion',
   'dilih',
   'vodka',
+  'vodka-continued',
   'clancy',
   'bandaid',
   'neo',

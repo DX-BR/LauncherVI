@@ -1,6 +1,6 @@
 import { appendFileSync, existsSync, mkdirSync, rmSync, statSync } from 'node:fs'
 import { copyFile, readFile, rm, stat } from 'node:fs/promises'
-import { basename, dirname, extname, isAbsolute, join } from 'node:path'
+import { basename, dirname, extname, isAbsolute, join, resolve } from 'node:path'
 import { app, BrowserWindow, dialog, ipcMain, net, shell } from 'electron'
 import { autoUpdater, type Logger } from 'electron-updater'
 import { IpcChannels, type AppInfo } from '@shared/api'
@@ -27,7 +27,7 @@ import { CORRECOES, type IdCorrecao } from '@shared/checagem'
 import { DISCORD_CLIENT_ID, PresencaDiscord } from './discord'
 import { Contador, URL_CONTADOR, URL_RELEASES } from './contador'
 import { ObservacoesPlaca, pastaD3DSCache, pastasCachePlaca } from './instalacao/cacheGpu'
-import type { OpcoesInstalar } from '@shared/instalacoes'
+import { comOsMesmosDados, type OpcoesInstalar } from '@shared/instalacoes'
 import { adaptadorDe } from './adaptadores'
 import { Atualizador } from './atualizador'
 import { ModoLeve, criarPrioridadeWindows, sistemaWindows } from './modoLeve'
@@ -291,6 +291,7 @@ async function registerIpc(): Promise<void> {
     estado: new ArmazemEstado(join(pastaLocal(), 'state.json')),
     downloads,
     adaptador: (p) => adaptadorDe(p.adaptador),
+    projetos: () => carregarCatalogo().projetos,
     resumir: async (p, tag) =>
       resumirProjeto(cliente, p, await prefs.incluirPreRelease(p.id), tag ? { tag } : {}),
     pastaJogo: async () => {
@@ -301,8 +302,11 @@ async function registerIpc(): Promise<void> {
     executar: criarExecutor(join(pastaLocal(), 'logs')),
     processosNaPasta,
     jogoAberto: (id): boolean =>
-      jogador.listar().some((s) => s.projetoId === id && s.fase === 'rodando') ||
-      preparador.preparando(id),
+      comOsMesmosDados(id).some(
+        (x) =>
+          jogador.listar().some((s) => s.projetoId === x && s.fase === 'rodando') ||
+          preparador.preparando(x)
+      ),
     registrar: (linha) => logLauncher.info(linha),
     cachesGpu: {
       d3d: pastaD3DSCache(),
@@ -797,11 +801,13 @@ async function registerIpc(): Promise<void> {
     const fontes: FonteSaves[] = []
     const vistas: string[] = []
     const projetos = carregarCatalogo().projetos
+    const propria = await instalador.pastaSaves(destino)
     for (const p of projetos) {
       const pasta = await instalador.pastaSaves(p)
       if (!pasta) continue
       vistas.push(pasta)
-      if (p.id === destino.id) continue
+      // O VODKA e o Vodka Continued dividem os saves: um não é origem para o outro.
+      if (p.id === destino.id || (propria && resolve(pasta) === resolve(propria))) continue
       const saves = await listarSaves(pasta)
       if (saves.length)
         fontes.push({ id: `projeto:${p.id}`, tipo: 'projeto', rotulo: p.nome, pasta, saves })
@@ -887,9 +893,12 @@ async function registerIpc(): Promise<void> {
       (!Array.isArray(caminhos) || !caminhos.every((c) => typeof c === 'string'))
     )
       throw new Error('Pastas de cache inválidas.')
-    return instalador
-      .limparCache(projeto, caminhos as string[] | undefined)
-      .finally(() => medidorCache.invalidar(projeto.id))
+    return (
+      instalador
+        .limparCache(projeto, caminhos as string[] | undefined)
+        // O VODKA e o Vodka Continued dividem a mesma pasta de cache.
+        .finally(() => medidorCache.invalidarTodos())
+    )
   })
   ipcMain.handle(IpcChannels.clearGpuCache, async (_e, id: unknown, tipo: unknown) => {
     const projeto = projetoPorId(id)
@@ -919,7 +928,16 @@ async function registerIpc(): Promise<void> {
       typeof opcoes === 'object' && opcoes !== null && 'forcar' in opcoes && opcoes.forcar === true
     const inst = await instalador.obter(projeto.id)
     if (!inst) throw new Error('Este projeto não está instalado.')
-    return medidorCache.info(inst, adaptadorDe(projeto.adaptador), { forcar })
+    const ad = adaptadorDe(projeto.adaptador)
+    return medidorCache.info(
+      inst,
+      {
+        pastasCache: (pasta) => ad.pastasCache(pasta),
+        cacheFicaAoDesinstalar: (cache, pastas) =>
+          instalador.motivoCacheFica(projeto.id, ad, cache, pastas)
+      },
+      { forcar }
+    )
   })
   ipcMain.handle(IpcChannels.getStorageInfo, () =>
     instalador.armazenamento(carregarCatalogo().projetos.map((p) => p.id))

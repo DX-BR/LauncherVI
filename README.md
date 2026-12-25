@@ -5,8 +5,8 @@
 Launcher para Windows que instala, atualiza e inicia os projetos baseados no `larp`.
 
 > **In English:** LauncherVI is a Windows launcher that installs, updates and starts the community
-> projects built on `larp` (LarpCity, Delusion, DropItLikeItsHot, VODKA, Clancy, Bandaid, LarpCity Neo,
-> StivenLVDK, AURA, larp-more-better, GimzzyLarp, Kelvaroq, VIctory Bogdy, Tequila and Mothercore).
+> projects built on `larp` (LarpCity, Delusion, DropItLikeItsHot, VODKA, Vodka Continued,
+> Clancy, Bandaid, LarpCity Neo, StivenLVDK, AURA, larp-more-better, GimzzyLarp, Kelvaroq, VIctory Bogdy, Tequila and Mothercore).
 > It downloads each project's public GitHub release, checks its SHA-256 and points it at the game folder you
 > already have. It does not ship any game files. Download the installer from
 > [Releases](https://github.com/DX-BR/LauncherVI/releases/latest); the app is available in Portuguese, English and Spanish.
@@ -71,6 +71,7 @@ para o repositório dele.
 | Delusion         | [DelusionalWizard/Delusion](https://github.com/DelusionalWizard/Delusion)                 | GPL-3.0          |
 | DropItLikeItsHot | [RicerBoy/DropItLikeItsHot](https://github.com/RicerBoy/DropItLikeItsHot)                 | GPL-3.0          |
 | VODKA            | [gtahub/gtahub--vodka](https://git.gtahub.st/gtahub/gtahub--vodka)                        | GPL-3.0          |
+| Vodka Continued  | [ClemEsBot1/vodka-continued](https://git.gtahub.st/ClemEsBot1/vodka-continued)            | GPL-3.0-or-later |
 | Clancy           | [ka1qux/clancy-larp](https://github.com/ka1qux/clancy-larp)                               | GPL-3.0          |
 | Bandaid          | [dasidk/bandaid](https://github.com/dasidk/bandaid)                                       | GPL-3.0          |
 | LarpCity Neo     | [larpcity/larpcity-neo](https://git.larpcity.xyz/larpcity/larpcity-neo)                   | GPL-3.0-or-later |
@@ -94,7 +95,7 @@ O LauncherVI também é GPL-3.0-or-later.
 | `%LOCALAPPDATA%\LauncherVI\apps\<projeto>\`    | Instalações (uma subpasta por versão; a versão anterior fica como volta). A pasta de instalação pode ser trocada nas Configurações.                                |
 | `<instalação>\cache\`                          | Cache de shaders e pipelines de LarpCity, LarpCity Neo, Delusion, DropItLikeItsHot, Clancy e StivenLVDK (que também usa `cache-amd\`). Sai junto com a instalação. |
 | `%LOCALAPPDATA%\LauncherVI\dados\bandaid\`     | Saves (`data\`) e cache (`cache\`) do Bandaid, que não aceita pasta dentro da instalação.                                                                          |
-| `%APPDATA%\app.skuza.vodka\`                   | Saves, cache e configuração do VODKA (do vodka-launcher, compartilhados com uma instalação dele fora do LauncherVI).                                               |
+| `%APPDATA%\app.skuza.vodka\`                   | Saves, cache e configuração do VODKA e do Vodka Continued (os dois usam a mesma pasta, também com uma instalação fora do LauncherVI).                              |
 | `%APPDATA%\app.tequila.launcher\`              | O mesmo para o Tequila, que usa o launcher dele com uma pasta própria.                                                                                             |
 | `%LOCALAPPDATA%\LauncherVI\backups\<projeto>\` | Backups dos saves (os 10 mais novos de cada projeto), feitos antes de atualizar, reparar, trocar de versão, apagar a versão anterior e desinstalar.                |
 | `%LOCALAPPDATA%\LauncherVI\downloads\`         | Downloads em andamento (`.part`). O zip sai depois de instalado.                                                                                                   |
@@ -106,8 +107,8 @@ O espaço de cada item aparece em **Configurações → Armazenamento**, que tam
 apaga a versão anterior guardada (com backup dos saves dela antes) e apaga downloads abandonados. A página de
 cada projeto tem a seção **Cache e espaço**, com cada pasta de cache. Limpar o cache apaga só o conteúdo
 (a pasta fica), nunca os saves, e é recusado com o jogo aberto; a próxima partida demora mais para abrir,
-porque os shaders são recompilados. Ao desinstalar, o cache fora da instalação (Bandaid, VODKA e Tequila) sai junto se a
-caixa ficar marcada; o do VODKA e o do Tequila ficam quando outra instalação do launcher deles ainda o usa.
+porque os shaders são recompilados. Ao desinstalar, o cache fora da instalação (Bandaid, VODKA, Vodka Continued e Tequila) sai
+junto se a caixa ficar marcada; os três últimos ficam quando outra instalação ainda usa a mesma pasta.
 
 ## Desenvolvimento
 

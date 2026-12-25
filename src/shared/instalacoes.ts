@@ -100,3 +100,8 @@ export interface InfoBackup {
 /** Runtimes que o get-runtimes.ps1 do VODKA aceita. D3D12 e SDL3 sempre vão. */
 export const COMPONENTES_VODKA = ['DLSS', 'Streamline', 'MFG', 'FSR', 'DLSSRR', 'DLSSINT8'] as const
 export const COMPONENTES_VODKA_BASE = ['D3D12', 'SDL3'] as const
+
+/** Projetos que dividem os mesmos saves e cache (%APPDATA%\app.skuza.vodka), contando o próprio. */
+const MESMOS_DADOS: readonly string[] = ['vodka', 'vodka-continued']
+export const comOsMesmosDados = (projetoId: string): readonly string[] =>
+  MESMOS_DADOS.includes(projetoId) ? MESMOS_DADOS : [projetoId]

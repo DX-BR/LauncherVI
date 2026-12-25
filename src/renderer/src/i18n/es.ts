@@ -75,7 +75,7 @@ export const es: Record<Chave, string> = {
     'Las partidas guardadas van a la copia de seguridad y vuelven solas si instalas el proyecto de nuevo.',
   'instalacao.apagarCache': 'Borrar también la caché fuera de la instalación ({tamanho})',
   'instalacao.cacheFica':
-    'La caché en {pasta} se queda en el disco: también se usa fuera de LauncherVI.',
+    'La caché en {pasta} se queda en el disco: otra instalación también la usa.',
   'instalacao.cacheApagado': 'Caché fuera de la instalación borrada ({tamanho} liberados).',
   'instalacao.desinstalado': 'Desinstalado.',
   'instalacao.desinstaladoBackup': 'Desinstalado. Partidas guardadas conservadas en {pasta}.',
@@ -383,6 +383,7 @@ export const es: Record<Chave, string> = {
   'cache.rotulo.larp': 'Caché del larp',
   'cache.rotulo.bandaid': 'Caché del Bandaid',
   'cache.rotulo.vodka': 'Caché del VODKA',
+  'cache.rotulo.vodkaContinued': 'Caché del Vodka Continued',
   'armazenamento.titulo': 'Almacenamiento',
   'armazenamento.explicacao':
     'Dónde se fue el espacio del disco: cada proyecto instalado (instalación, caché y versión anterior guardada) y las carpetas del propio launcher.',

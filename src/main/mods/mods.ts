@@ -64,7 +64,26 @@ export interface LocalMods {
   desligados: string
   /** A pasta dos desligados é do LauncherVI (sai quando fica vazia). */
   desligadosProprios: boolean
+  /** Sufixo que um desligado ganha no nome (`x.asi.disabled`), em vez de só mudar de pasta. */
+  sufixo?: string
+  /** Outros lugares onde um desligado pode estar (launchers antigos do projeto, `x.asi.off`). */
+  outrosDesligados?: { pasta: string; sufixo: string }[]
 }
+
+/**
+ * Como o vodka-launcher (e o do Vodka Continued) desliga: `x.asi` vira `x.asi.disabled` na própria
+ * `mods`, e `x.asi.off` também conta. O LauncherVI até a 1.18.1 movia para `mods_off`.
+ */
+export const localComSufixo = (pastaMods: string, pastaAntiga: string): LocalMods => ({
+  mods: pastaMods,
+  desligados: pastaMods,
+  desligadosProprios: false,
+  sufixo: '.disabled',
+  outrosDesligados: [
+    { pasta: pastaMods, sufixo: '.off' },
+    { pasta: pastaAntiga, sufixo: '' }
+  ]
+})
 
 /** O padrão: os desligados numa subpasta da `mods`, que o núcleo não lê. */
 export const localPadrao = (pastaMods: string): LocalMods => ({
@@ -105,7 +124,35 @@ export function caminhoDoArquivo(
   ligado: boolean
 ): string {
   const l = local(pastaMods)
-  return !ligado && carregavel(rel) ? join(l.desligados, rel) : join(l.mods, ...rel.split('/'))
+  return !ligado && carregavel(rel)
+    ? join(l.desligados, `${rel}${l.sufixo ?? ''}`)
+    : join(l.mods, ...rel.split('/'))
+}
+
+/**
+ * O caminho de verdade do arquivo: o do estado do mod ou, se ele não está lá e está no outro, esse
+ * (o launcher do projeto liga e desliga arquivo por arquivo, não o mod inteiro).
+ */
+async function ondeEsta(l: LocalMods, rel: string, ligado: boolean): Promise<string> {
+  const esperado = caminhoDoArquivo(l, rel, ligado)
+  const outro = caminhoDoArquivo(l, rel, !ligado)
+  return !(await existe(esperado)) && (await existe(outro)) ? outro : esperado
+}
+
+/**
+ * Traz para o lugar de hoje os desligados dos nossos mods que estão em `outrosDesligados`. Não
+ * sobrescreve nada, e um arquivo que não dá para mover fica onde está.
+ */
+async function juntarDesligados(l: LocalMods, manifesto: Manifesto): Promise<void> {
+  for (const { pasta, sufixo } of l.outrosDesligados ?? [])
+    for (const reg of Object.values(manifesto.mods))
+      for (const rel of Object.keys(reg.arquivos).filter(carregavel)) {
+        const de = join(pasta, `${rel}${sufixo}`)
+        const para = caminhoDoArquivo(l, rel, false)
+        if (!(await existe(de)) || (await existe(para))) continue
+        if (await existe(caminhoDoArquivo(l, rel, true))) continue
+        await rename(de, para).catch(() => undefined)
+      }
 }
 
 const chave = (rel: string): string => rel.toLowerCase()
@@ -195,9 +242,12 @@ export async function aplicarArquivos(
     }
     if (doAnterior.has(chave(rel))) continue
     // Ligado ou desligado, o mesmo nome em qualquer das duas pastas atrapalha.
-    for (const l of [true, false] as const) {
-      if (await existe(caminhoDoArquivo(pastas, rel, l))) {
-        conflitos.push(rel)
+    const lugares = [true, false].map((x) => caminhoDoArquivo(l, rel, x))
+    if (carregavel(rel))
+      for (const o of l.outrosDesligados ?? []) lugares.push(join(o.pasta, `${rel}${o.sufixo}`))
+    for (const caminho of lugares) {
+      if (await existe(caminho)) {
+        conflitos.push(relative(pastaMods, caminho).split(sep).join('/'))
         break
       }
     }
@@ -211,7 +261,7 @@ export async function aplicarArquivos(
   const mantidos: string[] = []
   for (const rel of novos) {
     const origem = join(conteudo, ...rel.split('/'))
-    const destino = caminhoDoArquivo(l, rel, ligado)
+    const destino = await ondeEsta(l, rel, ligado)
     const hash = await sha256DoArquivo(origem)
     arquivos[rel] = hash
     const ant = doAnterior.get(chave(rel))
@@ -230,7 +280,7 @@ export async function aplicarArquivos(
   const sairam: string[] = []
   for (const { r, h } of doAnterior.values()) {
     if (novosChaves.has(chave(r))) continue
-    const caminho = caminhoDoArquivo(l, r, ligado)
+    const caminho = await ondeEsta(l, r, ligado)
     if ((await hashSeExistir(caminho)) === h) await rm(caminho, { force: true })
     sairam.push(r)
   }
@@ -300,7 +350,7 @@ export async function removerArquivos(
   const rels = Object.keys(reg.arquivos)
   for (const rel of rels) {
     try {
-      await rm(caminhoDoArquivo(l, rel, reg.ligado), { force: true })
+      await rm(await ondeEsta(l, rel, reg.ligado), { force: true })
     } catch (e) {
       throw new ErroMods(
         `Não deu para apagar ${rel} (o jogo está aberto?): ${e instanceof Error ? e.message : String(e)}`
@@ -314,12 +364,13 @@ export async function removerArquivos(
 }
 
 /**
- * Acompanha o launcher do projeto: se ele moveu os carregáveis de um mod para a pasta dos
- * desligados (o vodka-launcher usa `mods_off`), ou de volta, o manifesto passa a dizer o mesmo.
+ * Acompanha o launcher do projeto: se ele desligou os carregáveis de um mod (o vodka-launcher põe
+ * `.disabled` no nome) ou ligou de volta, o manifesto passa a dizer o mesmo.
  */
 export async function sincronizarLigados(pastas: string | LocalMods): Promise<Manifesto> {
   const l = local(pastas)
   const manifesto = await lerManifesto(l.mods)
+  await juntarDesligados(l, manifesto)
   let mudou = false
   for (const reg of Object.values(manifesto.mods)) {
     const rels = Object.keys(reg.arquivos).filter(carregavel)
@@ -346,20 +397,28 @@ async function conferirRegistro(
   const editados: string[] = []
   const faltando: string[] = []
   for (const [rel, hash] of Object.entries(reg.arquivos)) {
-    const atual = await hashSeExistir(caminhoDoArquivo(pastaMods, rel, reg.ligado))
+    const atual = await hashSeExistir(await ondeEsta(local(pastaMods), rel, reg.ligado))
     if (atual === null) faltando.push(rel)
     else if (atual !== hash) editados.push(rel)
   }
   return { editados, faltando }
 }
 
-/** `.dll`/`.asi` do topo da pasta que não são de nenhum mod do manifesto. */
-async function carregaveisManuais(pasta: string, manifesto: Manifesto | null): Promise<string[]> {
+/**
+ * `.dll`/`.asi` do topo da pasta que não são de nenhum mod do manifesto. Com `sufixo`, os que têm
+ * esse final no nome (desligados), devolvidos sem ele.
+ */
+async function carregaveisManuais(
+  pasta: string,
+  manifesto: Manifesto | null,
+  sufixo = ''
+): Promise<string[]> {
   let nomes: string[]
   try {
     nomes = (await readdir(pasta, { withFileTypes: true }))
-      .filter((e) => e.isFile() && ehArquivoDeMod(e.name))
-      .map((e) => e.name)
+      .filter((e) => e.isFile() && e.name.toLowerCase().endsWith(sufixo))
+      .map((e) => e.name.slice(0, e.name.length - sufixo.length))
+      .filter(ehArquivoDeMod)
   } catch {
     return []
   }
@@ -445,6 +504,8 @@ export class GerenciadorMods {
     const inst = await this.op.instalacao(projeto.id)
     if (!inst) return null
     const mods = ad.mods.pasta(inst.pasta)
+    const antiga = ad.mods.desligadosComSufixo?.(inst.pasta)
+    if (antiga) return localComSufixo(mods, antiga)
     const desligados = ad.mods.desligados?.(inst.pasta)
     return desligados ? { mods, desligados, desligadosProprios: false } : localPadrao(mods)
   }
@@ -557,10 +618,19 @@ export class GerenciadorMods {
       pasta: pasta.mods,
       daInstalacao: true
     }))
-    // Os que o launcher do projeto desligou (na pasta dele, como o mods_off do VODKA).
-    if (!pasta.desligadosProprios)
-      for (const nome of await carregaveisManuais(pasta.desligados, conhecidos))
-        manuais.push({ nome, pasta: pasta.desligados, daInstalacao: true, desligado: true })
+    // Os que o launcher do projeto desligou. O mesmo nome pode estar em mais de um lugar: aparece uma vez.
+    if (!pasta.desligadosProprios) {
+      const vistos = new Set(manuais.map((m) => chave(m.nome)))
+      for (const o of [
+        { pasta: pasta.desligados, sufixo: pasta.sufixo ?? '' },
+        ...(pasta.outrosDesligados ?? [])
+      ])
+        for (const nome of await carregaveisManuais(o.pasta, conhecidos, o.sufixo)) {
+          if (vistos.has(chave(nome))) continue
+          vistos.add(chave(nome))
+          manuais.push({ nome, pasta: o.pasta, daInstalacao: true, desligado: true })
+        }
+    }
     for (const extra of this.extras(projeto)) {
       for (const nome of await carregaveisManuais(extra, null))
         manuais.push({ nome, pasta: extra, daInstalacao: false })

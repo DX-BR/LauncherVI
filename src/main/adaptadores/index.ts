@@ -13,13 +13,14 @@ import { stivenlvdk } from './stivenlvdk'
 import type { Adapter } from './tipos'
 import { victorybogdy } from './victorybogdy'
 import { mothercore } from './mothercore'
-import { tequila, vodka } from './vodka'
+import { tequila, vodka, vodkaContinued } from './vodka'
 
 const ADAPTADORES: Record<NomeAdaptador, Adapter> = {
   larpcity,
   delusion,
   dilih,
   vodka,
+  'vodka-continued': vodkaContinued,
   clancy,
   bandaid,
   neo,

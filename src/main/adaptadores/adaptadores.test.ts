@@ -71,6 +71,7 @@ describe('outros adaptadores', () => {
       adaptadorDe(id).planejarAtualizacao(inst('v1'), nova('v2')).modo
     expect(modo('delusion')).toBe('por-cima')
     expect(modo('vodka')).toBe('por-cima')
+    expect(modo('vodka-continued')).toBe('por-cima')
     expect(modo('clancy')).toBe('por-cima')
     expect(modo('dilih')).toBe('pasta-nova')
     expect(modo('neo')).toBe('pasta-nova')
@@ -177,6 +178,21 @@ describe('jogar', () => {
     ).toThrow(/pasta do jogo/)
     expect(adaptadorDe('vodka').precisaPastaJogo('launcher')).toBe(false)
     expect(adaptadorDe('vodka').precisaPastaJogo('direto')).toBe(true)
+  })
+
+  it('Vodka Continued: executáveis próprios, com os saves e o cache do VODKA', async () => {
+    const [cont, original] = [adaptadorDe('vodka-continued'), adaptadorDe('vodka')]
+    const l = cont.launch(pasta, op('series-s'))
+    expect(l.arquivo).toBe(join(pasta, 'vodka-continued-launcher.exe'))
+    expect(l.env).toEqual(original.launch(pasta, op('series-s')).env)
+    expect(cont.launch(pasta, op('series-s', 'direto')).arquivo).toBe(
+      join(pasta, 'vodka-continued.exe')
+    )
+    expect(cont.preparo?.exe).toBe('vodka-continued.exe')
+    expect((await cont.pastasCache(pasta))[0]?.caminho).toBe(
+      (await original.pastasCache(pasta))[0]?.caminho
+    )
+    expect(await cont.pastaDados?.(pasta)).toBe(await original.pastaDados?.(pasta))
   })
 
   it('só o Delusion tem configuração no terminal, com -GameDir', () => {

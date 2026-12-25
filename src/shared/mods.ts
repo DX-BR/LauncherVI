@@ -173,7 +173,7 @@ export interface ModManual {
   pasta: string
   /** Fica na pasta `mods` da instalação (e não numa pasta compartilhada). */
   daInstalacao: boolean
-  /** Desligado pelo launcher do projeto (está na pasta dele, como o `mods_off` do VODKA). */
+  /** Desligado pelo launcher do projeto (`.disabled` no nome no VODKA, `mods_off` no Tequila). */
   desligado?: boolean
 }
 

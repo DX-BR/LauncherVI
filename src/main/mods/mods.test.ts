@@ -18,6 +18,7 @@ import {
   ErroMods,
   ligarArquivos,
   lerManifesto,
+  localComSufixo,
   MANIFESTO,
   removerArquivos,
   sincronizarLigados,
@@ -131,9 +132,14 @@ describe('catalog/mods.json', () => {
     }
     // O Kelvaroq não tem pasta mods própria.
     expect(adaptadorDe(projeto('kelvaroq').adaptador).mods).toBeUndefined()
-    // VODKA e Clancy entraram em 14/12/2026 (a página Mods); o VODKA usa o mods_off do launcher dele.
-    const vodka = adaptadorDe(projeto('vodka').adaptador).mods!
-    expect(vodka.desligados?.('C:\\v')).toBe(join('C:\\v', 'mods_off'))
+    // VODKA e Clancy entraram em 14/12/2026 (a página Mods); o VODKA lê o mods_off de antes da 1.19.0.
+    for (const nome of ['vodka', 'vodka-continued'] as const) {
+      expect(adaptadorDe(nome).mods?.desligadosComSufixo?.('C:\\v')).toBe(join('C:\\v', 'mods_off'))
+      expect(adaptadorDe(nome).mods?.desligados).toBeUndefined()
+    }
+    // O tequila-launcher (v0.6.0) continua com a pasta mods_off.
+    expect(adaptadorDe('tequila').mods?.desligados?.('C:\\t')).toBe(join('C:\\t', 'mods_off'))
+    expect(adaptadorDe('tequila').mods?.desligadosComSufixo).toBeUndefined()
     expect(adaptadorDe(projeto('clancy').adaptador).mods?.variavelSemMods).toBe('CLANCY_NO_MODS')
   })
 
@@ -323,46 +329,93 @@ describe('ligar, desligar e remover', () => {
   })
 })
 
-describe('mods_off do VODKA', () => {
+describe('mods desligados com .disabled (VODKA e Vodka Continued)', () => {
   const vh = { id: 'vicehook', nome: 'ViceHook' }
-  const local = (): LocalMods => ({
-    mods,
-    desligados: join(base, 'inst', 'mods_off'),
-    desligadosProprios: false
-  })
+  const antiga = (): string => join(base, 'inst', 'mods_off')
+  const local = (): LocalMods => localComSufixo(mods, antiga())
+  const dois = { 'ViceHook.dll': 'h', 'ViceMenu.asi': 'm' }
+  const soMods = async (): Promise<string[]> =>
+    (await readdir(mods)).filter((n) => n !== MANIFESTO).sort()
 
-  it('desliga e liga pela pasta do vodka-launcher, que fica mesmo vazia', async () => {
+  it('desliga pondo .disabled no nome, liga de volta e remove desligado', async () => {
     const l = local()
-    await aplicarArquivos(
-      l,
-      vh,
-      await pacote('a', { 'ViceHook.dll': 'h', 'Mod/x.txt': 'x' }),
-      'v1',
-      agora
-    )
+    await aplicarArquivos(l, vh, await pacote('a', { ...dois, 'Mod/x.txt': 'x' }), 'v1', agora)
     await ligarArquivos(l, vh, false)
-    expect(await readdir(l.desligados)).toEqual(['ViceHook.dll'])
-    expect(await lerSe(join(mods, 'ViceHook.dll'))).toBeNull()
-    expect(await lerSe(join(mods, 'Mod', 'x.txt'))).toBe('x')
+    expect(await soMods()).toEqual(['Mod', 'ViceHook.dll.disabled', 'ViceMenu.asi.disabled'])
+    // Atualizar desligado continua desligado.
+    await aplicarArquivos(l, vh, await pacote('b', { ...dois, 'ViceHook.dll': 'h2' }), 'v2', agora)
+    expect(await lerSe(join(mods, 'ViceHook.dll.disabled'))).toBe('h2')
     await ligarArquivos(l, vh, true)
-    expect(await lerSe(join(mods, 'ViceHook.dll'))).toBe('h')
-    expect(await readdir(l.desligados)).toEqual([])
+    expect(await soMods()).toEqual(['ViceHook.dll', 'ViceMenu.asi'])
+    await ligarArquivos(l, vh, false)
     await removerArquivos(l, vh)
-    expect(await readdir(l.desligados)).toEqual([])
+    expect(await soMods()).toEqual([])
   })
 
-  it('acompanha o que o vodka-launcher ligou ou desligou', async () => {
+  it('acompanha o que o vodka-launcher ligou ou desligou (.disabled ou .off)', async () => {
     const l = local()
+    const dll = join(mods, 'ViceHook.dll')
     await aplicarArquivos(l, vh, await pacote('a', { 'ViceHook.dll': 'h' }), 'v1', agora)
-    await mkdir(l.desligados, { recursive: true })
-    await rename(join(mods, 'ViceHook.dll'), join(l.desligados, 'ViceHook.dll'))
+    for (const sufixo of ['.disabled', '.off']) {
+      await rename(dll, `${dll}${sufixo}`)
+      expect((await sincronizarLigados(l)).mods['vicehook']?.ligado).toBe(false)
+      expect((await lerManifesto(mods)).mods['vicehook']?.ligado).toBe(false)
+      await rename(`${dll}.disabled`, dll)
+      expect((await sincronizarLigados(l)).mods['vicehook']?.ligado).toBe(true)
+    }
+    // Sumiu: fica como estava (a tela mostra o arquivo faltando).
+    await rm(dll)
+    expect((await sincronizarLigados(l)).mods['vicehook']?.ligado).toBe(true)
+  })
+
+  it('traz do mods_off o que o LauncherVI desligou até a 1.18.1', async () => {
+    const l = local()
+    await aplicarArquivos(l, vh, await pacote('a', dois), 'v1', agora)
+    await mkdir(antiga(), { recursive: true })
+    for (const n of Object.keys(dois)) await rename(join(mods, n), join(antiga(), n))
+    await writeFile(join(antiga(), 'Outro.asi'), 'do usuario')
     expect((await sincronizarLigados(l)).mods['vicehook']?.ligado).toBe(false)
-    expect((await lerManifesto(mods)).mods['vicehook']?.ligado).toBe(false)
-    await rename(join(l.desligados, 'ViceHook.dll'), join(mods, 'ViceHook.dll'))
+    expect(await soMods()).toEqual(['ViceHook.dll.disabled', 'ViceMenu.asi.disabled'])
+    expect(await readdir(antiga())).toEqual(['Outro.asi'])
+    await ligarArquivos(l, vh, true)
+    expect(await soMods()).toEqual(['ViceHook.dll', 'ViceMenu.asi'])
+  })
+
+  it('só um arquivo do mod desligado: a atualização respeita e remover leva os dois', async () => {
+    const l = local()
+    await aplicarArquivos(l, vh, await pacote('a', dois), 'v1', agora)
+    await rename(join(mods, 'ViceMenu.asi'), join(mods, 'ViceMenu.asi.disabled'))
     expect((await sincronizarLigados(l)).mods['vicehook']?.ligado).toBe(true)
-    // Sumiu das duas pastas: fica como estava (a tela mostra o arquivo faltando).
-    await rm(join(mods, 'ViceHook.dll'))
+    await aplicarArquivos(l, vh, await pacote('b', { ...dois, 'ViceMenu.asi': 'm2' }), 'v2', agora)
+    expect(await soMods()).toEqual(['ViceHook.dll', 'ViceMenu.asi.disabled'])
+    expect(await lerSe(join(mods, 'ViceMenu.asi.disabled'))).toBe('m2')
+    await removerArquivos(l, vh)
+    expect(await soMods()).toEqual([])
+  })
+
+  it('não instala por cima de um arquivo desligado posto à mão', async () => {
+    await mkdir(mods, { recursive: true })
+    await writeFile(join(mods, 'ViceHook.dll.disabled'), 'do usuario')
+    await expect(
+      aplicarArquivos(local(), vh, await pacote('a', dois), 'v1', agora)
+    ).rejects.toThrow(/ViceHook\.dll\.disabled/)
+    expect(await soMods()).toEqual(['ViceHook.dll.disabled'])
+  })
+})
+
+describe('mods_off do Tequila', () => {
+  it('desliga e liga pela pasta do launcher, que fica mesmo vazia', async () => {
+    const vh = { id: 'vicehook', nome: 'ViceHook' }
+    const off = join(base, 'inst', 'mods_off')
+    const l: LocalMods = { mods, desligados: off, desligadosProprios: false }
+    await aplicarArquivos(l, vh, await pacote('a', { 'ViceHook.dll': 'h' }), 'v1', agora)
+    await ligarArquivos(l, vh, false)
+    expect(await readdir(off)).toEqual(['ViceHook.dll'])
+    await rename(join(off, 'ViceHook.dll'), join(mods, 'ViceHook.dll'))
     expect((await sincronizarLigados(l)).mods['vicehook']?.ligado).toBe(true)
+    await ligarArquivos(l, vh, false)
+    await removerArquivos(l, vh)
+    expect(await readdir(off)).toEqual([])
   })
 })
 
@@ -652,7 +705,7 @@ describe('GerenciadorMods', () => {
     expect(v.projetos[0]?.info.mods.find((m) => m.id === 'kerosene')?.semTeste).toBe(false)
   })
 
-  it('no VODKA: instala na mods, desliga no mods_off e lista o que o vodka-launcher desligou', async () => {
+  it('no VODKA: instala na mods, desliga com .disabled e lista o que o vodka-launcher desligou', async () => {
     const g = montar(
       {
         '0x000NULL/vicehook': [
@@ -667,12 +720,30 @@ describe('GerenciadorMods', () => {
     const off = join(base, 'inst', 'mods_off')
     await mkdir(off, { recursive: true })
     await writeFile(join(off, 'UberIVHello.asi'), 'u')
+    await mkdir(mods, { recursive: true })
+    await writeFile(join(mods, 'vimp.asi.disabled'), 'v')
     await g.instalar(vodka, 'vicehook')
     expect(await lerSe(join(mods, 'ViceHook.dll'))).toBe('hook 1')
     await g.ligar(vodka, 'vicehook', false)
-    expect((await readdir(off)).sort()).toEqual(['UberIVHello.asi', 'ViceHook.dll', 'ViceMenu.asi'])
+    expect((await readdir(off)).sort()).toEqual(['UberIVHello.asi'])
+    expect((await readdir(mods)).sort()).toEqual([
+      MANIFESTO,
+      'ViceHook.dll.disabled',
+      'ViceMenu.asi.disabled',
+      'vimp.asi.disabled'
+    ])
     const info = await g.info(vodka)
-    expect(info?.mods.find((m) => m.id === 'vicehook')?.instalado?.ligado).toBe(false)
+    expect(info?.mods.find((m) => m.id === 'vicehook')?.instalado).toMatchObject({
+      ligado: false,
+      faltando: []
+    })
+    expect(info?.manuais).toHaveLength(2)
+    expect(info?.manuais).toContainEqual({
+      nome: 'vimp.asi',
+      pasta: mods,
+      daInstalacao: true,
+      desligado: true
+    })
     expect(info?.mods.find((m) => m.id === 'runanywhere')?.semTeste).toBe(true)
     expect(info?.manuais).toContainEqual({
       nome: 'UberIVHello.asi',

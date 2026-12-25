@@ -94,6 +94,9 @@ describe('códigos de saída', () => {
 
   it('78 no VODKA é GPU não suportada; saída 1 pedindo configure.cmd vira pasta do jogo', () => {
     expect(diagnosticar(78, ctx({ adaptador: 'vodka' }))?.titulo).toMatch(/não suportada/)
+    expect(diagnosticar(78, ctx({ adaptador: 'vodka-continued' }))?.explicacao).toMatch(
+      /Vodka Continued/
+    )
     expect(
       diagnosticar(1, ctx({ saida: 'no game-dir.txt: run configure.cmd first' }))?.titulo
     ).toMatch(/pasta do jogo/)

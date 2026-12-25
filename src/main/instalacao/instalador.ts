@@ -1,6 +1,6 @@
 import { rename, rm, rmdir } from 'node:fs/promises'
 import { homedir } from 'node:os'
-import { basename, dirname, isAbsolute, join, normalize } from 'node:path'
+import { basename, dirname, isAbsolute, join, normalize, resolve } from 'node:path'
 import type {
   InfoArmazenamento,
   InfoCacheGpu,
@@ -84,6 +84,8 @@ export interface OpcoesInstalador {
   estado: ArmazemEstado
   downloads: GerenciadorDownloads
   adaptador: (projeto: Projeto) => Adapter
+  /** Todos os do catálogo, para achar quem divide uma pasta de cache. */
+  projetos?: () => Projeto[]
   /** Versões do projeto: a mais nova do canal escolhido, ou a da `tag`. */
   resumir: (projeto: Projeto, tag?: string) => Promise<ResumoProjeto>
   pastaJogo: () => Promise<string | null>
@@ -107,6 +109,9 @@ export interface OpcoesInstalador {
 export class ErroInstalacao extends Error {}
 
 const mb = (b: number): string => `${(b / 1024 / 1024).toFixed(1)} MB`
+
+const mesmoCaminho = (a: string, b: string): boolean =>
+  resolve(a).toLowerCase() === resolve(b).toLowerCase()
 
 /** Instala, atualiza e desinstala os projetos, usando o adaptador de cada um. */
 export class Instalador {
@@ -1346,8 +1351,31 @@ export class Instalador {
     const pastas = [inst.pasta, ...(inst.anterior ? [inst.anterior.pasta] : [])]
     const lista = []
     for (const cache of (await ad.pastasCache(inst.pasta)).filter((c) => c.externa))
-      lista.push({ cache, fica: (await ad.cacheFicaAoDesinstalar?.(cache, pastas)) ?? null })
+      lista.push({ cache, fica: await this.motivoCacheFica(inst.projetoId, ad, cache, pastas) })
     return lista
+  }
+
+  /**
+   * Por que um cache de fora da instalação fica ao desinstalar (null: sai): o adaptador diz, ou outro
+   * projeto instalado usa a mesma pasta (VODKA e Vodka Continued).
+   */
+  async motivoCacheFica(
+    projetoId: string,
+    ad: Pick<Adapter, 'cacheFicaAoDesinstalar'>,
+    cache: PastaCache,
+    pastas: string[]
+  ): Promise<string | null> {
+    const motivo = await ad.cacheFicaAoDesinstalar?.(cache, pastas)
+    if (motivo) return motivo
+    for (const outro of this.op.projetos?.() ?? []) {
+      if (outro.id === projetoId) continue
+      const inst = await this.op.estado.obter(outro.id)
+      if (!inst) continue
+      const dele = await this.op.adaptador(outro).pastasCache(inst.pasta)
+      if (dele.some((c) => mesmoCaminho(c.caminho, cache.caminho)))
+        return `${cache.caminho} ficou: o ${outro.nome} também usa esse cache.`
+    }
+    return null
   }
 
   private registrarDesinstalacao(

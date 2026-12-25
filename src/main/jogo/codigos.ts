@@ -182,10 +182,10 @@ export function diagnosticar(codigo: number, ctx: ContextoDiagnostico): Diagnost
         ]
       }
     case CODIGOS.gpuNaoSuportada:
-      if (ctx.adaptador !== 'vodka') return null
+      if (ctx.adaptador !== 'vodka' && ctx.adaptador !== 'vodka-continued') return null
       return {
         titulo: 'Placa de vídeo não suportada',
-        explicacao: 'O VODKA só roda em placas NVIDIA RTX.',
+        explicacao: `O ${ctx.adaptador === 'vodka' ? 'VODKA' : 'Vodka Continued'} só roda em placas NVIDIA RTX.`,
         correcoes: ['Use outro projeto (LarpCity, Delusion ou Clancy funcionam em AMD e Intel).']
       }
     case 1: {

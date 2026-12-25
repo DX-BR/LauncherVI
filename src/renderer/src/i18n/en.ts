@@ -71,7 +71,7 @@ export const en: Record<Chave, string> = {
   'instalacao.savesVoltam':
     'Saves go to the backup and come back automatically if you install the project again.',
   'instalacao.apagarCache': 'Also delete the cache outside the installation ({tamanho})',
-  'instalacao.cacheFica': 'The cache in {pasta} stays on disk: it is also used outside LauncherVI.',
+  'instalacao.cacheFica': 'The cache in {pasta} stays on disk: another installation also uses it.',
   'instalacao.cacheApagado': 'Cache outside the installation deleted ({tamanho} freed).',
   'instalacao.desinstalado': 'Uninstalled.',
   'instalacao.desinstaladoBackup': 'Uninstalled. Saves kept in {pasta}.',
@@ -373,6 +373,7 @@ export const en: Record<Chave, string> = {
   'cache.rotulo.larp': 'larp cache',
   'cache.rotulo.bandaid': 'Bandaid cache',
   'cache.rotulo.vodka': 'VODKA cache',
+  'cache.rotulo.vodkaContinued': 'Vodka Continued cache',
   'armazenamento.titulo': 'Storage',
   'armazenamento.explicacao':
     "Where your disk space went: each installed project (install, cache and kept previous version) and the launcher's own folders.",

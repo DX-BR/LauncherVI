@@ -245,9 +245,15 @@ export interface ModsProjeto {
   pasta(pasta: string): string
   /**
    * Onde ficam os `.dll`/`.asi` dos mods desligados, quando o launcher do projeto já tem uma pasta
-   * para isso (VODKA: `mods_off`, ao lado da `mods`). Ausente: `mods\.launchervi-desligados`.
+   * para isso (Tequila: `mods_off`, ao lado da `mods`). Ausente: `mods\.launchervi-desligados`.
    */
   desligados?(pasta: string): string
+  /**
+   * O launcher do projeto desliga um mod pondo `.disabled` no nome do arquivo (VODKA), e o LauncherVI
+   * faz igual para os dois concordarem. Devolve a pasta em que os desligados ficavam até a 1.18.1
+   * (`mods_off`), que ainda é lida.
+   */
+  desligadosComSufixo?(pasta: string): string
   /** Outras pastas que o núcleo também carrega (ex.: %LOCALAPPDATA%\larp\mods). */
   extras?(): string[]
   /** Variável que desliga os mods do núcleo (padrão: LARP_NO_MODS). */
