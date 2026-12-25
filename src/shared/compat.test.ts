@@ -122,11 +122,12 @@ describe('compatibilidade', () => {
 describe('projeto sugerido na primeira execução', () => {
   const sugerir = (hw: InfoHardware) => sugerirProjeto(projetos, hw)?.id
 
-  it('NVIDIA RTX com AVX2 fica com o VODKA', () => {
-    expect(sugerir(RTX_3060)).toBe('vodka')
+  // O VODKA original está fora do ar desde 24/12/2026; quando voltar, a sugestão volta para ele.
+  it('NVIDIA RTX com AVX2 fica com o Vodka Continued', () => {
+    expect(sugerir(RTX_3060)).toBe('vodka-continued')
   })
 
-  it('RTX sem AVX2 cai para o LarpCity (o VODKA é incompatível)', () => {
+  it('RTX sem AVX2 cai para o LarpCity (o Vodka Continued é incompatível)', () => {
     expect(sugerir(pc('NVIDIA GeForce RTX 3060', 'nvidia', 12, { avx2: false }))).toBe('larpcity')
   })
 
