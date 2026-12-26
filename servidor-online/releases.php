@@ -20,10 +20,10 @@ const REPOS = [
     'ricerboy/dropitlikeitshot',
     'ka1qux/clancy-larp',
     'dasidk/bandaid',
-    'stiven0101/stivenlvdk',
     'nogueiraaaabb/aura',
     'larp-more-better/larp-more-better',
     'fablinoo/kelvaroq',
+    'dksus17/suspect',
     'recompdev/tequila',
     'motherforge/mothercore',
 ];

@@ -95,6 +95,21 @@ describe('compatibilidade', () => {
     ])
   })
 
+  it('Tequila: só NVIDIA RTX desde a v0.7', () => {
+    expect(avaliar('tequila', RTX_3070).nivel).toBe('ok')
+    for (const placa of [GTX_1660, RX_7800, ARC_A770])
+      expect(avaliar('tequila', placa).nivel, placa.gpus[0]?.nome).toBe('incompativel')
+  })
+
+  it('VIctory Suspect: GTX 16 e RTX servem; GTX 10 e AMD não', () => {
+    expect(avaliar('victorysuspect', GTX_1660).nivel).toBe('ok')
+    expect(avaliar('victorysuspect', RTX_3070).nivel).toBe('ok')
+    expect(avaliar('victorysuspect', pc('NVIDIA GeForce GTX 1080', 'nvidia', 8)).motivos).toEqual([
+      'Precisa de uma NVIDIA GTX 16 ou RTX; a sua é NVIDIA GeForce GTX 1080.'
+    ])
+    expect(avaliar('victorysuspect', RX_7800).nivel).toBe('incompativel')
+  })
+
   it('VODKA sem AVX2: incompatível; AVX2 desconhecido não acusa nada', () => {
     expect(avaliar('vodka', { ...RTX_3060, avx2: false }).motivos).toEqual([
       'Precisa de um processador com AVX2.'

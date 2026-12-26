@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs'
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
 import type { Instalacao } from '@shared/instalacoes'
 import type { InfoAsset } from '@shared/releases'
@@ -10,7 +10,7 @@ import { adaptadorDe } from './index'
 import type { VersaoNova } from './tipos'
 import { lerChaveIni, mesclarOptionsIni } from './bandaid'
 import { lerGameDirClancy } from './clancy'
-import { definirGameExe, lerGameExe } from './dilih'
+import { definirGameExe, lerGameExe, lerVersaoBuild } from './dilih'
 import { lerVersaoJson } from './larpMoreBetter'
 import { lerVersaoChanges, pastaGimzzy } from './gimzzylarp'
 import { lerVersaoNotas, pastaKelvaroq } from './kelvaroq'
@@ -54,6 +54,11 @@ describe('LarpCity: plano de atualização', () => {
     const p = ad.planejarAtualizacao(inst('v1.3.0'), nova('v1.3.1-rc.3'))
     expect(p.modo).toBe('por-cima')
     expect(p.asset.nome).toMatch(/UPDATE/)
+  })
+  it('v1.4-rc.1: FULL, porque os shaders dela não servem para as seguintes', () => {
+    expect(ad.planejarAtualizacao(inst('v1.4-rc.1'), nova('v1.4-rc.4')).modo).toBe('pasta-nova')
+    expect(ad.planejarAtualizacao(inst('v1.4-rc.2'), nova('v1.4-rc.4')).modo).toBe('por-cima')
+    expect(ad.planejarAtualizacao(inst('v1.4-rc.10'), nova('v1.4')).modo).toBe('por-cima')
   })
   it('série nova: FULL numa pasta nova', () => {
     const p = ad.planejarAtualizacao(inst('v1.2.6-rc.2'), nova('v1.3.0'))
@@ -155,7 +160,7 @@ describe('jogar', () => {
 
   it('DropItLikeItsHot e Clancy abrem o launcher próprio', () => {
     expect(adaptadorDe('dilih').launch(pasta, op('series-s')).arquivo).toBe(
-      join(pasta, 'larp-launcher.exe')
+      join(pasta, 'dilih-stable.exe')
     )
     const c = adaptadorDe('clancy').launch(pasta, op('series-s'))
     expect(c.arquivo).toBe(join(pasta, 'Clancy Launcher.exe'))
@@ -263,16 +268,78 @@ describe('Neo: copy-from-larp', () => {
 
 describe('Bandaid', () => {
   const pasta = join('apps', 'bandaid')
-  it('modo launcher abre o bandaid-launcher; direto roda o bin\\launch.ps1', () => {
+  it('modo launcher abre o Bandaid.exe; direto roda o bin\\launch.ps1', () => {
     const ad = adaptadorDe('bandaid')
     const l = ad.launch(pasta, { console: 'series-s', modo: 'launcher', pastaJogo: null })
-    expect(l).toMatchObject({ arquivo: join(pasta, 'bandaid-launcher.exe'), codigoDoJogo: false })
+    expect(l).toMatchObject({ arquivo: join(pasta, 'Bandaid.exe'), codigoDoJogo: false })
     const d = ad.launch(pasta, { console: 'series-x', modo: 'direto', pastaJogo: 'D:\\J' })
     expect(d).toMatchObject({ arquivo: join(pasta, 'bin', 'launch.ps1'), args: [] })
     expect(ad.precisaPastaJogo('direto')).toBe(true)
     expect(ad.precisaPastaJogo('launcher')).toBe(false)
     expect(ad.ferramenta).toBeUndefined()
     expect(ad.subpastaZip).toBe('auto')
+  })
+  it('instalação da 1.0.x: launcher e cache padrão antigos', async () => {
+    const raiz = await mkdtemp(join(tmpdir(), 'bandaid-'))
+    vi.stubEnv('LOCALAPPDATA', join(raiz, 'Local'))
+    try {
+      await writeFile(join(raiz, 'bandaid-launcher.exe'), '')
+      const ad = adaptadorDe('bandaid')
+      expect(
+        ad.launch(raiz, { console: 'series-s', modo: 'launcher', pastaJogo: null }).arquivo
+      ).toBe(join(raiz, 'bandaid-launcher.exe'))
+      expect((await ad.pastasCache(raiz))[0]?.caminho).toBe(join(raiz, 'Local', 'larp', 'cache'))
+    } finally {
+      vi.unstubAllEnvs()
+      await rm(raiz, { recursive: true, force: true })
+    }
+  })
+  it('da 1.0.x para a 0.0.x só vão as pastas; dentro da 0.0.x, opções e teclas', async () => {
+    const raiz = await mkdtemp(join(tmpdir(), 'bandaid-'))
+    const ler = (...p: string[]) => readFile(join(raiz, ...p), 'utf8')
+    const gravar = async (p: string, arquivos: Record<string, string>) => {
+      await mkdir(join(raiz, p), { recursive: true })
+      for (const [n, texto] of Object.entries(arquivos)) await writeFile(join(raiz, p, n), texto)
+    }
+    const pacote = {
+      'Bandaid.exe': '',
+      'options.ini': 'upscaler = default\ndata_dir = default\n',
+      'bindings.ini': 'padrão',
+      'env.ini': 'padrão',
+      'game-dir.txt': '# a pasta do jogo\n'
+    }
+    try {
+      const ad = adaptadorDe('bandaid')
+      const ctx = { etapa: vi.fn() } as unknown as Parameters<typeof ad.update>[0]
+      const atualizar = (de: string, para: string) =>
+        ad.update(ctx, { pasta: join(raiz, para), modo: 'pasta-nova', anterior: join(raiz, de) })
+      await gravar('1x', {
+        'bandaid-launcher.exe': '',
+        'options.ini': 'upscaler = valor-antigo\ndata_dir = D:\\S\n',
+        'bindings.ini': 'da 1.x',
+        'game-dir.txt': 'D:\\J\\g.exe\n'
+      })
+      await gravar('a', pacote)
+      await atualizar('1x', 'a')
+      expect(await ler('a', 'options.ini')).toBe('upscaler = default\ndata_dir = D:\\S\n')
+      expect(await ler('a', 'bindings.ini')).toBe('padrão')
+      expect(await ler('a', 'game-dir.txt')).toBe('D:\\J\\g.exe\n')
+      expect(ad.dataPaths(join(raiz, '1x'))).not.toContain('bindings.ini')
+      expect(ad.dataPaths(join(raiz, 'a'))).toContain('bindings.ini')
+
+      await gravar('a', {
+        'options.ini': 'upscaler = dlss\ndata_dir = D:\\S\n',
+        'bindings.ini': 'minhas',
+        'env.ini': 'LARP_X=1'
+      })
+      await gravar('b', pacote)
+      await atualizar('a', 'b')
+      expect(await ler('b', 'options.ini')).toBe('upscaler = dlss\ndata_dir = D:\\S\n')
+      expect(await ler('b', 'bindings.ini')).toBe('minhas')
+      expect(await ler('b', 'env.ini')).toBe('LARP_X=1')
+    } finally {
+      await rm(raiz, { recursive: true, force: true })
+    }
   })
   it('lerChaveIni ignora comentário e linhas comentadas', () => {
     const ini = '; data_dir = x\ndata_dir = default ; padrão\nfps = 60\n'
@@ -285,6 +352,109 @@ describe('Bandaid', () => {
     expect(mesclarOptionsIni(novo, antigo)).toBe(
       '; v2, comentário novo\nframe_rate = 40\nwarm_up = used\ndata_dir = D:\\S\n'
     )
+  })
+})
+
+describe('DropItLikeItsHot', () => {
+  const ad = adaptadorDe('dilih')
+  /** Pasta temporária como %LOCALAPPDATA%: nada do usuário é lido nem gravado. */
+  const isolado = async (
+    corpo: (raiz: string, gravar: (rel: string, texto: string) => Promise<void>) => Promise<void>
+  ): Promise<void> => {
+    const raiz = await mkdtemp(join(tmpdir(), 'dilih-'))
+    vi.stubEnv('LOCALAPPDATA', join(raiz, 'Local'))
+    try {
+      await corpo(raiz, async (rel, texto) => {
+        await mkdir(dirname(join(raiz, rel)), { recursive: true })
+        await writeFile(join(raiz, rel), texto)
+      })
+    } finally {
+      vi.unstubAllEnvs()
+      await rm(raiz, { recursive: true, force: true })
+    }
+  }
+  const ctx = (pastaJogo: string | null) =>
+    ({ etapa: vi.fn(), pastaJogo }) as unknown as Parameters<typeof ad.update>[0]
+  const antigoIni = join('Local', 'larp-launcher', 'launcher.ini')
+  const novoIni = join('Local', 'dilih-stable', 'launcher', 'launcher.ini')
+
+  it('abre o launcher que o pacote traz e lê a pasta de logs dele', () =>
+    isolado(async (raiz, gravar) => {
+      const op = { console: 'series-x', modo: 'launcher', pastaJogo: null } as const
+      await gravar(join('v1.3.2', 'larp-launcher.exe'), '')
+      await gravar(join('v1.4.2', 'dilih-stable.exe'), '')
+      expect(ad.launch(join(raiz, 'v1.3.2'), op).descricao).toBe('larp-launcher.exe')
+      expect(ad.launch(join(raiz, 'v1.4.2'), op).descricao).toBe('dilih-stable.exe')
+      // A 1.3 atualizada pelo próprio launcher fica com os dois.
+      await gravar(join('misto', 'larp-launcher.exe'), '')
+      await gravar(join('misto', 'dilih-stable.exe'), '')
+      expect(ad.launch(join(raiz, 'misto'), op).descricao).toBe('dilih-stable.exe')
+      expect(ad.dataPaths(join(raiz, 'v1.4.2'))).toContain(join('bin', 'bindings.ini'))
+      expect(ad.dataPaths(join(raiz, 'v1.3.2'))).not.toContain(join('bin', 'bindings.ini'))
+      expect(ad.pastasLogs(join(raiz, 'v1.3.2'))[0]).toBe(
+        join(raiz, 'Local', 'larp-launcher', 'logs')
+      )
+      expect(ad.pastasLogs(join(raiz, 'v1.4.2'))[0]).toBe(
+        join(raiz, 'Local', 'dilih-stable', 'launcher', 'logs')
+      )
+    }))
+
+  it('1.3 → 1.4: os saves vão mesmo com o settings.ini que o pacote traz em data\\', () =>
+    isolado(async (raiz, gravar) => {
+      const dados = join('data', '7952987A')
+      await gravar(join('v1.3.2', 'larp-launcher.exe'), '')
+      await gravar(join('v1.3.2', dados, 'saves', 'a.sav'), 'meu save')
+      await gravar(join('v1.3.2', dados, 'settings.ini'), 'meu')
+      await gravar(join('v1.3.2', 'bin', 'bindings.ini'), 'formato da 1.3')
+      await gravar(join('v1.4.2', 'dilih-stable.exe'), '')
+      await gravar(join('v1.4.2', dados, 'settings.ini'), 'padrão')
+      await gravar(join('v1.4.2', 'bin', 'bindings.ini'), 'padrão')
+      const pasta = join(raiz, 'v1.4.2')
+      await ad.update(ctx(null), { pasta, modo: 'pasta-nova', anterior: join(raiz, 'v1.3.2') })
+      expect(await readFile(join(pasta, dados, 'saves', 'a.sav'), 'utf8')).toBe('meu save')
+      expect(await readFile(join(pasta, dados, 'settings.ini'), 'utf8')).toBe('meu')
+      expect(await readFile(join(pasta, 'bin', 'bindings.ini'), 'utf8')).toBe('padrão')
+    }))
+
+  it('1.4 → seguinte: leva também as teclas e o VISE que o launcher baixou', () =>
+    isolado(async (raiz, gravar) => {
+      await gravar(join('a', 'dilih-stable.exe'), '')
+      await gravar(join('a', 'bin', 'bindings.ini'), 'minhas')
+      await gravar(join('a', 'bin', 'vise', 'vise.ini'), 'meu')
+      await gravar(join('b', 'dilih-stable.exe'), '')
+      await gravar(join('b', 'bin', 'bindings.ini'), 'padrão')
+      const pasta = join(raiz, 'b')
+      await ad.update(ctx(null), { pasta, modo: 'pasta-nova', anterior: join(raiz, 'a') })
+      expect(await readFile(join(pasta, 'bin', 'bindings.ini'), 'utf8')).toBe('minhas')
+      expect(await readFile(join(pasta, 'bin', 'vise', 'vise.ini'), 'utf8')).toBe('meu')
+    }))
+
+  it('nunca cria o launcher.ini da 1.4: muda o antigo, que ela copia, ou deixa o game-dir.txt', () =>
+    isolado(async (raiz, gravar) => {
+      await gravar(join('v1.4.2', 'dilih-stable.exe'), '')
+      const pasta = join(raiz, 'v1.4.2')
+      const ler = (rel: string) => readFile(join(raiz, rel), 'utf8').catch(() => null)
+      await ad.configure(ctx('D:\\J'), pasta)
+      expect(await ler(novoIni)).toBeNull()
+      expect(await ler(antigoIni)).toBeNull()
+      expect(await ler(join('v1.4.2', 'game-dir.txt'))).toContain('D:\\J')
+
+      await gravar(antigoIni, 'textures=high\n')
+      await ad.configure(ctx('D:\\J'), pasta)
+      expect(await ler(novoIni)).toBeNull()
+      expect(await ler(antigoIni)).toContain('game_exe=D:\\\\J\\\\game_scarlett_master.exe')
+
+      await gravar(novoIni, 'a=1\n')
+      await ad.configure(ctx('D:\\K'), pasta)
+      expect(await ler(novoIni)).toContain('game_exe=D:\\\\K\\\\')
+      expect(await ler(antigoIni)).toContain('game_exe=D:\\\\J\\\\')
+    }))
+
+  it('versão do BUILD.txt; de teste não vira tag', () => {
+    expect(lerVersaoBuild('dilih-stable 1.4.2, package dilih-stable-1.4.2-dc8e93a60\n')).toBe(
+      'v1.4.2'
+    )
+    expect(lerVersaoBuild('dilih-stable 1.5 RC12, package x\n')).toBeNull()
   })
 })
 
@@ -333,7 +503,7 @@ describe('pastas de cache', () => {
       await mkdir(pasta, { recursive: true })
       const esperado = [
         {
-          caminho: join(raiz, 'Local', 'larp', 'cache'),
+          caminho: join(raiz, 'Local', 'larp-epoch3-frontier', 'cache-v06'),
           rotulo: 'Cache do larp (compartilhado)',
           externa: true,
           compartilhada: true
@@ -535,10 +705,12 @@ describe('StivenLVDK', () => {
     )
   })
 
-  it('dois caches na instalação (VODKA e larp)', async () => {
+  it('um cache por núcleo na instalação', async () => {
     expect((await ad.pastasCache(pasta)).map((c) => c.caminho)).toEqual([
       join(pasta, 'cache'),
-      join(pasta, 'cache-amd')
+      join(pasta, 'cache-amd'),
+      join(pasta, 'cache-amd5'),
+      join(pasta, 'cache-gtx16')
     ])
     expect(ad.dataPaths(pasta)).toContain('data')
   })
@@ -619,53 +791,84 @@ describe('larp-more-better', () => {
   const ad = adaptadorDe('larp-more-better')
   const pasta = join('apps', 'lmb')
 
-  it('joga pelo perfil do series-x.cmd / series-s.cmd, direto ou pelo Desktop Launcher', () => {
-    const op = (console: 'series-s' | 'series-x', modo: 'launcher' | 'direto') => ({
-      console,
-      modo,
-      pastaJogo: join('D:', 'Jogo')
-    })
-    expect(ad.launch(pasta, op('series-x', 'direto'))).toMatchObject({
-      arquivo: join(pasta, 'bin', 'launch.ps1'),
-      args: ['-Profile', 'XSX'],
-      codigoDoJogo: true
-    })
-    expect(ad.launch(pasta, op('series-s', 'direto')).args).toEqual(['-Profile', 'Series S'])
-    expect(ad.launch(pasta, op('series-x', 'launcher'))).toMatchObject({
-      arquivo: join(pasta, 'larp-launcher.exe'),
-      codigoDoJogo: false
-    })
-    expect(ad.precisaPastaJogo('direto')).toBe(true)
+  it('abre sempre o launcher próprio (não há mais bin\\launch.ps1)', () => {
+    expect(
+      ad.launch(pasta, { console: 'series-x', modo: 'direto', pastaJogo: 'D:\\J' })
+    ).toMatchObject({ arquivo: join(pasta, 'larp-launcher.exe'), args: [], codigoDoJogo: false })
+    expect(ad.modos).toBeUndefined()
+    expect(ad.consoles).toEqual([])
+    expect(ad.preparo).toBeUndefined()
+    expect(ad.ferramenta).toBeUndefined()
+    expect(ad.settingsJogo).toBeUndefined()
     expect(ad.precisaPastaJogo('launcher')).toBe(false)
   })
 
-  it('leva saves e configurações para a pasta nova, sem o cache', () => {
+  it('da 0.9 em diante atualiza por cima (as texturas convertidas ficam); antes, pasta nova', () => {
+    const modo = (de: string, para: string) => ad.planejarAtualizacao(inst(de), nova(para)).modo
+    expect(modo('v0.6.3', 'v0.9.0')).toBe('pasta-nova')
+    expect(modo('v0.8.1', 'v0.9.0')).toBe('pasta-nova')
+    expect(modo('v0.9.0', 'v0.9.1')).toBe('por-cima')
+    expect(modo('v0.9.0', 'v0.10.0')).toBe('por-cima')
+    expect(modo('v0.9.0', 'v1.0.0')).toBe('por-cima')
+    expect(modo('v0.9.0', 'v0.8.1')).toBe('pasta-nova')
+  })
+
+  it('leva saves e configurações para a pasta nova, sem o cache nem os packs', () => {
     expect(ad.subpastaZip).toBe('auto')
     expect(ad.dataPaths(pasta)).toEqual([
       'data',
+      'lmb.toml',
       'game-dir.txt',
       'options.ini',
       'bindings.ini',
       'env.ini'
     ])
+    expect(ad.preservar).toContain('lmb.toml')
     expect(ad.migraPastaNova).toBeUndefined()
   })
 
-  it('lê a versão do bin\\version.json', () => {
+  it('lê a versão da instalação, sempre com v', async () => {
     expect(lerVersaoJson('{"version": "v0.6.3"}')).toBe('v0.6.3')
+    expect(lerVersaoJson('{"version": "0.8.1"}')).toBe('v0.8.1')
     expect(lerVersaoJson('{"version": ""}')).toBeNull()
     expect(lerVersaoJson('não é json')).toBeNull()
+    const raiz = await mkdtemp(join(tmpdir(), 'lmb-'))
+    try {
+      expect(await ad.lerVersao!(raiz)).toBeNull()
+      await mkdir(join(raiz, 'bin'))
+      await writeFile(join(raiz, 'bin', 'version.json'), '{"version":"0.8.1"}')
+      expect(await ad.lerVersao!(raiz)).toBe('v0.8.1')
+      await writeFile(join(raiz, 'release-manifest.json'), '{"version":"0.9.0"}')
+      expect(await ad.lerVersao!(raiz)).toBe('v0.9.0')
+      // Atualizado pelo launcher dele: a tag registrada ainda é a antiga.
+      const i = { ...inst('v0.8.1'), pasta: raiz }
+      expect(ad.planejarAtualizacao(i, nova('v0.9.1')).modo).toBe('por-cima')
+    } finally {
+      await rm(raiz, { recursive: true, force: true })
+    }
   })
 
-  it('o preparo de shaders usa o mesmo perfil da partida e o LARP_PRELOAD', () => {
-    const c = ad.preparo!.comando!(pasta, {
-      console: 'series-x',
-      pastaJogo: null,
-      threads: 'maximo',
-      nucleos: 16
-    })
-    expect(c.args).toEqual(['-Profile', 'XSX'])
-    expect(c.injetar).toEqual({ LARP_PRELOAD: '1', LARP_PRELOAD_THREADS: 'max' })
+  it('caches: um por época em larp-more-better, o da 0.6 e os da instalação', async () => {
+    const raiz = await mkdtemp(join(tmpdir(), 'lmb-'))
+    vi.stubEnv('LOCALAPPDATA', join(raiz, 'Local'))
+    try {
+      const p = join(raiz, 'inst')
+      for (const d of [
+        join(raiz, 'Local', 'larp-more-better', 'cache-v090-1'),
+        join(raiz, 'Local', 'larp-more-better', 'outra'),
+        join(p, 'cache-v07'),
+        join(p, 'packs')
+      ])
+        await mkdir(d, { recursive: true })
+      expect((await ad.pastasCache(p)).map((c) => [c.caminho, c.externa])).toEqual([
+        [join(raiz, 'Local', 'larp-more-better', 'cache-v090-1'), true],
+        [join(raiz, 'Local', 'larp-epoch3-frontier', 'cache-v06'), true],
+        [join(p, 'cache-v07'), false]
+      ])
+    } finally {
+      vi.unstubAllEnvs()
+      await rm(raiz, { recursive: true, force: true })
+    }
   })
 })
 
@@ -923,5 +1126,140 @@ describe('VIctory Bogdy', () => {
       process.env['LOCALAPPDATA'] = antes
       await rm(dir, { recursive: true, force: true })
     }
+  })
+})
+
+import { lerProgressoSuspect, pastaCacheVictorySuspect } from './victorysuspect'
+
+describe('VIctory Suspect', () => {
+  const ad = adaptadorDe('victorysuspect')
+  const pasta = join('C:\\apps', 'victorysuspect', 'v2.3.0')
+  const JOGO = 'D:\\Jogos\\Game'
+
+  /** LOCALAPPDATA num temporário: nada do usuário é lido. */
+  async function isolado(fn: (raiz: string, dir: string) => Promise<void>): Promise<void> {
+    const dir = await mkdtemp(join(tmpdir(), 'lvi-vs-'))
+    vi.stubEnv('LOCALAPPDATA', dir)
+    try {
+      await fn(join(dir, 'VIctorySuspect'), dir)
+    } finally {
+      vi.unstubAllEnvs()
+      await rm(dir, { recursive: true, force: true })
+    }
+  }
+
+  it('cada versão vai para uma pasta nova; só o Visual C++ é requisito', () => {
+    expect(ad.planejarAtualizacao(inst('v2.2.1'), nova('v2.3.0')).modo).toBe('pasta-nova')
+    expect(ad.subpastaZip).toBeUndefined()
+    expect(ad.requisitosSistema).toEqual(['vcredist'])
+    expect(ad.modos).toBeUndefined()
+    expect(ad.precisaPastaJogo('launcher')).toBe(true)
+  })
+
+  it('abre o motor direto, com as pastas do launcher deles', async () => {
+    await isolado(async (raiz) => {
+      const c = ad.launch(pasta, { console: 'series-s', modo: 'launcher', pastaJogo: JOGO })
+      expect(c.arquivo).toBe(join(pasta, 'victory-suspect.exe'))
+      expect(c.args).toEqual([
+        'run',
+        join(JOGO, 'game_scarlett_master.exe'),
+        '--execute',
+        '--console',
+        'series-s',
+        '--config',
+        join(raiz, 'data', 'suspect.toml'),
+        '--progress-file',
+        join(raiz, 'logs', 'first-build.json'),
+        '--'
+      ])
+      expect(c.env).toEqual({
+        SUSPECT_DATA_DIR: join(raiz, 'data'),
+        SUSPECT_CACHE_DIR: join(raiz, 'suspect-cache-2'),
+        SUSPECT_SCREENSHOTS: join(raiz, 'screenshots'),
+        SUSPECT_BUG_REPORTS: join(raiz, 'reports')
+      })
+      expect(c.codigoDoJogo).toBe(true)
+      expect(() =>
+        ad.launch(pasta, { console: 'series-x', modo: 'launcher', pastaJogo: null })
+      ).toThrow(/pasta do jogo/)
+    })
+  })
+
+  it('prepara com o comando da partida, sem mods e sem a pergunta do shader heap', async () => {
+    await isolado(async () => {
+      const op = { console: 'series-x', pastaJogo: JOGO, nucleos: 8 } as const
+      const jogo = ad.launch(pasta, { ...op, modo: 'launcher' })
+      const c = ad.preparo!.comando!(pasta, { ...op, threads: 'padrao' })
+      expect(c.args).toEqual(jogo.args)
+      expect(c.env).toEqual({
+        ...jogo.env,
+        SUSPECT_PRELOAD: '1',
+        SUSPECT_NO_MODS: '1',
+        SUSPECT_SKIP_NV_PROFILE_PROMPT: '1'
+      })
+      expect(
+        ad.preparo!.comando!(pasta, { ...op, threads: 'maximo' }).env?.['SUSPECT_PRELOAD_THREADS']
+      ).toBe('max')
+    })
+  })
+
+  it('saves, cache e logs ficam em %LOCALAPPDATA%\\VIctorySuspect', async () => {
+    await isolado(async (raiz) => {
+      expect(ad.pastasLogs(pasta)).toEqual([join(raiz, 'logs')])
+      expect(await ad.pastaDados!(pasta)).toBe(join(raiz, 'data'))
+      expect(await ad.savesExternos!(pasta)).toEqual([
+        { caminho: join(raiz, 'data'), nome: 'victorysuspect-data', doLauncher: false }
+      ])
+      expect(await ad.pastasCache(pasta)).toMatchObject([
+        { caminho: join(raiz, 'suspect-cache-2'), externa: true, compartilhada: true }
+      ])
+    })
+  })
+
+  it('mods ao lado do exe; os da pasta do launcher deles também carregam', async () => {
+    await isolado(async (raiz) => {
+      expect(ad.mods?.pasta(pasta)).toBe(join(pasta, 'mods'))
+      expect(ad.mods?.extras?.()).toEqual([join(raiz, 'mods')])
+      expect(ad.mods?.variavelSemMods).toBe('SUSPECT_NO_MODS')
+      expect(ad.mods?.desligados).toBeUndefined()
+    })
+  })
+
+  it('cache escolhido no launcher deles: vale a pasta ao lado do suspect-cache', async () => {
+    await isolado(async (raiz, dir) => {
+      const padrao = join(raiz, 'suspect-cache-2')
+      const nota = join(raiz, 'cache-folder.txt')
+      await mkdir(join(dir, 'D'), { recursive: true })
+      await mkdir(raiz, { recursive: true })
+      await writeFile(nota, `${join(dir, 'D', 'suspect-cache')}\r\n`)
+      expect(pastaCacheVictorySuspect()).toBe(join(dir, 'D', 'suspect-cache-2'))
+      for (const ruim of [
+        join(dir, 'D', 'outro'),
+        join(dir, 'Z', 'suspect-cache'),
+        'suspect-cache',
+        ''
+      ]) {
+        await writeFile(nota, ruim)
+        expect(pastaCacheVictorySuspect()).toBe(padrao)
+      }
+    })
+  })
+
+  it('lê o andamento do JSON do motor', () => {
+    const ler = (o: object) => lerProgressoSuspect(JSON.stringify(o))
+    expect(ler({ phase: 'prewarm', done: 3, total: 9, step: 1, steps: 2 })).toEqual({
+      etapa: 'Preparando shaders (1 de 2)',
+      feitos: 3,
+      total: 9
+    })
+    expect(ler({ phase: 'loading_cache', done: 4, total: 9 })).toEqual({
+      etapa: 'Lendo o cache',
+      feitos: 4,
+      total: 9
+    })
+    expect(ler({ phase: 'preload_done', done: 9, total: 9 })).toEqual({ etapa: 'Gravando o cache' })
+    expect(ler({ phase: 'starting', done: 0, total: 0 })).toBeNull()
+    expect(lerProgressoSuspect('{"phase":"pre')).toBeNull()
+    expect(lerProgressoSuspect('null')).toBeNull()
   })
 })

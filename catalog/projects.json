@@ -331,7 +331,7 @@
     {
       "id": "dilih",
       "nome": "DropItLikeItsHot",
-      "descricao": "larp-dilih: build do larp com launcher próprio cheio de opções de imagem, controles e desempenho. Traz saves e shaders da versão anterior ao atualizar.",
+      "descricao": "dilih-stable (antes larp-dilih): build do larp com launcher próprio cheio de opções de imagem, controles e desempenho. Traz saves e shaders da versão anterior ao atualizar.",
       "repo": "RicerBoy/DropItLikeItsHot",
       "licenca": "GPL-3.0",
       "adaptador": "dilih",
@@ -342,7 +342,7 @@
         {
           "id": "padrao",
           "nome": "Windows",
-          "asset": "^Larp-dilih-[\\d.]+\\.zip$"
+          "asset": "^(?:Larp-dilih-[\\d.]+|dilih-stable-(?!1\\.4\\.zip)[\\d.]+(?:-RC\\d+)?)\\.zip$"
         }
       ],
       "links": {
@@ -548,7 +548,7 @@
         {
           "id": "padrao",
           "nome": "Windows",
-          "asset": "^bandaid-\\d+\\.zip$"
+          "asset": "^(?:bandaid-\\d+|Bandaid-\\d[\\d.]*)\\.zip$"
         }
       ],
       "links": {
@@ -654,21 +654,34 @@
     {
       "id": "stivenlvdk",
       "nome": "StivenLVDK",
-      "descricao": "Junta o VODKA (NVIDIA) e o larp (AMD) num pacote só, todo em português, com launcher próprio que escolhe o gerador de quadros (até 6x nas RTX 20 e 30), o console e as opções gráficas antes de jogar.",
-      "repo": "Stiven0101/StivenLVDK",
+      "descricao": "Junta um núcleo para cada placa (NVIDIA RTX, GTX 16 e AMD) num pacote só, todo em português, com launcher próprio que escolhe o gerador de quadros, o console e as opções gráficas antes de jogar.",
+      "repo": "StivenLVDK/StivenLVDK",
       "licenca": "GPL-3.0",
       "adaptador": "stivenlvdk",
       "requisitos": {
         "gpu": ["nvidia", "amd"],
         "avx2": true,
-        "observacao": "Feito para NVIDIA RTX 20 a 50; AMD é experimental (abre o núcleo do larp). GTX sem suporte oficial, Intel não funciona."
+        "observacao": "NVIDIA RTX 20 ou mais nova e AMD RX 6000 ou mais nova (menos a RX 6400). GTX 16 e RX 5000 abrem em teste, com núcleo próprio e sem ray tracing. GTX 10, RX 400/500, Vega e Intel não funcionam."
       },
       "variantes": [
         { "id": "padrao", "nome": "Windows (NVIDIA e AMD)", "asset": "^StivenLVDK-v[\\d.]+\\.zip$" }
       ],
+      "fonte": { "tipo": "gitea", "url": "https://git.gtahub.st" },
+      "hashes": {
+        "v4.1.9": {
+          "StivenLVDK-v4.1.9.zip": "b1f1a155898de4765759e5e47c3c80545dd51c5073589a1b64e7bfe34e8ae2c9"
+        },
+        "v4.1.8": {
+          "StivenLVDK-v4.1.8.zip": "d975b1a6d6f1f7fd51f415bf8b62aabf2ea96f6efc236dbf1e7a971b0f680b95"
+        },
+        "v4.1.7": {
+          "StivenLVDK-v4.1.7.zip": "1a7acb656d6381c7b2169e795a0ccc31a28d976916fe1cac5b4fa2fe3c01ad3c"
+        }
+      },
+      "checksum": { "arquivo": "^StivenLVDK-v[\\d.]+\\.zip\\.sha256\\.txt$" },
       "links": {
-        "repo": "https://github.com/Stiven0101/StivenLVDK",
-        "releases": "https://github.com/Stiven0101/StivenLVDK/releases"
+        "repo": "https://git.gtahub.st/StivenLVDK/StivenLVDK",
+        "releases": "https://git.gtahub.st/StivenLVDK/StivenLVDK/releases"
       }
     },
     {
@@ -682,7 +695,7 @@
       "requisitos": {
         "gpu": ["nvidia", "amd"],
         "avx2": true,
-        "observacao": "Abre sempre como Series S. Precisa de 32 GB somando a RAM e o arquivo de paginação. Nas NVIDIA de 6 a 10 GB, rode uma vez o fix-nvidia-crash-ADMIN.cmd da pasta, como administrador, contra o crash 0x887A0005. Intel não funciona."
+        "observacao": "Abre sempre como Series S. Precisa de 32 GB somando a RAM e o arquivo de paginação. Nas NVIDIA de 6 a 10 GB, abra uma vez o Aura Launcher da pasta e clique em Aplicar correção na página inicial (pede administrador), contra o crash 0x887A0005. Intel não funciona."
       },
       "variantes": [
         {
@@ -719,20 +732,20 @@
     {
       "id": "larp-more-better",
       "nome": "larp-more-better",
-      "descricao": "Camada de compatibilidade e tradução do larp para títulos Xbox Series (GDK) no Windows x64, com Desktop Launcher próprio, DLSS/FSR/XeSS e geração de quadros. Um pacote universal para qualquer CPU.",
+      "descricao": "Derivado do larp com launcher próprio, DLSS/FSR/XeSS e geração de quadros. Desde a v0.9 usa um motor nativo: na primeira vez, o launcher dele converte o seu jogo para PC e prepara as texturas, o que demora.",
       "repo": "larp-more-better/larp-more-better",
       "licenca": "GPL-3.0",
       "adaptador": "larp-more-better",
       "requisitos": {
         "gpu": ["nvidia", "amd", "intel"],
         "avx2": true,
-        "observacao": "Driver de vídeo atualizado. Cada versão vai para uma pasta nova (o LauncherVI leva os saves)."
+        "observacao": "Placa com DirectX 12 Ultimate e driver atualizado. A v0.9 em diante precisa de uns 65 GB livres, num disco NTFS, para as texturas convertidas, que ficam na pasta da instalação."
       },
       "variantes": [
         {
           "id": "padrao",
           "nome": "Windows x64 (universal)",
-          "asset": "^larp-more-better-v[\\d.]+-universal\\.zip$"
+          "asset": "^(?:larp-more-better-v[\\d.]+-universal|LarpMoreBetter-\\d[\\d.]*(?:-(?!dropin)[A-Za-z][A-Za-z0-9]*)?)\\.zip$"
         }
       ],
       "espelho": {
@@ -740,7 +753,9 @@
         "url": "https://git.gtahub.st",
         "repo": "larp-more-better/larp-more-better"
       },
-      "checksum": { "arquivo": "^larp-more-better-v[\\d.]+-SHA256SUMS\\.txt$" },
+      "checksum": {
+        "arquivo": "^(?:larp-more-better-v[\\d.]+-|LarpMoreBetter-[\\w.-]+\\.)?SHA256SUMS\\.txt$"
+      },
       "links": {
         "repo": "https://github.com/larp-more-better/larp-more-better",
         "releases": "https://github.com/larp-more-better/larp-more-better/releases"
@@ -854,16 +869,50 @@
       }
     },
     {
+      "id": "victorysuspect",
+      "nome": "VIctory Suspect",
+      "descricao": "Motor derivado do larp-more-better e ajustado só para NVIDIA: DLSS, Ray Reconstruction, Reflex e geração de quadros nas RTX, FSR nas GTX 16, ray tracing regulável e menu F10 no jogo, que também mede o PC e sugere os ajustes. O LauncherVI baixa e abre só o motor, sem o launcher do projeto.",
+      "repo": "DKSus17/Suspect",
+      "licenca": "GPL-3.0-or-later",
+      "experimental": true,
+      "adaptador": "victorysuspect",
+      "requisitos": {
+        "gpu": ["nvidia"],
+        "gpuModelo": {
+          "regex": "\\b(?:GTX\\s*16\\d{2}|RTX)\\b",
+          "descricao": "uma NVIDIA GTX 16 ou RTX"
+        },
+        "avx2": true,
+        "observacao": "Precisa do Visual C++ x64, do jogo na versão 1.0.2.1 e de cerca de 10 GB livres para o cache. A primeira preparação de shaders pode passar de 30 minutos. Aplique uma vez o ajuste NVIDIA (shader heap de 2048 MB): sem ele o jogo pode fechar sozinho. Saves, configurações e cache ficam em %LOCALAPPDATA%\\VIctorySuspect, a mesma pasta do launcher do projeto."
+      },
+      "variantes": [
+        {
+          "id": "padrao",
+          "nome": "Windows x64",
+          "asset": "^VIctory-Suspect-Engine-(?:2\\.[1-9]\\d*|(?:[3-9]|[1-9]\\d+)\\.\\d+)(?:\\.\\d+)*\\.zip$"
+        }
+      ],
+      "checksum": {
+        "arquivo": "^SHA256SUMS\\.txt$"
+      },
+      "links": {
+        "repo": "https://github.com/DKSus17/Suspect",
+        "releases": "https://github.com/DKSus17/Suspect/releases",
+        "comunidade": "https://fluxer.gg/yH120KAu"
+      }
+    },
+    {
       "id": "tequila",
       "nome": "Tequila",
-      "descricao": "Fork do VODKA que busca a mesma imagem com mais estabilidade: ray tracing, shaders refinados, ritmo de quadros suave e gerador de quadros (DLSS, FSR e XeSS), com launcher próprio em 14 idiomas, compartilhamento de ajustes e funcionando em NVIDIA, AMD e Intel Arc. Na primeira instalação baixa o Agility SDK do DirectX 12, o SDL3 e o FSR, conferidos por SHA-256.",
+      "descricao": "Fork do VODKA que busca a mesma imagem com mais estabilidade: ray tracing, shaders refinados, ritmo de quadros suave e gerador de quadros (DLSS, FSR e XeSS), com launcher próprio em 14 idiomas e compartilhamento de ajustes. Só para NVIDIA RTX. Na primeira instalação baixa o Agility SDK do DirectX 12, o SDL3 e o FSR, conferidos por SHA-256.",
       "repo": "recompdev/tequila",
       "licenca": "GPL-3.0",
       "adaptador": "tequila",
       "requisitos": {
-        "gpu": ["nvidia", "amd", "intel"],
+        "gpu": ["nvidia"],
+        "gpuModelo": { "regex": "\\bRTX\\b", "descricao": "uma NVIDIA GeForce RTX" },
         "avx2": true,
-        "observacao": "Placa com DirectX 12 Ultimate (RTX 20 ou mais nova, RX 6000 ou mais nova, ou Intel Arc), 8 GB de VRAM ou mais e processador com AVX2. Saves, cache e configurações ficam em %APPDATA%\\app.tequila.launcher, na pasta do launcher dele."
+        "observacao": "NVIDIA RTX com 8 GB de VRAM ou mais e processador com AVX2; desde a v0.7, AMD e Intel Arc não são mais suportadas. Saves, cache e configurações ficam em %APPDATA%\\app.tequila.launcher, na pasta do launcher dele."
       },
       "variantes": [
         {
@@ -884,7 +933,7 @@
     {
       "id": "mothercore",
       "nome": "Mothercore",
-      "descricao": "Camada de compatibilidade nativa que roda o executável do console direto na CPU e converte os shaders para DXIL de PC, com ray tracing por hardware, DLSS, FSR 3 e XeSS, HUD e menu F10 no jogo. É um único mothercore.exe, com launcher embutido que baixa sozinho o Agility SDK e os upscalers. Em beta, com a base de código ainda em mudança.",
+      "descricao": "Camada de compatibilidade nativa que roda o executável do console direto na CPU e converte os shaders para DXIL de PC, com ray tracing por hardware, DLSS, FSR 3 e XeSS, HUD e menu F10 no jogo. É um único mothercore.exe, com launcher embutido que baixa sozinho o Agility SDK e os upscalers.",
       "repo": "motherforge/mothercore",
       "licenca": "GPL-3.0",
       "experimental": true,
@@ -892,7 +941,7 @@
       "requisitos": {
         "gpu": ["nvidia", "amd", "intel"],
         "avx2": true,
-        "observacao": "Placa com DirectX 12 Ultimate (mesh shaders, DXR 1.1 e Enhanced Barriers: RTX 20, RX 6000 ou Intel Arc em diante), 8 GB de VRAM e processador de 6 núcleos com AVX2. Em NVIDIA, ajuste o shader heap do driver uma vez com `mothercore.exe nv-profile --mb 1024`. Configurações, saves e cache ficam ao lado do mothercore.exe."
+        "observacao": "Placa com DirectX 12 Ultimate (mesh shaders, DXR 1.1 e Enhanced Barriers: RTX 20, RX 6000 ou Intel Arc em diante), 8 GB de VRAM e processador de 6 núcleos com AVX2. Em NVIDIA, ajuste o shader heap do driver uma vez com `mothercore.exe nv-profile --mb 2048`. Configurações, saves e cache ficam ao lado do mothercore.exe."
       },
       "variantes": [
         {

@@ -1,6 +1,6 @@
 // Preparar shaders antes de jogar (PLANO_RECURSOS etapa 6, A4 do relatório): o estado do cache lido
 // sem rodar nada, a preparação com progresso e o botão Parar.
-import { mkdir, open, stat, writeFile } from 'node:fs/promises'
+import { mkdir, open, readFile, stat, writeFile } from 'node:fs/promises'
 import { availableParallelism } from 'node:os'
 import { join } from 'node:path'
 import type { Projeto } from '@shared/catalog'
@@ -417,6 +417,7 @@ export class PreparadorShaders {
     this.rodando.set(projeto.id, r)
     this.op.notificar(r.andamento)
     if (prep.arquivoDeSaida) void this.acompanharArquivo(prep.arquivoDeSaida, inicio, r, aoLer)
+    if (prep.arquivoDeProgresso) void this.acompanharProgresso(prep.arquivoDeProgresso, inicio, r)
     void proc.fim.then((codigo) => this.fim(projeto.id, r, codigo, lido.assinatura)).then(acabou)
     return r
   }
@@ -456,6 +457,37 @@ export class PreparadorShaders {
         }
       } catch {
         // o arquivo some ou está travado por um instante: tenta de novo
+      }
+    }
+  }
+
+  /**
+   * Relê uma vez por segundo o arquivo que o núcleo regrava com o andamento (veja
+   * `arquivoDeProgresso`), até a preparação acabar. O que sobrou de antes desta preparação não conta.
+   */
+  private async acompanharProgresso(
+    arq: NonNullable<PreparoShaders['arquivoDeProgresso']>,
+    desde: Date,
+    r: Rodando
+  ): Promise<void> {
+    let acabou = false
+    void r.acabou.then(() => (acabou = true))
+    let anterior = ''
+    for (;;) {
+      await new Promise((ok) => setTimeout(ok, this.op.intervaloSaidaMs ?? 1000))
+      if (acabou) return
+      try {
+        const caminho = arq.caminho()
+        // Folga de 2 s: o relógio do arquivo pode arredondar para baixo.
+        if ((await stat(caminho)).mtimeMs < desde.getTime() - 2000) continue
+        const texto = await readFile(caminho, 'utf8')
+        if (acabou) return
+        if (texto === anterior) continue
+        anterior = texto
+        const p = arq.ler(texto)
+        if (p) this.atualizar(r, p)
+      } catch {
+        // ainda não existe ou está sendo trocado: tenta de novo
       }
     }
   }

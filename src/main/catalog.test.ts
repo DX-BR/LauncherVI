@@ -24,7 +24,18 @@ const ASSETS_REAIS: Record<string, string[]> = {
     'Delusion.zip',
     'Delusion.zip.sha256'
   ],
-  dilih: ['Larp-dilih-1.2.4.3.zip'],
+  // Coletados em 26/12/2026 (v1.2.1 a v1.5-playtest-rc12). A 1.4.0 fica de fora: só ela guardava os saves
+  // em %LOCALAPPDATA%\dilih-stable, onde o backup do LauncherVI não olha.
+  dilih: [
+    'dilih-stable-1.5-RC12.zip',
+    'dilih-stable-1.4.2.zip',
+    'dilih-stable-1.4.1.zip',
+    'dilih-stable-1.4.zip',
+    'Larp-dilih-1.3.2.zip',
+    'Larp-dilih-1.2.4.3.zip',
+    'Larp-dilih-1.2.2-source.zip',
+    'SHA256SUMS.txt'
+  ],
   vodka: ['vodka-win64.zip', 'SHA256SUMS.txt'],
   // Coletados em 24/12/2026 (1.0.2; o vodka-win64.zip é das versões de antes da 1.0.0).
   'vodka-continued': [
@@ -35,7 +46,8 @@ const ASSETS_REAIS: Record<string, string[]> = {
   ],
   clancy: ['Clancy-1.6.2.zip', 'Clancy-1.6.2.zip.sha256'],
   // O nome do zip não muda entre versões (a 1.0.7 ainda sai como bandaid-20261208.zip).
-  bandaid: ['bandaid-20261208.zip'],
+  // A 0.0.1 é de 17/12/2026: a numeração recomeçou depois da 1.0.7.
+  bandaid: ['Bandaid-0.0.4.zip', 'Bandaid-0.0.1.zip', 'bandaid-20261208.zip'],
   // Coletados em 10/12/2026 (neo-t1 a neo-t5; a t1 só tem NVIDIA).
   'larpcity-neo': [
     'larpcity-neo-t1-windows-nvidia-FULL.zip',
@@ -44,8 +56,13 @@ const ASSETS_REAIS: Record<string, string[]> = {
     'sha256-amd.txt',
     'sha256.txt'
   ],
-  // Coletados em 13/12/2026 (a StivenLarp v1.x é a versão antiga, com outro núcleo).
+  // Coletados em 13/12/2026 e, no git.gtahub.st, em 26/12/2026 (a StivenLarp v1.x é a versão antiga, com
+  // outro núcleo).
   stivenlvdk: [
+    'StivenLVDK-v4.1.9.zip',
+    'StivenLVDK-v4.1.9.zip.sha256.txt',
+    'StivenLVDK-update-v4.1.9.zip',
+    'StivenLVDK-update-v4.1.9.zip.sha256.txt',
     'StivenLVDK-v3.7.zip',
     'StivenLVDK-update-v3.7.zip',
     'StivenLVDK-v2.0.zip',
@@ -57,7 +74,19 @@ const ASSETS_REAIS: Record<string, string[]> = {
   tequila: ['tequila-win64.zip', 'SHA256SUMS.txt'],
   mothercore: ['mothercore.exe', 'mothercore-launcher.exe'],
   // Coletados em 17/12/2026 (v0.6.0 a v0.6.3; no gtahub.st o zip da v0.6.3 vem em 3 partes .001-.003).
+  // Os da v0.7.0 à v0.9.0, em 26/12/2026: o `dropin` só tem os arquivos que mudaram.
   'larp-more-better': [
+    'LarpMoreBetter-0.9.0-Moonshot.zip',
+    'LarpMoreBetter-0.8.1.zip',
+    'LarpMoreBetter-0.8.1-dropin-from-0.8.0.zip',
+    'LarpMoreBetter-0.8.1.SHA256SUMS.txt',
+    'LarpMoreBetter-0.8.0.zip',
+    'LarpMoreBetter-0.8.0.zip.001',
+    'LarpMoreBetter-0.7.0-hotfix2.zip',
+    'LarpMoreBetter-0.7.0-hotfix2-dropin.zip',
+    'LarpMoreBetter-0.7.0-experimental.zip',
+    'enable-large-pages.ps1',
+    'SHA256SUMS.txt',
     'larp-more-better-v0.6.3-universal.zip',
     'larp-more-better-v0.6.3-universal.zip.001',
     'larp-more-better-v0.6.3-universal.zip.002',
@@ -89,6 +118,27 @@ const ASSETS_REAIS: Record<string, string[]> = {
     'amd_fidelityfx_upscaler_dx12.dll',
     'VIctoryBogdyLauncher_2.1.0_x64-setup.exe',
     'engine-catalog.json'
+  ],
+  // Coletados em 26/12/2026 (v1.0.0 a v2.3.0). Só o motor da 2.1 em diante serve: a 1.2.0 precisa do
+  // pacote Runtime à parte e a 2.0.x não abre com qualquer configuração.
+  victorysuspect: [
+    'VIctory-Suspect-Engine-2.3.0.zip',
+    'VIctory-Suspect-Engine-2.2.1.zip',
+    'VIctory-Suspect-Engine-2.1.0.zip',
+    'VIctory-Suspect-Engine-2.0.1.zip',
+    'VIctory-Suspect-Engine-2.0.0.zip',
+    'VIctory-Suspect-Engine-1.2.0.zip',
+    'VIctory-Suspect-Runtime-1.2.0.zip',
+    'VIctory-Suspect-v1.2.0.zip',
+    'VIctory-Suspect-v2.3.0-source.zip',
+    'VIctory-Suspect-v2.3.0-licenses.zip',
+    'VIctory-Suspect-Launcher-1.2.0-source.zip',
+    'VIctory-Suspect-Launcher.exe',
+    'BogdyMenu-1.0.0-suspect-source.zip',
+    'README.txt',
+    'SHA256SUMS.txt',
+    'stable.json',
+    'stable.json.sig'
   ],
   // Coletados em 18/12/2026 (v0.3.1-test.46: o zip e o instalador .exe, que não pode casar).
   kelvaroq: ['Kelvaroq-0.3.1-test.46-windows-x64.zip', 'KelvaroqSetup-0.3.1-test.46.exe'],
@@ -134,11 +184,23 @@ const ESPERADO: Record<string, Record<string, { completo: string[]; atualizacao?
     padrao: { completo: ['DelusionFix.zip', 'Delusion.zip'] },
     '8gb': { completo: ['DelusionFix8GB.zip'] }
   },
-  dilih: { padrao: { completo: ['Larp-dilih-1.2.4.3.zip'] } },
+  dilih: {
+    padrao: {
+      completo: [
+        'dilih-stable-1.5-RC12.zip',
+        'dilih-stable-1.4.2.zip',
+        'dilih-stable-1.4.1.zip',
+        'Larp-dilih-1.3.2.zip',
+        'Larp-dilih-1.2.4.3.zip'
+      ]
+    }
+  },
   vodka: { padrao: { completo: ['vodka-win64.zip'] } },
   'vodka-continued': { padrao: { completo: ['vodka-continued-win64.zip'] } },
   clancy: { padrao: { completo: ['Clancy-1.6.2.zip'] } },
-  bandaid: { padrao: { completo: ['bandaid-20261208.zip'] } },
+  bandaid: {
+    padrao: { completo: ['Bandaid-0.0.4.zip', 'Bandaid-0.0.1.zip', 'bandaid-20261208.zip'] }
+  },
   'larpcity-neo': {
     nvidia: {
       completo: [
@@ -148,10 +210,23 @@ const ESPERADO: Record<string, Record<string, { completo: string[]; atualizacao?
     },
     amd: { completo: ['larpcity-neo-t5-windows-amd-FULL.zip'] }
   },
-  stivenlvdk: { padrao: { completo: ['StivenLVDK-v3.7.zip', 'StivenLVDK-v2.0.zip'] } },
+  stivenlvdk: {
+    padrao: { completo: ['StivenLVDK-v4.1.9.zip', 'StivenLVDK-v3.7.zip', 'StivenLVDK-v2.0.zip'] }
+  },
   tequila: { padrao: { completo: ['tequila-win64.zip'] } },
   mothercore: { padrao: { completo: ['mothercore.exe'] } },
-  'larp-more-better': { padrao: { completo: ['larp-more-better-v0.6.3-universal.zip'] } },
+  'larp-more-better': {
+    padrao: {
+      completo: [
+        'LarpMoreBetter-0.9.0-Moonshot.zip',
+        'LarpMoreBetter-0.8.1.zip',
+        'LarpMoreBetter-0.8.0.zip',
+        'LarpMoreBetter-0.7.0-hotfix2.zip',
+        'LarpMoreBetter-0.7.0-experimental.zip',
+        'larp-more-better-v0.6.3-universal.zip'
+      ]
+    }
+  },
   gimzzylarp: {
     padrao: {
       completo: [
@@ -166,6 +241,15 @@ const ESPERADO: Record<string, Record<string, { completo: string[]; atualizacao?
   victorybogdy: {
     padrao: {
       completo: [1, 2, 3, 4].map((n) => `victory-bogdy-v2.6.0-windows-x64-x86-64-v3.zip.00${n}`)
+    }
+  },
+  victorysuspect: {
+    padrao: {
+      completo: [
+        'VIctory-Suspect-Engine-2.3.0.zip',
+        'VIctory-Suspect-Engine-2.2.1.zip',
+        'VIctory-Suspect-Engine-2.1.0.zip'
+      ]
     }
   },
   aura: {
@@ -183,7 +267,7 @@ const casam = (regex: string, nomes: string[]): string[] =>
 describe('catálogo embutido', () => {
   const catalogo = carregarCatalogo()
 
-  it('é válido e tem os 16 projetos', () => {
+  it('é válido e tem os 17 projetos', () => {
     expect(catalogo.projetos.map((p) => p.id)).toEqual([
       'larpcity',
       'delusion',
@@ -199,6 +283,7 @@ describe('catálogo embutido', () => {
       'gimzzylarp',
       'kelvaroq',
       'victorybogdy',
+      'victorysuspect',
       'tequila',
       'mothercore'
     ])
@@ -208,8 +293,17 @@ describe('catálogo embutido', () => {
       'gimzzylarp',
       'kelvaroq',
       'victorybogdy',
+      'victorysuspect',
       'mothercore'
     ])
+  })
+
+  it('VIctory Suspect: aceita as versões seguintes do motor, nunca as de antes da 2.1', () => {
+    const { asset } = catalogo.projetos.find((p) => p.id === 'victorysuspect')!.variantes[0]!
+    const zip = (v: string): string => `VIctory-Suspect-Engine-${v}.zip`
+    const aceitas = ['2.1.0', '2.3.1', '2.10.0', '3.0.0', '10.0.0'].map(zip)
+    const recusadas = ['1.2.0', '1.10.0', '2.0.0', '2.0.10', '2.3.0-source'].map(zip)
+    expect(casam(asset!, [...aceitas, ...recusadas])).toEqual(aceitas)
   })
 
   it('aponta os links para o próprio repo', () => {

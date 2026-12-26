@@ -87,13 +87,30 @@ export interface Ferramenta {
   exe: string
   /** Aceita `nv-profile --mb <N>` (ajuste do shader heap da NVIDIA). */
   nvProfile: boolean
+  /**
+   * Shader heap que o núcleo exige em qualquer placa, com os argumentos a mais do `nv-profile`.
+   * Ausente: 1024 ou 2048 MB conforme a memória da placa, sem argumentos a mais.
+   */
+  shaderHeap?: { mb: number; args: string[] }
   /** Aceita `zip-logs`. */
   zipLogs: boolean
+  /**
+   * O núcleo só escreve o log na saída (que o LauncherVI guarda), e o `zip-logs` só junta os `.log`
+   * da `logs\` ao lado do exe: os últimos vão para lá enquanto ele roda.
+   */
+  logsNaSaida?: boolean
   /**
    * Ambiente com que o projeto roda o jogo (o `zip-logs` procura os logs nele). Ausente: o dos
    * scripts do larp, `data\` e `cache\` na instalação.
    */
   ambiente?(pasta: string): Record<string, string>
+}
+
+/** Andamento lido de um arquivo do projeto (o que não vier fica como estava). */
+export interface ProgressoArquivo {
+  etapa?: string
+  feitos?: number
+  total?: number
 }
 
 export interface OpcoesPreparo {
@@ -139,6 +156,14 @@ export interface PreparoShaders {
    * diante) para o LauncherVI acompanhar o progresso por ele. Null: ainda não existe.
    */
   arquivoDeSaida?(desde: Date): Promise<string | null>
+  /**
+   * O núcleo só conta o andamento num arquivo que regrava inteiro a cada passo (VIctory Suspect), e
+   * não na saída: o LauncherVI relê esse arquivo durante a preparação.
+   */
+  arquivoDeProgresso?: {
+    caminho(): string
+    ler(texto: string): ProgressoArquivo | null
+  }
   /** Linha da saída que diz que terminou: se o processo não sair sozinho, o LauncherVI encerra. */
   fim?: RegExp
 }

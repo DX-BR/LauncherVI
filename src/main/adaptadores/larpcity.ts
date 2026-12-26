@@ -57,6 +57,12 @@ async function trazerDaPastaAntiga(
 }
 
 /**
+ * A v1.4-rc.2 trocou os shaders de `bin\shader-replace`: as notas mandam apagar a pasta antes de
+ * extrair o UPDATE.zip sobre uma v1.4-rc.1 (sem isso ficam os velhos, que o jogo carrega).
+ */
+const antesDaRc2 = (tag: string): boolean => /^v1\.4-(?:[a-z]+-)?rc\.1$/.test(tag)
+
+/**
  * LarpCity: instala o pacote FULL (pasta `Larp\` do zip). Atualiza com o UPDATE.zip por cima
  * quando a instalação é da mesma série (maior.menor) e tem o `bin\larp.exe`; senão, FULL numa
  * pasta nova trazendo saves, cache e configurações.
@@ -70,6 +76,12 @@ export const larpcity: Adapter = {
   planejarAtualizacao(inst, nova) {
     const mesmaSerie =
       serieDaVersao(inst.tag) !== null && serieDaVersao(inst.tag) === serieDaVersao(nova.versao.tag)
+    if (antesDaRc2(inst.tag))
+      return {
+        modo: 'pasta-nova',
+        asset: nova.asset,
+        motivo: `FULL numa pasta nova (os shaders da ${inst.tag} não servem para a ${nova.versao.tag})`
+      }
     if (nova.assetAtualizacao && mesmaSerie) {
       return {
         modo: 'por-cima',

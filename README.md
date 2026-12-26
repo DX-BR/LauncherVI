@@ -6,7 +6,8 @@ Launcher para Windows que instala, atualiza e inicia os projetos baseados no `la
 
 > **In English:** LauncherVI is a Windows launcher that installs, updates and starts the community
 > projects built on `larp` (LarpCity, Delusion, DropItLikeItsHot, VODKA, Vodka Continued,
-> Clancy, Bandaid, LarpCity Neo, StivenLVDK, AURA, larp-more-better, GimzzyLarp, Kelvaroq, VIctory Bogdy, Tequila and Mothercore).
+> Clancy, Bandaid, LarpCity Neo, StivenLVDK, AURA, larp-more-better, GimzzyLarp, Kelvaroq, VIctory Bogdy,
+> VIctory Suspect, Tequila and Mothercore).
 > It downloads each project's public GitHub release, checks its SHA-256 and points it at the game folder you
 > already have. It does not ship any game files. Download the installer from
 > [Releases](https://github.com/DX-BR/LauncherVI/releases/latest); the app is available in Portuguese, English and Spanish.
@@ -75,12 +76,13 @@ para o repositório dele.
 | Clancy           | [ka1qux/clancy-larp](https://github.com/ka1qux/clancy-larp)                               | GPL-3.0          |
 | Bandaid          | [dasidk/bandaid](https://github.com/dasidk/bandaid)                                       | GPL-3.0          |
 | LarpCity Neo     | [larpcity/larpcity-neo](https://git.larpcity.xyz/larpcity/larpcity-neo)                   | GPL-3.0-or-later |
-| StivenLVDK       | [Stiven0101/StivenLVDK](https://github.com/Stiven0101/StivenLVDK)                         | GPL-3.0          |
+| StivenLVDK       | [StivenLVDK/StivenLVDK](https://git.gtahub.st/StivenLVDK/StivenLVDK)                      | GPL-3.0          |
 | AURA             | [nogueiraaaabb/aura](https://github.com/nogueiraaaabb/aura)                               | GPL-3.0-or-later |
 | larp-more-better | [larp-more-better/larp-more-better](https://github.com/larp-more-better/larp-more-better) | GPL-3.0          |
 | GimzzyLarp       | [gimzzy/GimzzyLarp](https://git.gtahub.st/gimzzy/GimzzyLarp)                              | GPL-3.0-or-later |
 | Kelvaroq         | [fablinoo/kelvaroq](https://github.com/fablinoo/kelvaroq)                                 | GPL-3.0          |
 | VIctory Bogdy    | [victory-bogdy/victory-bogdy](https://git.victorybogdy.com/victory-bogdy/victory-bogdy)   | GPL-3.0          |
+| VIctory Suspect  | [DKSus17/Suspect](https://github.com/DKSus17/Suspect)                                     | GPL-3.0-or-later |
 | Tequila          | [recompdev/tequila](https://github.com/recompdev/tequila)                                 | GPL-3.0          |
 | Mothercore       | [motherforge/mothercore](https://github.com/motherforge/mothercore)                       | GPL-3.0          |
 
@@ -93,10 +95,11 @@ O LauncherVI também é GPL-3.0-or-later.
 | Pasta                                          | O que guarda                                                                                                                                                       |
 | :--------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `%LOCALAPPDATA%\LauncherVI\apps\<projeto>\`    | Instalações (uma subpasta por versão; a versão anterior fica como volta). A pasta de instalação pode ser trocada nas Configurações.                                |
-| `<instalação>\cache\`                          | Cache de shaders e pipelines de LarpCity, LarpCity Neo, Delusion, DropItLikeItsHot, Clancy e StivenLVDK (que também usa `cache-amd\`). Sai junto com a instalação. |
+| `<instalação>\cache\`                          | Cache de shaders e pipelines de LarpCity, LarpCity Neo, Delusion, DropItLikeItsHot, Clancy e StivenLVDK (que tem um por núcleo, como `cache-amd\`). Sai junto com a instalação. |
 | `%LOCALAPPDATA%\LauncherVI\dados\bandaid\`     | Saves (`data\`) e cache (`cache\`) do Bandaid, que não aceita pasta dentro da instalação.                                                                          |
 | `%APPDATA%\app.skuza.vodka\`                   | Saves, cache e configuração do VODKA e do Vodka Continued (os dois usam a mesma pasta, também com uma instalação fora do LauncherVI).                              |
 | `%APPDATA%\app.tequila.launcher\`              | O mesmo para o Tequila, que usa o launcher dele com uma pasta própria.                                                                                             |
+| `%LOCALAPPDATA%\VIctorySuspect\`               | Saves e configuração (`data\`), cache (`suspect-cache-2\`) e logs do VIctory Suspect, na mesma pasta do launcher dele.                                             |
 | `%LOCALAPPDATA%\LauncherVI\backups\<projeto>\` | Backups dos saves (os 10 mais novos de cada projeto), feitos antes de atualizar, reparar, trocar de versão, apagar a versão anterior e desinstalar.                |
 | `%LOCALAPPDATA%\LauncherVI\downloads\`         | Downloads em andamento (`.part`). O zip sai depois de instalado.                                                                                                   |
 | `%LOCALAPPDATA%\LauncherVI\cache\`             | Respostas da API do GitHub e do espelho, para abrir rápido e funcionar sem internet.                                                                               |

@@ -18,6 +18,7 @@ export const ADAPTADORES = [
   'gimzzylarp',
   'kelvaroq',
   'victorybogdy',
+  'victorysuspect',
   'tequila',
   'mothercore'
 ] as const

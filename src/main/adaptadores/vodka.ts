@@ -292,9 +292,9 @@ export const vodkaContinued: Adapter = criarVodka({
 })
 
 /**
- * Tequila: fork do VODKA para qualquer placa DX12 Ultimate (NVIDIA, AMD e Intel Arc), com os
+ * Tequila: fork do VODKA só para NVIDIA RTX (desde a v0.7; antes também AMD e Intel Arc), com os
  * shaders de substituição dentro do pacote. O launcher dele guarda tudo em %APPDATA%\app.tequila.launcher.
- * Além do D3D12 e do SDL3, baixa o FSR (AMD e Intel); o resto (DLSS, XeSS...) é escolhido na aba
+ * Além do D3D12 e do SDL3, baixa o FSR (opção do menu F10); o resto (DLSS, XeSS...) é escolhido na aba
  * Runtimes do próprio launcher.
  */
 export const tequila: Adapter = criarVodka({

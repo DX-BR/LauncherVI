@@ -290,9 +290,7 @@ export class Instalador {
     const plano: PlanoAtualizacao = motivoPastaNova
       ? { modo: 'pasta-nova', asset: nova.asset, motivo: `pasta nova (${motivoPastaNova})` }
       : natural
-    // O adaptador só migra saves sozinho quando ele mesmo trabalha com pasta nova.
-    const copiarSaves = plano.modo === 'pasta-nova' && !ad.migraPastaNova
-    return this.aplicarVersao(projeto, inst, nova, plano, 'trocar', copiarSaves, volta)
+    return this.aplicarVersao(projeto, inst, nova, plano, 'trocar', volta)
   }
 
   /**
@@ -334,7 +332,11 @@ export class Instalador {
       this.agora()
     )
     // O progresso feito na versão que caiu vai junto. O options.ini é de cada versão: fica o dela.
-    for (const rel of ad.dataPaths(inst.pasta).filter((r) => r.toLowerCase() !== 'options.ini'))
+    // Só o que as duas versões usam: entre linhas diferentes do projeto, as teclas mudam de formato.
+    const daGuardada = new Set(ad.dataPaths(ant.pasta))
+    for (const rel of ad
+      .dataPaths(inst.pasta)
+      .filter((r) => daGuardada.has(r) && r.toLowerCase() !== 'options.ini'))
       await copiarSeExistir(join(inst.pasta, rel), join(ant.pasta, rel))
     const avisos: string[] = []
     const ctx = await this.contexto(
@@ -570,8 +572,8 @@ export class Instalador {
   }
 
   /**
-   * Faz backup, baixa e aplica a versão escolhida (por cima ou numa pasta nova). `copiarSaves`:
-   * numa pasta nova, copia os saves da atual (para adaptadores que não fazem isso sozinhos).
+   * Faz backup, baixa e aplica a versão escolhida (por cima ou numa pasta nova). Numa pasta nova,
+   * copia os saves da atual para os adaptadores que não fazem isso sozinhos (`migraPastaNova`).
    */
   private async aplicarVersao(
     projeto: Projeto,
@@ -579,11 +581,11 @@ export class Instalador {
     nova: VersaoNova,
     plano: PlanoAtualizacao,
     operacao: 'atualizar' | 'trocar',
-    copiarSaves = false,
     volta = false
   ): Promise<EstadoDownload> {
     await this.conferirParado(projeto, [inst.pasta])
     const ad = this.op.adaptador(projeto)
+    const copiarSaves = plano.modo === 'pasta-nova' && !ad.migraPastaNova
     /** A versão de antes vira a volta oferecida no aviso de crash; numa volta, a que caiu é pulada. */
     const registro = (agora: string, base: Instalacao): Instalacao => {
       const r: Instalacao = { ...base }

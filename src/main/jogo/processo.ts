@@ -186,6 +186,29 @@ export function ultimasLinhas(texto: string, n = 8): string {
     .join('\n')
 }
 
+/** Tira as linhas de log dos núcleos (`2026-12-26T13:48:33.758Z  INFO módulo: ...`) e deixa a resposta. */
+export function semLinhasDeLog(texto: string): string {
+  return texto
+    .split(/\r?\n/)
+    .filter(
+      (l) => !/^\d{4}-\d\d-\d\dT[\d:.]+Z\s+(?:TRACE|DEBUG|INFO|WARN|ERROR)\s/.test(semCores(l))
+    )
+    .join('\n')
+}
+
+/**
+ * Troca o nome do usuário do Windows por `<user>` nos caminhos, em qualquer forma de barra: o log dos
+ * núcleos também traz `C:\\Users\\nome`, que a limpeza do `zip-logs` deles não pega.
+ */
+export function semUsuario(texto: string, usuario: string): string {
+  if (!usuario) return texto
+  const nome = usuario.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  return texto.replace(
+    new RegExp(`([\\\\/]Users[\\\\/]+)${nome}(?![^\\\\/"'\\s:;,)\\]])`, 'gi'),
+    '$1<user>'
+  )
+}
+
 /** Escapa um texto para dentro de aspas num .cmd (o `%` vira `%%`). */
 function paraCmd(t: string): string {
   return t.replace(/%/g, '%%').replace(/"/g, '')

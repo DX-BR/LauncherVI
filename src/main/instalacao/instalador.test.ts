@@ -737,6 +737,74 @@ describe('Instalador', () => {
     expect((await m.instalador.listar([p]))[0]?.pularVersao).toBeUndefined()
   })
 
+  it('DropItLikeItsHot: da 1.4 de volta para a 1.3, os saves vão e as teclas de cada uma ficam', async () => {
+    const p = projeto('dilih')
+    const settings = join('data', '7952987A', 'settings.ini')
+    const m = await montar(p, [
+      {
+        tag: 'v1.3.2',
+        zip: [
+          { nome: 'larp-dilih-a/larp-launcher.exe', dados: '1.3' },
+          { nome: 'larp-dilih-a/bin/bindings.ini', dados: 'teclas da 1.3' }
+        ]
+      },
+      {
+        tag: 'v1.4.2',
+        zip: [
+          { nome: 'dilih-stable/dilih-stable.exe', dados: '1.4' },
+          { nome: 'dilih-stable/bin/bindings.ini', dados: 'teclas da 1.4' },
+          { nome: 'dilih-stable/data/7952987A/settings.ini', dados: 'padrão' }
+        ]
+      }
+    ])
+    const [v13, v14] = ['v1.3.2', 'v1.4.2'].map((v) => join(raiz, 'apps', 'dilih', v)) as [
+      string,
+      string
+    ]
+    await m.instalador.instalar(p, 'padrao')
+    await m.esperar()
+    await mkdir(join(v13, 'data', '7952987A'), { recursive: true })
+    await writeFile(join(v13, settings), 'meu')
+    await writeFile(join(v13, 'data', 'save.dat'), 'save da 1.3')
+    m.publicarNova('v1.4.2')
+    await m.instalador.atualizar(p)
+    await m.esperar()
+    expect(await ler(v14, 'data', 'save.dat')).toBe('save da 1.3')
+    expect(await ler(v14, settings)).toBe('meu')
+    expect(await ler(v14, 'bin', 'bindings.ini')).toBe('teclas da 1.4')
+
+    await writeFile(join(v14, 'data', 'save.dat'), 'save da 1.4')
+    expect(await m.instalador.voltarVersao(p)).toMatchObject({ baixando: false, tag: 'v1.3.2' })
+    expect(await ler(v13, 'data', 'save.dat')).toBe('save da 1.4')
+    expect(await ler(v13, 'bin', 'bindings.ini')).toBe('teclas da 1.3')
+  })
+
+  it('larp-more-better: Atualizar leva os saves para a pasta nova, sem os packs', async () => {
+    const p = projeto('larp-more-better')
+    const zip = (v: string): EntradaZip[] => [{ nome: `lmb-${v}/larp-launcher.exe`, dados: v }]
+    const m = await montar(p, [
+      { tag: 'v0.8.1', zip: zip('0.8.1') },
+      { tag: 'v0.9.0', zip: zip('0.9.0') }
+    ])
+    const [v8, v9] = ['v0.8.1', 'v0.9.0'].map((v) => join(raiz, 'apps', 'larp-more-better', v)) as [
+      string,
+      string
+    ]
+    await m.instalador.instalar(p, 'padrao')
+    await m.esperar()
+    await mkdir(join(v8, 'data'), { recursive: true })
+    await writeFile(join(v8, 'data', 'save.dat'), 'meu save')
+    await writeFile(join(v8, 'lmb.toml'), 'minhas opções')
+    await mkdir(join(v8, 'packs'))
+    m.publicarNova('v0.9.0')
+    await m.instalador.atualizar(p)
+    await m.esperar()
+    expect(await ler(v9, 'larp-launcher.exe')).toBe('0.9.0')
+    expect(await ler(v9, 'data', 'save.dat')).toBe('meu save')
+    expect(await ler(v9, 'lmb.toml')).toBe('minhas opções')
+    expect(await existe(join(v9, 'packs'))).toBe(false)
+  })
+
   it('Clancy: voltar depois de um crash baixa a versão de antes (atualizou por cima)', async () => {
     const p = projeto('clancy')
     const zip = (v: string): EntradaZip[] => [

@@ -468,6 +468,41 @@ describe('PreparadorShaders', () => {
     await esperar(() => m.andamentos.at(-1)?.fase === 'concluido')
   })
 
+  it('projeto que regrava um arquivo de progresso: relê, sem contar o que sobrou de antes', async () => {
+    await montarCache(join(pastaInst, 'bin', 'larp.exe'), 9000, 500)
+    const arquivo = join(base, 'progresso.json')
+    await writeFile(arquivo, '7/9')
+    const velho = new Date(Date.now() - 60_000)
+    await utimes(arquivo, velho, velho)
+    const lidos: string[] = []
+    const comArquivo = (p: Projeto) => {
+      const ad = adaptadorDe(p.adaptador)
+      const ler = (t: string) => {
+        lidos.push(t)
+        const [feitos, total] = t.split('/').map(Number)
+        return { etapa: 'Preparando shaders', feitos: feitos!, total: total! }
+      }
+      return {
+        ...ad,
+        preparo: { ...ad.preparo!, arquivoDeProgresso: { caminho: () => arquivo, ler } }
+      }
+    }
+    const m = montar('larpcity', {
+      adaptador: comArquivo,
+      intervaloSaidaMs: 5,
+      agora: () => new Date()
+    })
+    await m.prep.preparar(projeto('larpcity'))
+    await new Promise((ok) => setTimeout(ok, 40))
+    expect(lidos).toEqual([])
+    await writeFile(arquivo, '10/200')
+    await esperar(() => m.andamentos.at(-1)?.feitos === 10)
+    await writeFile(arquivo, '25/200')
+    await esperar(() => m.andamentos.at(-1)?.feitos === 25)
+    m.sair(0)
+    await esperar(() => m.andamentos.at(-1)?.fase === 'concluido')
+  })
+
   it('disse que terminou e não saiu: encerra a árvore', async () => {
     await montarCache(join(pastaInst, 'bin', 'larp.exe'), 9000, 500)
     const m = montar('larpcity')

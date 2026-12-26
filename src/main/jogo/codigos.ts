@@ -42,11 +42,18 @@ const usaOptionsIni = (a: Adaptador): boolean =>
   a === 'bandaid' ||
   a === 'neo' ||
   a === 'stivenlvdk' ||
-  a === 'larp-more-better' ||
   a === 'gimzzylarp'
 
+/** Núcleo de cada projeto (o programa que carrega o jogo); nos outros é o `bin\larp.exe`. */
+const NUCLEO: Partial<Record<Adaptador, string>> = {
+  victorybogdy: 'victory-amd.exe',
+  victorysuspect: 'victory-suspect.exe',
+  stivenlvdk: 'bin\\lvdknvidia.exe',
+  'larp-more-better': 'larp.exe'
+}
+
 function corrigirGpuErrada(ctx: ContextoDiagnostico): string[] {
-  const exe = ctx.adaptador === 'victorybogdy' ? 'victory-amd.exe' : 'bin\\larp.exe'
+  const exe = NUCLEO[ctx.adaptador] ?? 'bin\\larp.exe'
   const c = [
     `No Windows, abra Configurações > Sistema > Tela > Elementos gráficos e coloque o ${exe} da instalação em "Alto desempenho" (corrige notebooks e PCs com vídeo integrado).`
   ]

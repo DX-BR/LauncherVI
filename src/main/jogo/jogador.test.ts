@@ -12,7 +12,7 @@ import { carregarCatalogo } from '../catalog'
 import type { Executor } from '../instalacao/processos'
 import type { AcaoProcessos, ProcessoPartida } from './fechar'
 import { Jogador, type OpcoesJogador } from './jogador'
-import { scriptTerminal, ultimasLinhas } from './processo'
+import { scriptTerminal, semUsuario, ultimasLinhas } from './processo'
 
 const projeto = (id: string): Projeto => {
   const p = carregarCatalogo().projetos.find((x) => x.id === id)
@@ -152,6 +152,16 @@ describe('Jogador', () => {
       expect(c.env?.['LARP_NO_MODS']).toBe('1')
       expect(c.descricao).toMatch(/sem mods$/)
       expect(salvas['vodka']?.modo).toBe('launcher')
+    })
+
+    it('VIctory Suspect: SUSPECT_NO_MODS=1 no motor, e não a variável do larp', async () => {
+      const { jogador, comandos } = montar('victorysuspect', { temMods: async () => true })
+      expect((await jogador.recursos(projeto('victorysuspect'))).semMods).toBe(true)
+      await jogador.jogar(projeto('victorysuspect'), { console: 'series-s', semMods: true })
+      const c = comandos[0]!
+      expect(c.arquivo).toBe(join(pastaInst, 'victory-suspect.exe'))
+      expect(c.env?.['SUSPECT_NO_MODS']).toBe('1')
+      expect(c.env).not.toHaveProperty('LARP_NO_MODS')
     })
 
     it('VODKA sem a pasta do jogo não tem como ir pelo modo direto', async () => {
@@ -430,7 +440,7 @@ describe('Jogador', () => {
     })
     const s = await jogador.jogar(projeto('dilih'))
     expect(s.fase).toBe('falhou')
-    expect(s.erro).toMatch(/larp-launcher\.exe.*ENOENT/)
+    expect(s.erro).toMatch(/dilih-stable\.exe.*ENOENT/)
     expect(sessoes).toHaveLength(1)
   })
 
@@ -479,6 +489,81 @@ describe('Jogador', () => {
     expect(r).toMatchObject({ ok: true })
     expect(r.mensagem).toMatch(/2048 MB/)
   })
+
+  it('VIctory Suspect: 2048 MB em qualquer placa, só o shader heap', async () => {
+    const suspect: Projeto = { ...projeto('larpcity'), adaptador: 'victorysuspect' }
+    const chamadas: string[][] = []
+    const { jogador } = montar('larpcity', {
+      hardware: async () => hw('nvidia', 6),
+      elevado: async (_e, args) => {
+        chamadas.push(args)
+        return { codigo: 0, recusado: false }
+      }
+    })
+    expect((await jogador.recursos(suspect)).ajusteNvidia).toEqual({ mb: 2048 })
+    await jogador.ajusteNvidia(suspect)
+    expect(chamadas).toEqual([['nv-profile', '--mb', '2048', '--heap-only', '--elevated']])
+  })
+
+  it('VIctory Suspect: o zip-logs acha os últimos logs ao lado do exe, e as cópias saem depois', async () => {
+    const suspect: Projeto = { ...projeto('larpcity'), adaptador: 'victorysuspect' }
+    const origem = join(base, 'logs')
+    await mkdir(origem, { recursive: true })
+    const nomes = [
+      ...[1, 2, 3, 4].map((i) => `jogo-larpcity-2026-12-26T0${i}-00-00-000Z.log`),
+      'jogo-larpcity-neo-2026-12-26T09-00-00-000Z.log',
+      'shaders-larpcity-2026-12-26T01-00-00-000Z.log',
+      'larpcity-zip-logs-2026-12-26T01-00-00-000Z.log'
+    ]
+    for (const n of nomes) await writeFile(join(origem, n), n)
+    let vistos: string[] = []
+    const { jogador } = montar('larpcity', {
+      executar: async () => {
+        vistos = (await readdir(join(pastaInst, 'logs'))).sort()
+        return { codigo: 1, log: join(base, 'x.log'), final: '' }
+      }
+    })
+    await jogador.zipLogs(suspect)
+    expect(vistos).toEqual([nomes[1], nomes[2], nomes[3], nomes[5]])
+    expect(await readdir(join(pastaInst, 'logs'))).toEqual([])
+    expect((await readdir(origem)).sort()).toEqual([...nomes].sort())
+  })
+
+  it('ajuste NVIDIA: a mensagem traz só a resposta do nv-profile, sem o log do núcleo', async () => {
+    const { jogador } = montar('larpcity', {
+      elevado: async () => ({ codigo: 0, recusado: false }),
+      executar: async () => ({
+        codigo: 0,
+        log: 'x.log',
+        final:
+          '2026-12-26T13:48:33.758608Z  INFO suspect_core::large_pages: large pages: disabled\r\n' +
+          '\x1b[2m2026-12-26T13:48:33.758Z\x1b[0m \x1b[33m WARN\x1b[0m nucleo: aviso\r\n' +
+          'victory-suspect.exe: shader heap 2048 MiB (0x80000000)\r\n'
+      })
+    })
+    expect((await jogador.ajusteNvidia(projeto('larpcity'))).mensagem).toBe(
+      'Shader heap da NVIDIA ajustado para 2048 MB. victory-suspect.exe: shader heap 2048 MiB (0x80000000)'
+    )
+  })
+})
+
+describe('crashes.log', () => {
+  it('é lido na pasta de dados do projeto, dentro ou fora da instalação', async () => {
+    const casos = [
+      ['larpcity', join(pastaInst, 'data')],
+      ['victorysuspect', join(base, 'local', 'VIctorySuspect', 'data')]
+    ] as const
+    for (const [adaptador, dados] of casos) {
+      const p: Projeto = { ...projeto('larpcity'), adaptador }
+      const m = montar('larpcity', { sistema: async () => ({ pwsh: null, problemas: [] }) })
+      await m.jogador.jogar(p)
+      await mkdir(join(dados, '7952987A'), { recursive: true })
+      await writeFile(join(dados, '7952987A', 'crashes.log'), 'assert +0x3e42541')
+      m.sair(-2147483645)
+      await vi.waitFor(() => expect(m.sessoes.at(-1)?.fase).toBe('encerrado'))
+      expect(m.sessoes.at(-1)?.diagnostico?.titulo).toBe('Falta o arquivo de texturas do jogo')
+    }
+  })
 })
 
 describe('logs de jogo', () => {
@@ -494,6 +579,12 @@ describe('logs de jogo', () => {
     expect(nomes.filter((n) => n.startsWith('jogo-dilih-'))).toHaveLength(10)
     expect(nomes).toContain('jogo-clancy-2026-01-01T00-00-00-000Z.log')
     expect(nomes).not.toContain('jogo-dilih-2026-12-01T00-00-15-000Z.log')
+  })
+  it('tira o nome do usuário dos caminhos em qualquer forma de barra', () => {
+    const t = String.raw`C:\Users\Ana B\x Some("C:\\Users\\Ana B\\y") c:/users/ana b/z C:\Users\Ana Bia\w`
+    expect(semUsuario(t, 'Ana B')).toBe(
+      String.raw`C:\Users\<user>\x Some("C:\\Users\\<user>\\y") c:/users/<user>/z C:\Users\Ana Bia\w`
+    )
   })
   it('resumo da saída sem cores ANSI e com linhas cortadas', () => {
     expect(ultimasLinhas('\x1b[2mhora\x1b[0m \x1b[32mINFO\x1b[0m ok\n')).toBe('hora INFO ok')

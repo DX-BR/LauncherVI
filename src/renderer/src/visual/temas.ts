@@ -35,6 +35,12 @@ const TEMAS: Record<string, TemaProjeto> = {
     lema: 'D3D12 · DLSS · FSR · XESS'
   },
   victorybogdy: { de: '#ff4d4d', para: '#2a0b3d', brilho: '#ff8a8a', lema: 'AMD · FSR · XESS' },
+  victorysuspect: {
+    de: '#76b900',
+    para: '#0a2a5e',
+    brilho: '#a4e03c',
+    lema: 'GTX 16 · RTX · DLSS'
+  },
   tequila: {
     de: '#e8ff3d',
     para: '#0f7a4d',

@@ -12,6 +12,7 @@ import { neo } from './neo'
 import { stivenlvdk } from './stivenlvdk'
 import type { Adapter } from './tipos'
 import { victorybogdy } from './victorybogdy'
+import { victorysuspect } from './victorysuspect'
 import { mothercore } from './mothercore'
 import { tequila, vodka, vodkaContinued } from './vodka'
 
@@ -30,6 +31,7 @@ const ADAPTADORES: Record<NomeAdaptador, Adapter> = {
   gimzzylarp,
   kelvaroq,
   victorybogdy,
+  victorysuspect,
   tequila,
   mothercore
 }

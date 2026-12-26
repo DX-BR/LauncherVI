@@ -87,7 +87,7 @@ export const aura: Adapter = {
   consoles: [],
   precisaPastaJogo: () => true,
   launch: (pasta) => lancarAura(pasta),
-  // O `aura.exe nvprofile` (fix-nvidia-crash-ADMIN.cmd) não segue o `nv-profile --mb` do larp.
+  // O `aura.exe nvprofile` (fix-nvidia-crash-1024-ADMIN.cmd) não segue o `nv-profile --mb` do larp.
   pastasLogs: logsDaPasta,
 
   uninstall: nada,

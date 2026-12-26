@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs'
 import { writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { isAbsolute, join, relative, resolve } from 'node:path'
@@ -27,6 +28,17 @@ export const pastaDadosBandaid = (): string =>
     'bandaid'
   )
 
+/**
+ * A linha 0.0.x (17/12/2026, refeita sobre outra base) veio depois da 1.0.7: o launcher virou
+ * `Bandaid.exe`, o núcleo `bin\larp.exe`, e o options.ini tem outras chaves e valores.
+ */
+const LAUNCHER = 'Bandaid.exe'
+const LAUNCHER_1X = 'bandaid-launcher.exe'
+
+/** Instalação da linha 1.0.x. */
+const eh1x = (pasta: string): boolean =>
+  existsSync(join(pasta, LAUNCHER_1X)) && !existsSync(join(pasta, LAUNCHER))
+
 /** Valor de `chave = valor` num .ini (sem o comentário do fim da linha); null se não houver. */
 export function lerChaveIni(texto: string, chave: string): string | null {
   const re = new RegExp(`^[ \\t]*${chave}[ \\t]*=([^\\r\\n]*)$`, 'im')
@@ -40,14 +52,18 @@ export function lerChaveIni(texto: string, chave: string): string | null {
 /**
  * options.ini da versão nova (com as chaves e comentários dela) levando os valores que o usuário
  * tinha na antiga. Chave que sumiu na versão nova fica de fora (o launch.ps1 recusa chave
- * desconhecida); chave nova fica com o valor do pacote.
+ * desconhecida); chave nova fica com o valor do pacote. Com `chaves`, só essas vão.
  */
-export function mesclarOptionsIni(novo: string, antigo: string): string {
+export function mesclarOptionsIni(
+  novo: string,
+  antigo: string,
+  chaves?: readonly string[]
+): string {
   let texto = novo
   for (const linha of novo.split(/\r?\n/)) {
     const m = /^[ \t]*([A-Za-z_][\w]*)[ \t]*=/.exec(linha)
     const chave = m?.[1]
-    if (!chave) continue
+    if (!chave || (chaves && !chaves.includes(chave))) continue
     const valor = lerChaveIni(antigo, chave)
     if (valor !== null && valor !== lerChaveIni(novo, chave))
       texto = definirChaveIni(texto, chave, valor)
@@ -75,8 +91,8 @@ async function gravarPastasDados(pasta: string): Promise<void> {
 
 /**
  * Cache que o Bandaid usa: o `cache_dir` do options.ini (o launch.ps1 lê de lá a cada partida).
- * Com `default` (ou sem a chave ou o arquivo), é o cache do larp original, %LOCALAPPDATA%\larp\cache,
- * compartilhado com ele. O configure grava a pasta própria em dados\bandaid\cache.
+ * Com `default` (ou sem a chave ou o arquivo), é um cache compartilhado com outros larp:
+ * %LOCALAPPDATA%\larp-epoch3-frontier\cache-v06, ou %LOCALAPPDATA%\larp\cache na 1.0.x. O configure grava a pasta própria em dados\bandaid\cache.
  */
 export async function cacheBandaid(pasta: string): Promise<PastaCache[]> {
   const v = await pastaDoIni(pasta, 'cache_dir')
@@ -84,7 +100,9 @@ export async function cacheBandaid(pasta: string): Promise<PastaCache[]> {
     const local = process.env['LOCALAPPDATA'] ?? join(homedir(), 'AppData', 'Local')
     return [
       {
-        caminho: join(local, 'larp', 'cache'),
+        caminho: eh1x(pasta)
+          ? join(local, 'larp', 'cache')
+          : join(local, 'larp-epoch3-frontier', 'cache-v06'),
         rotulo: 'Cache do larp (compartilhado)',
         externa: true,
         compartilhada: true
@@ -141,7 +159,7 @@ export async function cacheBandaidFica(cache: PastaCache): Promise<string | null
 
 /**
  * game-dir.txt do Bandaid: o executável do jogo (não a pasta), como o configure.cmd dele grava
- * (`Set-Content -Encoding utf8`: com BOM e CRLF). O launch.ps1 e o bandaid-launcher leem esse.
+ * (`Set-Content -Encoding utf8`: com BOM e CRLF). O launch.ps1 e o launcher dele leem esse.
  */
 async function gravarGameExe(ctx: ContextoAdaptador, pasta: string): Promise<void> {
   if (!ctx.pastaJogo) return
@@ -152,15 +170,14 @@ async function gravarGameExe(ctx: ContextoAdaptador, pasta: string): Promise<voi
 }
 
 /**
- * Bandaid: o zip tem a pasta `bandaid\` com o bandaid-launcher.exe, os scripts e bin\ (com o
- * Agility SDK, DLSS e FSR: nada a baixar depois). Saves e cache ficam fora da instalação, então
- * cada versão vai numa pasta nova (a anterior fica como volta) levando game-dir.txt, controls.ini
- * e os valores do options.ini.
+ * Bandaid: o zip tem uma pasta com o launcher dele, os scripts e bin\ (com o Agility SDK, DLSS e
+ * FSR: nada a baixar depois). Saves e cache ficam fora da instalação, então cada versão vai numa
+ * pasta nova (a anterior fica como volta) levando game-dir.txt, teclas e os valores do options.ini.
  */
 export const bandaid: Adapter = {
   subpastaZip: 'auto',
   migraPastaNova: true,
-  preservar: [],
+  preservar: ['options.ini', 'controls.ini', 'bindings.ini', 'env.ini', 'game-dir.txt'],
   planejarAtualizacao: pastaNovaComCompleto(
     'pasta nova (saves e cache ficam fora; a versão anterior fica como volta)'
   ),
@@ -169,13 +186,25 @@ export const bandaid: Adapter = {
   async update(ctx, { pasta, anterior }) {
     if (!anterior) return
     ctx.etapa('Trazendo as configurações da versão anterior')
-    for (const f of ['controls.ini', 'game-dir.txt']) {
-      if (!(await existe(join(pasta, f)))) await copiarSeExistir(join(anterior, f), join(pasta, f))
-    }
+    if (!(await existe(join(pasta, 'controls.ini'))))
+      await copiarSeExistir(join(anterior, 'controls.ini'), join(pasta, 'controls.ini'))
+    // O pacote da 0.0.x traz um game-dir.txt só com comentários: o que já tem a pasta vai por cima.
+    const jogo = await lerTexto(join(anterior, 'game-dir.txt'))
+    if (jogo?.split(/\r?\n/).some((l) => l.trim() && !l.trim().startsWith('#')))
+      await copiarSeExistir(join(anterior, 'game-dir.txt'), join(pasta, 'game-dir.txt'))
     const novo = await lerTexto(join(pasta, 'options.ini'))
     const antigo = await lerTexto(join(anterior, 'options.ini'))
+    // Entre a 1.0.x e a 0.0.x só vão as pastas: o launch.ps1 não abre o jogo com um valor que não conhece.
+    const mesmaLinha = eh1x(pasta) === eh1x(anterior)
     if (novo !== null && antigo !== null)
-      await writeFile(join(pasta, 'options.ini'), mesclarOptionsIni(novo, antigo))
+      await writeFile(
+        join(pasta, 'options.ini'),
+        mesclarOptionsIni(novo, antigo, mesmaLinha ? undefined : ['data_dir', 'cache_dir'])
+      )
+    // O pacote da 0.0.x já traz estes: os do usuário vão por cima.
+    if (mesmaLinha && !eh1x(pasta))
+      for (const f of ['bindings.ini', 'env.ini'])
+        await copiarSeExistir(join(anterior, f), join(pasta, f))
   },
 
   async configure(ctx, pasta) {
@@ -183,26 +212,26 @@ export const bandaid: Adapter = {
     await gravarPastasDados(pasta)
   },
 
-  // O bandaid-launcher tem as páginas de imagem e controles e inicia pelo mesmo launch.ps1.
+  // O launcher dele tem as páginas de imagem e controles e inicia pelo mesmo launch.ps1.
   consoles: ['series-s', 'series-x'],
   modos: ['launcher', 'direto'],
   precisaPastaJogo: (modo) => modo === 'direto',
   launch(pasta, op) {
     if (op.modo === 'direto') return lancarScriptLarp(pasta, op.console)
-    return {
-      arquivo: join(pasta, 'bandaid-launcher.exe'),
-      args: [],
-      cwd: pasta,
-      descricao: 'bandaid-launcher.exe',
-      codigoDoJogo: false
-    }
+    const exe = eh1x(pasta) ? LAUNCHER_1X : LAUNCHER
+    return { arquivo: join(pasta, exe), args: [], cwd: pasta, descricao: exe, codigoDoJogo: false }
   },
-  // O bandaid.exe não tem zip-logs nem nv-profile (o ajuste da NVIDIA saiu na 1.0.7).
+  // O núcleo da 1.0.x não tem zip-logs nem nv-profile (o ajuste da NVIDIA saiu na 1.0.7).
   pastasLogs: logsDaPasta,
 
   uninstall: nada,
   mods: modsNaInstalacao,
-  dataPaths: () => ['options.ini', 'controls.ini', 'game-dir.txt'],
+  dataPaths: (pasta) => [
+    'options.ini',
+    'controls.ini',
+    'game-dir.txt',
+    ...(eh1x(pasta) ? [] : ['bindings.ini', 'env.ini'])
+  ],
   pastasCache: cacheBandaid,
   cacheFicaAoDesinstalar: cacheBandaidFica,
   savesExternos: savesBandaid,

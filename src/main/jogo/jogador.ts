@@ -1,5 +1,6 @@
 import { copyFile, mkdir, readdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises'
-import { basename, extname, isAbsolute, join, relative } from 'node:path'
+import { homedir } from 'node:os'
+import { basename, dirname, extname, isAbsolute, join, relative } from 'node:path'
 import type { Projeto } from '@shared/catalog'
 import type { InfoHardware } from '@shared/hardware'
 import type { Instalacao } from '@shared/instalacoes'
@@ -38,6 +39,8 @@ import {
   lerFim,
   novoArquivoLog,
   scriptTerminal,
+  semLinhasDeLog,
+  semUsuario,
   ultimasLinhas,
   type ProcessoIniciado,
   type ResultadoElevado
@@ -92,8 +95,8 @@ export class ErroJogo extends Error {}
 
 const nomes = (ps: { nome: string }[]): string[] => [...new Set(ps.map((p) => p.nome))]
 
-/** Pasta onde o crashes.log do jogo fica (dentro de data\ da instalação). */
-const CRASHES = join('data', '7952987A', 'crashes.log')
+/** Onde o crashes.log do jogo fica, na pasta de dados do projeto. */
+const CRASHES = join('7952987A', 'crashes.log')
 
 /** VRAM até a qual a recomendação é Series S e o shader heap é 1024 MB (README do LarpCity). */
 const VRAM_SERIES_S = 12.5
@@ -139,7 +142,11 @@ export class Jogador {
       configurar: ad.configuracao ? { pendente } : null,
       ajusteNvidia:
         ad.ferramenta?.nvProfile && gpu?.fabricante === 'nvidia'
-          ? { mb: (gpu.vramGb ?? 8) >= VRAM_HEAP_GRANDE ? 2048 : 1024 }
+          ? {
+              mb:
+                ad.ferramenta.shaderHeap?.mb ??
+                ((gpu.vramGb ?? 8) >= VRAM_HEAP_GRANDE ? 2048 : 1024)
+            }
           : null,
       zipLogs: !!ad.ferramenta?.zipLogs,
       precisaPastaJogo: ad.precisaPastaJogo(ad.modos?.[0] ?? 'launcher'),
@@ -439,7 +446,7 @@ export class Jogador {
     const forcado = this.forcadas.delete(`${projeto.id} ${sessao.iniciadoEm}`)
     const crashLog =
       !forcado && codigo !== null && codigo !== 0
-        ? await this.crashLogRecente(inst.pasta, inicio)
+        ? await this.crashLogRecente(projeto, inst.pasta, inicio)
         : null
     if (forcado) {
       fim.forcado = true
@@ -513,7 +520,7 @@ export class Jogador {
     const mb = String(rec.ajusteNvidia.mb)
     const r = await (this.op.elevado ?? executarElevado)(
       exe,
-      ['nv-profile', '--mb', mb],
+      ['nv-profile', '--mb', mb, ...(ad.ferramenta.shaderHeap?.args ?? [])],
       inst.pasta
     )
     if (r.recusado)
@@ -523,7 +530,7 @@ export class Jogador {
       rotulo: `${projeto.id}-nv-profile`,
       timeoutMs: 60_000
     })
-    const estado = ultimasLinhas(leitura.final, 3)
+    const estado = ultimasLinhas(semLinhasDeLog(leitura.final), 3)
     if (r.codigo !== 0)
       return {
         ok: false,
@@ -543,16 +550,22 @@ export class Jogador {
     const inst = await this.instalado(projeto)
     if (!ad.ferramenta?.zipLogs) throw new ErroJogo(`${projeto.nome} não gera zip de logs.`)
     const antes = this.agora().getTime()
-    const r = await this.op.executar(join(inst.pasta, ad.ferramenta.exe), ['zip-logs'], {
-      cwd: inst.pasta,
-      rotulo: `${projeto.id}-zip-logs`,
-      timeoutMs: 5 * 60_000,
-      // O projeto roda o jogo com estes; o zip-logs procura os logs neles.
-      env: ad.ferramenta.ambiente?.(inst.pasta) ?? {
-        LARP_DATA_DIR: join(inst.pasta, 'data'),
-        LARP_CACHE_DIR: join(inst.pasta, 'cache')
-      }
-    })
+    const exe = join(inst.pasta, ad.ferramenta.exe)
+    const copias = ad.ferramenta.logsNaSaida
+      ? await this.emprestarLogs(projeto, join(dirname(exe), 'logs'))
+      : []
+    const r = await this.op
+      .executar(exe, ['zip-logs'], {
+        cwd: inst.pasta,
+        rotulo: `${projeto.id}-zip-logs`,
+        timeoutMs: 5 * 60_000,
+        // O projeto roda o jogo com estes; o zip-logs procura os logs neles.
+        env: ad.ferramenta.ambiente?.(inst.pasta) ?? {
+          LARP_DATA_DIR: join(inst.pasta, 'data'),
+          LARP_CACHE_DIR: join(inst.pasta, 'cache')
+        }
+      })
+      .finally(() => Promise.all(copias.map((c) => rm(c, { force: true }).catch(() => undefined))))
     const citado = /([A-Za-z]:\\[^\r\n"]*?\.zip)/i.exec(await lerFim(r.log, 20_000))?.[1]
     const zip =
       (citado && (await existe(citado)) ? citado : null) ??
@@ -571,6 +584,34 @@ export class Jogador {
       mensagem: 'Zip de logs gerado.',
       caminho: await this.paraPastaLogs(zip, inst, ad)
     }
+  }
+
+  /**
+   * Copia os últimos logs do LauncherVI (3 partidas e 1 preparação) para a pasta que o zip-logs lê
+   * (veja `logsNaSaida`), sem o nome do usuário. Devolve as cópias, para apagar depois.
+   */
+  private async emprestarLogs(projeto: Projeto, destino: string): Promise<string[]> {
+    const origem = join(this.op.pastaLocal, 'logs')
+    const nomes = (await readdir(origem).catch(() => [])).sort() // o carimbo ISO ordena por data
+    const ultimos = (tipo: string, n: number): string[] => {
+      const prefixo = `${tipo}-${projeto.id}-`
+      return nomes
+        .filter((a) => a.startsWith(prefixo) && /^\d{4}-.*\.log$/.test(a.slice(prefixo.length)))
+        .slice(-n)
+    }
+    const copias: string[] = []
+    for (const nome of [...ultimos('jogo', 3), ...ultimos('shaders', 1)]) {
+      const copia = join(destino, nome)
+      try {
+        await mkdir(destino, { recursive: true })
+        const texto = await readFile(join(origem, nome), 'utf8')
+        await writeFile(copia, semUsuario(texto, basename(homedir())))
+        copias.push(copia)
+      } catch {
+        // sem este log no zip
+      }
+    }
+    return copias
   }
 
   /**
@@ -675,8 +716,16 @@ export class Jogador {
   }
 
   /** Fim do crashes.log, só se ele foi escrito depois que o jogo começou. */
-  private async crashLogRecente(pasta: string, inicio: Date): Promise<string | null> {
-    const arquivo = join(pasta, CRASHES)
+  private async crashLogRecente(
+    projeto: Projeto,
+    pasta: string,
+    inicio: Date
+  ): Promise<string | null> {
+    const dados = await this.op
+      .adaptador(projeto)
+      .pastaDados?.(pasta)
+      .catch(() => null)
+    const arquivo = join(dados ?? join(pasta, 'data'), CRASHES)
     try {
       if ((await stat(arquivo)).mtimeMs < inicio.getTime() - 1000) return null
     } catch {
