@@ -374,6 +374,9 @@ export const en: Record<Chave, string> = {
   'cache.rotulo.bandaid': 'Bandaid cache',
   'cache.rotulo.vodka': 'VODKA cache',
   'cache.rotulo.vodkaContinued': 'Vodka Continued cache',
+  'cache.rotulo.tequila': 'Tequila cache',
+  'cache.rotulo.entreVersoes': 'shared between versions',
+  'cache.rotulo.escolhidaNoJogo': 'folder chosen in the game',
   'armazenamento.titulo': 'Storage',
   'armazenamento.explicacao':
     "Where your disk space went: each installed project (install, cache and kept previous version) and the launcher's own folders.",

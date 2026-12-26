@@ -373,6 +373,9 @@ export const pt = {
   'cache.rotulo.bandaid': 'Cache do Bandaid',
   'cache.rotulo.vodka': 'Cache do VODKA',
   'cache.rotulo.vodkaContinued': 'Cache do Vodka Continued',
+  'cache.rotulo.tequila': 'Cache do Tequila',
+  'cache.rotulo.entreVersoes': 'compartilhado entre versões',
+  'cache.rotulo.escolhidaNoJogo': 'pasta escolhida no jogo',
   'armazenamento.titulo': 'Armazenamento',
   'armazenamento.explicacao':
     'Para onde foi o espaço em disco: cada projeto instalado (instalação, cache e versão anterior guardada) e as pastas do próprio launcher.',

@@ -12,7 +12,14 @@ const ROTULOS: Record<string, Chave> = {
   'Cache do larp (compartilhado)': 'cache.rotulo.larp',
   'Cache do Bandaid': 'cache.rotulo.bandaid',
   'Cache do VODKA': 'cache.rotulo.vodka',
-  'Cache do Vodka Continued': 'cache.rotulo.vodkaContinued'
+  'Cache do Vodka Continued': 'cache.rotulo.vodkaContinued',
+  'Cache do Tequila': 'cache.rotulo.tequila'
+}
+
+/** Complementos de `Shaders e pipelines (...)`; os outros são nomes de placa ou de pasta. */
+const COMPLEMENTOS: Record<string, Chave> = {
+  'compartilhado entre versões': 'cache.rotulo.entreVersoes',
+  'pasta escolhida no jogo': 'cache.rotulo.escolhidaNoJogo'
 }
 
 /** Nome do fabricante da placa nos rótulos. */
@@ -68,8 +75,14 @@ export function SecaoCache({
 
   if (!instalado) return null
 
-  const rotulo = (pasta: InfoPastaCache): string =>
-    ROTULOS[pasta.rotulo] ? t(ROTULOS[pasta.rotulo]!) : pasta.rotulo
+  const rotulo = (pasta: InfoPastaCache): string => {
+    const direto = ROTULOS[pasta.rotulo]
+    if (direto) return t(direto)
+    const complemento = /^Shaders e pipelines \((.+)\)$/.exec(pasta.rotulo)?.[1]
+    if (!complemento) return pasta.rotulo
+    const chave = COMPLEMENTOS[complemento]
+    return `${t('cache.rotulo.shaders')} (${chave ? t(chave) : complemento})`
+  }
   const dicaBloqueio =
     bloqueio === 'jogo'
       ? t('cache.bloqueadoJogo')

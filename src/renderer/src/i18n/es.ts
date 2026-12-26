@@ -384,6 +384,9 @@ export const es: Record<Chave, string> = {
   'cache.rotulo.bandaid': 'Caché del Bandaid',
   'cache.rotulo.vodka': 'Caché del VODKA',
   'cache.rotulo.vodkaContinued': 'Caché del Vodka Continued',
+  'cache.rotulo.tequila': 'Caché del Tequila',
+  'cache.rotulo.entreVersoes': 'compartido entre versiones',
+  'cache.rotulo.escolhidaNoJogo': 'carpeta elegida en el juego',
   'armazenamento.titulo': 'Almacenamiento',
   'armazenamento.explicacao':
     'Dónde se fue el espacio del disco: cada proyecto instalado (instalación, caché y versión anterior guardada) y las carpetas del propio launcher.',
