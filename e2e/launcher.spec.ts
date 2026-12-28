@@ -232,3 +232,34 @@ test('Jogar no AURA acompanha o processo e traduz o código de erro', async ({ a
   await expect(janela.locator('section.instalacao')).toContainText('-2005270523')
   await expect(diagnostico).toContainText(/Device Removed|removid/i)
 })
+
+test('a foto do destaque fica na coluna dela mesmo com o texto do cartão alto', async ({ amb }) => {
+  const { app, janela } = await amb.abrir()
+  const destaque = janela.locator('article.cartao-projeto.destaque')
+  // O guia da primeira execução pode abrir por cima: o cartão só precisa estar na página.
+  await destaque.waitFor({ state: 'attached' })
+
+  for (const [largura, altura] of [
+    [1000, 640],
+    [1280, 800],
+    [1900, 1000]
+  ] as const) {
+    await app.evaluate(
+      ({ BrowserWindow }, t) => BrowserWindow.getAllWindows()[0]!.setContentSize(t[0], t[1]),
+      [largura, altura] as const
+    )
+    await expect
+      .poll(async () => Math.abs((await janela.evaluate<number>('innerWidth')) - largura))
+      .toBeLessThanOrEqual(2)
+    for (const corpoMinimo of ['0px', '700px']) {
+      await destaque.locator('.corpo-cartao').evaluate((el, minimo) => {
+        el.style.minHeight = minimo
+      }, corpoMinimo)
+      const capa = (await destaque.locator('.capa').boundingBox())!
+      const coluna = (await destaque.locator('.capa-botao').boundingBox())!
+      const caso = `janela ${largura}, corpo mínimo ${corpoMinimo}`
+      expect(Math.abs(capa.width - coluna.width), `largura: ${caso}`).toBeLessThan(1)
+      expect(Math.abs(capa.height - coluna.height), `altura: ${caso}`).toBeLessThan(1)
+    }
+  }
+})
