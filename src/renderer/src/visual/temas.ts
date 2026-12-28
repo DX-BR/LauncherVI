@@ -47,7 +47,13 @@ const TEMAS: Record<string, TemaProjeto> = {
     brilho: '#f3ff8a',
     lema: 'RTX · RX · ARC · FRAME GEN'
   },
-  mothercore: { de: '#8a5cff', para: '#0a1f3d', brilho: '#c0a6ff', lema: 'DXIL NATIVO · BETA' }
+  mothercore: { de: '#8a5cff', para: '#0a1f3d', brilho: '#c0a6ff', lema: 'DXIL NATIVO · BETA' },
+  pinga: {
+    de: '#ff9d5c',
+    para: '#4b2a7a',
+    brilho: '#ffc08a',
+    lema: 'RX 470 · 480 · 570 · 580 · 590'
+  }
 }
 
 const RESERVA: Omit<TemaProjeto, 'lema'>[] = [

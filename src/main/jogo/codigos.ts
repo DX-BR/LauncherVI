@@ -49,7 +49,8 @@ const NUCLEO: Partial<Record<Adaptador, string>> = {
   victorybogdy: 'victory-amd.exe',
   victorysuspect: 'victory-suspect.exe',
   stivenlvdk: 'bin\\lvdknvidia.exe',
-  'larp-more-better': 'larp.exe'
+  'larp-more-better': 'larp.exe',
+  pinga: 'PINGA\\engine\\amd\\larp.exe'
 }
 
 function corrigirGpuErrada(ctx: ContextoDiagnostico): string[] {

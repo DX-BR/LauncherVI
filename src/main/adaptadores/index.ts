@@ -14,6 +14,7 @@ import type { Adapter } from './tipos'
 import { victorybogdy } from './victorybogdy'
 import { victorysuspect } from './victorysuspect'
 import { mothercore } from './mothercore'
+import { pinga } from './pinga'
 import { tequila, vodka, vodkaContinued } from './vodka'
 
 const ADAPTADORES: Record<NomeAdaptador, Adapter> = {
@@ -33,7 +34,8 @@ const ADAPTADORES: Record<NomeAdaptador, Adapter> = {
   victorybogdy,
   victorysuspect,
   tequila,
-  mothercore
+  mothercore,
+  pinga
 }
 
 export function adaptadorDe(nome: NomeAdaptador): Adapter {

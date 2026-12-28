@@ -73,6 +73,8 @@ const ASSETS_REAIS: Record<string, string[]> = {
   // Coletados em 20/12/2026 (tequila v0.5.1; mothercore v0.3.6.2 e v0.4.0-beta: só exes soltos).
   tequila: ['tequila-win64.zip', 'SHA256SUMS.txt'],
   mothercore: ['mothercore.exe', 'mothercore-launcher.exe'],
+  // Coletados em 27/12/2026 (v0.1 a v0.1.4).
+  pinga: ['PINGA-0.1.4.zip', 'PINGA-0.1.zip', 'PINGA-0.1-native-source.zip'],
   // Coletados em 17/12/2026 (v0.6.0 a v0.6.3; no gtahub.st o zip da v0.6.3 vem em 3 partes .001-.003).
   // Os da v0.7.0 à v0.9.0, em 26/12/2026: o `dropin` só tem os arquivos que mudaram.
   'larp-more-better': [
@@ -215,6 +217,7 @@ const ESPERADO: Record<string, Record<string, { completo: string[]; atualizacao?
   },
   tequila: { padrao: { completo: ['tequila-win64.zip'] } },
   mothercore: { padrao: { completo: ['mothercore.exe'] } },
+  pinga: { padrao: { completo: ['PINGA-0.1.4.zip', 'PINGA-0.1.zip'] } },
   'larp-more-better': {
     padrao: {
       completo: [
@@ -267,7 +270,7 @@ const casam = (regex: string, nomes: string[]): string[] =>
 describe('catálogo embutido', () => {
   const catalogo = carregarCatalogo()
 
-  it('é válido e tem os 17 projetos', () => {
+  it('é válido e tem os 18 projetos', () => {
     expect(catalogo.projetos.map((p) => p.id)).toEqual([
       'larpcity',
       'delusion',
@@ -285,7 +288,8 @@ describe('catálogo embutido', () => {
       'victorybogdy',
       'victorysuspect',
       'tequila',
-      'mothercore'
+      'mothercore',
+      'pinga'
     ])
     expect(catalogo.projetos.filter((p) => p.experimental).map((p) => p.id)).toEqual([
       'larpcity-neo',
@@ -294,7 +298,8 @@ describe('catálogo embutido', () => {
       'kelvaroq',
       'victorybogdy',
       'victorysuspect',
-      'mothercore'
+      'mothercore',
+      'pinga'
     ])
   })
 

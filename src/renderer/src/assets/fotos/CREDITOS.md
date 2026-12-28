@@ -22,5 +22,6 @@ Todas do [Unsplash](https://unsplash.com), sob a [Licença Unsplash](https://uns
 | `victorysuspect.jpg`   | [Neon do Colony Hotel, Ocean Drive](https://unsplash.com/photos/SZU1I_shDmU)                  | [Marcelo Cidrack](https://unsplash.com/@marcelocidrack) |
 | `tequila.jpg`          | [Torre de salva-vidas ao nascer do sol, Miami Beach](https://unsplash.com/photos/kKOZ5RejocI) | [Ryan Parker](https://unsplash.com/@dryanparker)        |
 | `mothercore.jpg`       | [Prédios de Brickell à noite, Miami](https://unsplash.com/photos/3tLP1Lu96KY)                 | [Valeriia Neganova](https://unsplash.com/@neganova)     |
+| `pinga.jpg`            | [Salva-vidas lilás no fim de tarde, Miami Beach](https://unsplash.com/photos/ME_wjTrgsOI)     | [Nik Iurev](https://unsplash.com/@lastoops)             |
 
 Nenhuma imagem, logo ou fonte da Rockstar Games é usada.

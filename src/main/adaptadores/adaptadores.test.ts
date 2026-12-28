@@ -86,6 +86,7 @@ describe('outros adaptadores', () => {
     expect(modo('gimzzylarp')).toBe('pasta-nova')
     expect(modo('tequila')).toBe('por-cima')
     expect(modo('mothercore')).toBe('por-cima')
+    expect(modo('pinga')).toBe('pasta-nova')
   })
   it('VODKA usa as pastas de saves do vodka-launcher (%APPDATA%\\app.skuza.vodka)', () => {
     const c = adaptadorDe('vodka').launch(join('apps', 'vodka'), {
@@ -1261,5 +1262,93 @@ describe('VIctory Suspect', () => {
     expect(ler({ phase: 'starting', done: 0, total: 0 })).toBeNull()
     expect(lerProgressoSuspect('{"phase":"pre')).toBeNull()
     expect(lerProgressoSuspect('null')).toBeNull()
+  })
+})
+
+import { lerJogoPinga } from './pinga'
+
+describe('PINGA', () => {
+  const ad = adaptadorDe('pinga')
+
+  /** LOCALAPPDATA e ProgramData num temporário: nada do usuário é lido. */
+  async function isolado(fn: (dir: string) => Promise<void>): Promise<void> {
+    const dir = await mkdtemp(join(tmpdir(), 'lvi-pinga-'))
+    vi.stubEnv('LOCALAPPDATA', join(dir, 'local'))
+    vi.stubEnv('ProgramData', join(dir, 'programdata'))
+    try {
+      await fn(dir)
+    } finally {
+      vi.unstubAllEnvs()
+      await rm(dir, { recursive: true, force: true })
+    }
+  }
+  const ctx = (pastaJogo: string | null, avisos: string[] = []) =>
+    ({ pastaJogo, avisar: (t: string) => avisos.push(t) }) as unknown as Parameters<
+      typeof ad.configure
+    >[0]
+
+  it('abre pelo PINGA.exe, sem gerenciador de mods', () => {
+    const c = ad.launch('X', { console: 'series-s', modo: 'launcher', pastaJogo: null })
+    expect(c).toMatchObject({ arquivo: join('X', 'PINGA.exe'), args: [], codigoDoJogo: false })
+    expect(ad.mods).toBeUndefined()
+  })
+
+  it('saves em %LOCALAPPDATA%\\PINGA; logs e caches na instalação', async () => {
+    await isolado(async (dir) => {
+      const dados = join(dir, 'local', 'PINGA', 'data')
+      expect(await ad.pastaDados!('X')).toBe(dados)
+      expect(await ad.savesExternos!('X')).toEqual([
+        { caminho: dados, nome: 'pinga-data', doLauncher: false }
+      ])
+      expect(ad.pastasLogs('X')).toEqual([join('X', 'PINGA', 'logs')])
+      expect((await ad.pastasCache('X')).map((c) => c.caminho)).toEqual([
+        join('X', 'PINGA', 'cache-radv'),
+        join('X', 'PINGA', 'cache')
+      ])
+    })
+  })
+
+  it('grava a pasta do jogo no pinga.ini sem BOM e sem mexer no resto', async () => {
+    await isolado(async (dir) => {
+      const ini = join(dir, 'PINGA', 'pinga.ini')
+      await ad.configure(ctx(null), dir)
+      await expect(readFile(ini)).rejects.toThrow()
+      await ad.configure(ctx('D:\\Jogos\\Meu = Jogo'), dir)
+      expect(await readFile(ini, 'utf8')).toBe('game = D:\\Jogos\\Meu = Jogo\r\n')
+      await writeFile(ini, 'game = C:\\a\r\ndriver = on\r\ndriver_tried = yes\r\n')
+      await ad.configure(ctx('D:\\b'), dir)
+      expect(await readFile(ini, 'utf8')).toBe(
+        'game = D:\\b\r\ndriver = on\r\ndriver_tried = yes\r\n'
+      )
+    })
+  })
+
+  it('versão nova: leva a pasta do jogo, e o driver próprio é testado de novo', async () => {
+    await isolado(async (dir) => {
+      const [anterior, pasta] = [join(dir, 'v1'), join(dir, 'v2')]
+      await mkdir(join(anterior, 'PINGA'), { recursive: true })
+      await writeFile(
+        join(anterior, 'PINGA', 'pinga.ini'),
+        'game = D:\\Jogo\r\ndriver = on\r\ndriver_tried = yes\r\n'
+      )
+      await ad.update(ctx(null), { pasta, modo: 'pasta-nova', anterior })
+      expect(await readFile(join(pasta, 'PINGA', 'pinga.ini'), 'utf8')).toBe('game = D:\\Jogo\r\n')
+      expect(lerJogoPinga('game = \r\ndriver = off\r\n')).toBeNull()
+      expect(lerJogoPinga('')).toBeNull()
+    })
+  })
+
+  it('desinstalar avisa do Resizable BAR só se o PINGA já mexeu nele', async () => {
+    await isolado(async (dir) => {
+      const avisos: string[] = []
+      await ad.uninstall(ctx(null, avisos), [])
+      expect(avisos).toEqual([])
+      const registros = join(dir, 'programdata', 'PINGA', 'registry-backup')
+      await mkdir(registros, { recursive: true })
+      await writeFile(join(registros, 'card-before-1.txt'), 'x')
+      await ad.uninstall(ctx(null, avisos), [])
+      expect(avisos).toHaveLength(1)
+      expect(avisos[0]).toContain('Resizable BAR')
+    })
   })
 })

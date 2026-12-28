@@ -110,6 +110,21 @@ describe('compatibilidade', () => {
     expect(avaliar('victorysuspect', RX_7800).nivel).toBe('incompativel')
   })
 
+  it('PINGA: só as Radeon RX 470 a 590', () => {
+    for (const nome of [
+      'Radeon RX 580 Series',
+      'Radeon (TM) RX 480 Graphics',
+      'AMD Radeon RX 590 GME',
+      'Radeon RX 580 2048SP',
+      'Radeon RX 570X'
+    ])
+      expect(avaliar('pinga', pc(nome, 'amd', 7.98)).nivel, nome).toBe('ok')
+    expect(avaliar('pinga', pc('Radeon RX 570 Series', 'amd', 3.98)).nivel).toBe('ok')
+    for (const nome of ['AMD Radeon RX 5700 XT', 'Radeon RX 560 Series', 'AMD Radeon RX 7800 XT'])
+      expect(avaliar('pinga', pc(nome, 'amd', 8)).nivel, nome).toBe('incompativel')
+    expect(avaliar('pinga', RTX_3060).nivel).toBe('incompativel')
+  })
+
   it('VODKA sem AVX2: incompatível; AVX2 desconhecido não acusa nada', () => {
     expect(avaliar('vodka', { ...RTX_3060, avx2: false }).motivos).toEqual([
       'Precisa de um processador com AVX2.'
