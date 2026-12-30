@@ -119,7 +119,7 @@ export class ClienteEspelho {
     }
     let releases: ReleaseGh[]
     try {
-      releases = await this.buscar(espelho)
+      releases = await this.buscar(espelho, hashes?.arquivo)
     } catch (e) {
       const motivo = (e as Error).message
       if (!cache) throw new ErroEspelho(motivo)
@@ -164,8 +164,13 @@ export class ClienteEspelho {
     return { releases: corpo.data, total: Number.isFinite(total) && total > 0 ? total : null }
   }
 
-  private async buscar(espelho: Espelho): Promise<ReleaseGh[]> {
+  private async buscar(espelho: Espelho, arquivoHashes?: RegExp): Promise<ReleaseGh[]> {
     const prefixo = prefixoDownloadEspelho(espelho)
+    // O Coroq publica o arquivo de hashes como link para um branch do próprio repositório. Só ele
+    // pode vir de lá: é texto lido na hora, nunca um pacote.
+    const prefixoRaw = `${espelho.url}/${espelho.repo}/raw/`
+    const aceito = (nome: string, url: string): boolean =>
+      url.startsWith(prefixo) || (!!arquivoHashes?.test(nome) && url.startsWith(prefixoRaw))
     // A primeira página diz o total (X-Total-Count); as outras vêm em paralelo.
     const primeira = await this.pagina(espelho, 1)
     const todas = [...primeira.releases]
@@ -198,7 +203,7 @@ export class ClienteEspelho {
         url: r.html_url,
         // Asset fora do espelho (link externo) não é baixado.
         assets: r.assets
-          .filter((a) => a.browser_download_url.startsWith(prefixo))
+          .filter((a) => aceito(a.name, a.browser_download_url))
           .map((a) => ({
             nome: a.name,
             tamanho: a.size,

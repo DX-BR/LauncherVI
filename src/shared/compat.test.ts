@@ -110,6 +110,30 @@ describe('compatibilidade', () => {
     expect(avaliar('victorysuspect', RX_7800).nivel).toBe('incompativel')
   })
 
+  it('Coroq: GTX 10, RX 5000, Arc ou mais nova; as anteriores não servem', () => {
+    const nivel = (nome: string, f: FabricanteGpu) => avaliar('coroq', pc(nome, f, 8)).nivel
+    for (const placa of [GTX_1660, RTX_3070, RX_7800, ARC_A770])
+      expect(avaliar('coroq', placa).nivel, placa.gpus[0]?.nome).toBe('ok')
+    for (const [nome, f] of [
+      ['NVIDIA GeForce GTX 1050 Ti', 'nvidia'],
+      ['NVIDIA GeForce RTX 5090', 'nvidia'],
+      ['AMD Radeon RX 5500 XT', 'amd'],
+      ['AMD Radeon RX 9070 XT', 'amd'],
+      ['AMD Radeon 780M Graphics', 'amd']
+    ] as const)
+      expect(nivel(nome, f), nome).toBe('ok')
+    for (const [nome, f] of [
+      ['NVIDIA GeForce GTX 970', 'nvidia'],
+      ['NVIDIA GeForce GTX 980M', 'nvidia'],
+      ['Radeon RX 580 Series', 'amd'],
+      ['AMD Radeon RX 480 Graphics', 'amd'],
+      ['AMD Radeon RX Vega 56', 'amd'],
+      ['AMD Radeon R9 390 Series', 'amd'],
+      ['Intel(R) UHD Graphics 770', 'intel']
+    ] as const)
+      expect(nivel(nome, f), nome).toBe('incompativel')
+  })
+
   it('PINGA: só as Radeon RX 470 a 590', () => {
     for (const nome of [
       'Radeon RX 580 Series',

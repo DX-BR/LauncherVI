@@ -75,6 +75,16 @@ const ASSETS_REAIS: Record<string, string[]> = {
   mothercore: ['mothercore.exe', 'mothercore-launcher.exe'],
   // Coletados em 27/12/2026 (v0.1 a v0.1.4).
   pinga: ['PINGA-0.1.4.zip', 'PINGA-0.1.zip', 'PINGA-0.1-native-source.zip'],
+  // Coletados em 30/12/2026 (v1.6.1 e v1.5.1). O `Coroq-windows-x64.zip` é o mesmo pacote repetido.
+  coroq: [
+    'Coroq-1.6.1-windows-x64.zip',
+    'Coroq-1.5.1-windows-x64.zip',
+    'Coroq-windows-x64.zip',
+    'CoroqSetup.exe',
+    'launcher-update-1.5.0-to-1.6.1.zip',
+    'SHA256SUMS.txt',
+    'changelog.json'
+  ],
   // Coletados em 17/12/2026 (v0.6.0 a v0.6.3; no gtahub.st o zip da v0.6.3 vem em 3 partes .001-.003).
   // Os da v0.7.0 à v0.9.0, em 26/12/2026: o `dropin` só tem os arquivos que mudaram.
   'larp-more-better': [
@@ -227,6 +237,9 @@ const ESPERADO: Record<string, Record<string, { completo: string[]; atualizacao?
   tequila: { padrao: { completo: ['tequila-win64.zip'] } },
   mothercore: { padrao: { completo: ['mothercore.exe'] } },
   pinga: { padrao: { completo: ['PINGA-0.1.4.zip', 'PINGA-0.1.zip'] } },
+  coroq: {
+    padrao: { completo: ['Coroq-1.6.1-windows-x64.zip', 'Coroq-1.5.1-windows-x64.zip'] }
+  },
   'larp-more-better': {
     padrao: {
       completo: [
@@ -282,7 +295,7 @@ const casam = (regex: string, nomes: string[]): string[] =>
 describe('catálogo embutido', () => {
   const catalogo = carregarCatalogo()
 
-  it('é válido e tem os 18 projetos', () => {
+  it('é válido e tem os 19 projetos', () => {
     expect(catalogo.projetos.map((p) => p.id)).toEqual([
       'larpcity',
       'delusion',
@@ -301,7 +314,8 @@ describe('catálogo embutido', () => {
       'victorysuspect',
       'tequila',
       'mothercore',
-      'pinga'
+      'pinga',
+      'coroq'
     ])
     expect(catalogo.projetos.filter((p) => p.experimental).map((p) => p.id)).toEqual([
       'larpcity-neo',
@@ -311,7 +325,8 @@ describe('catálogo embutido', () => {
       'victorybogdy',
       'victorysuspect',
       'mothercore',
-      'pinga'
+      'pinga',
+      'coroq'
     ])
   })
 

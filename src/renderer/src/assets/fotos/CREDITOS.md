@@ -23,5 +23,6 @@ Todas do [Unsplash](https://unsplash.com), sob a [Licença Unsplash](https://uns
 | `tequila.jpg`          | [Torre de salva-vidas ao nascer do sol, Miami Beach](https://unsplash.com/photos/kKOZ5RejocI) | [Ryan Parker](https://unsplash.com/@dryanparker)        |
 | `mothercore.jpg`       | [Prédios de Brickell à noite, Miami](https://unsplash.com/photos/3tLP1Lu96KY)                 | [Valeriia Neganova](https://unsplash.com/@neganova)     |
 | `pinga.jpg`            | [Salva-vidas lilás no fim de tarde, Miami Beach](https://unsplash.com/photos/ME_wjTrgsOI)     | [Nik Iurev](https://unsplash.com/@lastoops)             |
+| `coroq.jpg`            | [Miami Beach vista do alto ao entardecer](https://unsplash.com/photos/hB2R47qB8yA)            | [Jairo Gonzalez](https://unsplash.com/@jair0g0nza)      |
 
 Nenhuma imagem, logo ou fonte da Rockstar Games é usada.

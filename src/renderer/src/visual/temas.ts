@@ -53,6 +53,12 @@ const TEMAS: Record<string, TemaProjeto> = {
     para: '#4b2a7a',
     brilho: '#ffc08a',
     lema: 'RX 470 · 480 · 570 · 580 · 590'
+  },
+  coroq: {
+    de: '#e08a4a',
+    para: '#123a4a',
+    brilho: '#ffb887',
+    lema: 'GTX 10+ · RX 5000+ · ARC'
   }
 }
 

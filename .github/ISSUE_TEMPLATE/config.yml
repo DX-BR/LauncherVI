@@ -36,6 +36,9 @@ contact_links:
   - name: Problema no PINGA
     url: https://git.gtahub.st/coquinho93/pinga/issues
     about: Problemas dentro do PINGA vão para o repositório dele.
+  - name: Problema no Coroq
+    url: https://git.gtahub.st/InternalEXE/coroq/issues
+    about: Problemas dentro do Coroq vão para o repositório dele.
   - name: Problema no AURA
     url: https://github.com/nogueiraaaabb/aura/issues
     about: Problemas dentro do AURA vão para o repositório dele.

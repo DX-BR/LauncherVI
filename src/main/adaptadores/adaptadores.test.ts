@@ -985,6 +985,80 @@ describe('Kelvaroq', () => {
   })
 })
 
+describe('Coroq', () => {
+  const ad = adaptadorDe('coroq')
+
+  /** APPDATA e LOCALAPPDATA num temporário: nada do usuário é lido. */
+  async function isolado(fn: (pasta: string, dir: string) => Promise<void>): Promise<void> {
+    const dir = await mkdtemp(join(tmpdir(), 'lvi-coroq-'))
+    vi.stubEnv('APPDATA', join(dir, 'roaming'))
+    vi.stubEnv('LOCALAPPDATA', join(dir, 'local'))
+    try {
+      const pasta = join(dir, 'apps', 'v1.6.1')
+      await mkdir(pasta, { recursive: true })
+      await fn(pasta, dir)
+    } finally {
+      vi.unstubAllEnvs()
+      await rm(dir, { recursive: true, force: true })
+    }
+  }
+
+  it('cada versão vai para uma pasta nova e o launcher próprio é aberto', () => {
+    expect(ad.planejarAtualizacao(inst('v1.5.1'), nova('v1.6.1')).modo).toBe('pasta-nova')
+    expect(ad.consoles).toEqual([])
+    expect(ad.mods).toBeUndefined()
+    const c = ad.launch('C:\\apps\\coroq', {
+      console: 'series-x',
+      modo: 'launcher',
+      pastaJogo: null
+    })
+    expect(c).toMatchObject({ arquivo: join('C:\\apps\\coroq', 'Coroq.exe'), codigoDoJogo: false })
+  })
+
+  it('lê a versão do próprio pacote (o launcher deles se atualiza sozinho)', async () => {
+    await isolado(async (pasta) => {
+      expect(await ad.lerVersao!(pasta)).toBeNull()
+      await writeFile(join(pasta, 'RELEASE_NOTES.md'), '# Coroq 1.6.1\n\nStable channel\n')
+      expect(await ad.lerVersao!(pasta)).toBe('v1.6.1')
+      // Um não é confundido com o outro.
+      expect(await adaptadorDe('kelvaroq').lerVersao!(pasta)).toBeNull()
+    })
+  })
+
+  it('saves, cache e logs ficam em %APPDATA% e %LOCALAPPDATA%\\Coroq', async () => {
+    await isolado(async (pasta, dir) => {
+      const local = join(dir, 'local', 'Coroq')
+      expect(ad.pastasLogs(pasta)).toEqual([join(dir, 'roaming', 'Coroq')])
+      expect(await ad.pastaDados!(pasta)).toBe(join(local, 'data'))
+      expect(await ad.savesExternos!(pasta)).toEqual([
+        { caminho: join(local, 'data'), nome: 'coroq-data', doLauncher: false }
+      ])
+      expect(await ad.pastasCache(pasta)).toMatchObject([
+        { caminho: join(local, 'cache'), externa: true, compartilhada: true }
+      ])
+    })
+  })
+
+  it('modo portátil: tudo sai da instalação, e saves e configurações vão para a versão nova', async () => {
+    await isolado(async (pasta) => {
+      const local = join('portable', 'Local', 'Coroq')
+      await mkdir(join(pasta, local), { recursive: true })
+      expect(ad.pastasLogs(pasta)).toEqual([join(pasta, 'portable', 'Roaming', 'Coroq')])
+      expect(await ad.pastaDados!(pasta)).toBe(join(pasta, local, 'data'))
+      expect(await ad.savesExternos!(pasta)).toEqual([])
+      expect(await ad.pastasCache(pasta)).toMatchObject([
+        { caminho: join(pasta, local, 'cache'), externa: false }
+      ])
+      expect(ad.dataPaths(pasta)).toEqual([
+        join('portable', 'Roaming', 'Coroq'),
+        join(local, 'data'),
+        join(local, 'mods'),
+        join('portable', 'Screenshots')
+      ])
+    })
+  })
+})
+
 import { saidaDaPreparacao } from './victorybogdy'
 
 describe('VIctory Bogdy', () => {

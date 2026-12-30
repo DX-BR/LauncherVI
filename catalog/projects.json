@@ -996,6 +996,52 @@
         "repo": "https://git.gtahub.st/coquinho93/pinga",
         "releases": "https://git.gtahub.st/coquinho93/pinga/releases"
       }
+    },
+    {
+      "id": "coroq",
+      "nome": "Coroq",
+      "descricao": "Fork do Kelvaroq com launcher próprio em nove idiomas: biblioteca de jogos, ajustes sugeridos para a sua placa, preparo de shaders, mods, benchmark e menu F10 no jogo. Tem DLSS, FSR e XeSS com geração de quadros e o Coroq Flow, que desenha um quadro a mais entre dois do jogo.",
+      "repo": "InternalEXE/coroq",
+      "licenca": "GPL-3.0-or-later",
+      "experimental": true,
+      "adaptador": "coroq",
+      "requisitos": {
+        "gpu": ["nvidia", "amd", "intel"],
+        "gpuModelo": {
+          "regex": "^(?!.*(?:\\bGTX?\\s*[2-9]\\d{2}M?\\b|\\bRX\\s*[45]\\d{2}[DX]?\\b|\\bR[579]\\s|\\bVega\\b|\\bU?HD\\s+Graphics|\\bIris\\b))",
+          "descricao": "uma GeForce GTX 10, Radeon RX 5000, Intel Arc ou mais nova"
+        },
+        "ramRecomendadaGb": 16,
+        "avx2": true,
+        "observacao": "Placa com Direct3D 12 Shader Model 6.6 e enhanced barriers: GTX 10, RX 5000, Intel Arc ou mais nova, de preferência com 8 GB. Os autores só testam em GeForce RTX, e há relatos de travamento em Radeon e GTX 10. Em placas NVIDIA o launcher dele cria um perfil no driver e pede administrador: antes de desinstalar, desligue \"Keep the NVIDIA profile up to date\" em Settings › This PC. Os mods se instalam pela tela dele. Saves e cache ficam em %LOCALAPPDATA%\\Coroq. Hospedado só no git.gtahub.st."
+      },
+      "variantes": [
+        {
+          "id": "padrao",
+          "nome": "Windows x64",
+          "asset": "^Coroq-\\d+(?:\\.\\d+)+-windows-x64\\.zip$"
+        }
+      ],
+      "fonte": {
+        "tipo": "gitea",
+        "url": "https://git.gtahub.st"
+      },
+      "hashes": {
+        "v1.6.1": {
+          "Coroq-1.6.1-windows-x64.zip": "8a80ceac2faece93837e7eab1fa7cbe86a84cdb28b2f2a39f023dffe2bf156c8"
+        },
+        "v1.5.1": {
+          "Coroq-1.5.1-windows-x64.zip": "07a459f5ff1178980f0df920d78e66fa2591e2ed7efe9b5347599a7721a0d8a3"
+        }
+      },
+      "checksum": {
+        "arquivo": "^SHA256SUMS\\.txt$"
+      },
+      "links": {
+        "repo": "https://git.gtahub.st/InternalEXE/coroq",
+        "releases": "https://git.gtahub.st/InternalEXE/coroq/releases",
+        "comunidade": "https://fluxer.gg/ofsm2vQL"
+      }
     }
   ]
 }

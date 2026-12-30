@@ -7,7 +7,7 @@ Launcher para Windows que instala, atualiza e inicia os projetos baseados no `la
 > **In English:** LauncherVI is a Windows launcher that installs, updates and starts the community
 > projects built on `larp` (LarpCity, Delusion, DropItLikeItsHot, VODKA, Vodka Continued,
 > Clancy, Bandaid, LarpCity Neo, StivenLVDK, AURA, larp-more-better, GimzzyLarp, Kelvaroq, VIctory Bogdy,
-> VIctory Suspect, Tequila, Mothercore and PINGA).
+> VIctory Suspect, Tequila, Mothercore, PINGA and Coroq).
 > It downloads each project's public GitHub release, checks its SHA-256 and points it at the game folder you
 > already have. It does not ship any game files. Download the installer from
 > [Releases](https://github.com/DX-BR/LauncherVI/releases/latest); the app is available in Portuguese, English and Spanish.
@@ -86,8 +86,9 @@ para o repositório dele.
 | Tequila          | [recompdev/tequila](https://github.com/recompdev/tequila)                                 | GPL-3.0          |
 | Mothercore       | [motherforge/mothercore](https://github.com/motherforge/mothercore)                       | GPL-3.0          |
 | PINGA            | [coquinho93/pinga](https://git.gtahub.st/coquinho93/pinga)                                | GPL-3.0-or-later |
+| Coroq            | [InternalEXE/coroq](https://git.gtahub.st/InternalEXE/coroq)                              | GPL-3.0-or-later |
 
-Todos, exceto o Kelvaroq, o VIctory Bogdy e o Mothercore (motores próprios), derivam do `larp`, a camada de compatibilidade Xbox Series → Windows D3D12. As fotos das capas têm
+Todos, exceto o Kelvaroq, o Coroq, o VIctory Bogdy e o Mothercore (motores próprios), derivam do `larp`, a camada de compatibilidade Xbox Series → Windows D3D12. As fotos das capas têm
 os créditos em [`src/renderer/src/assets/fotos/CREDITOS.md`](src/renderer/src/assets/fotos/CREDITOS.md).
 O LauncherVI também é GPL-3.0-or-later.
 
@@ -102,6 +103,7 @@ O LauncherVI também é GPL-3.0-or-later.
 | `%APPDATA%\app.tequila.launcher\`              | O mesmo para o Tequila, que usa o launcher dele com uma pasta própria.                                                                                                          |
 | `%LOCALAPPDATA%\Suspect\`                      | Saves e configuração (`data\`), cache (`suspect-cache-2\`) e logs do VIctory Suspect, na mesma pasta do launcher dele (`VIctorySuspect\` para quem já jogava antes da 3.0).     |
 | `%LOCALAPPDATA%\PINGA\`                        | Saves e configuração do PINGA (`data\`), na mesma pasta do launcher dele. O cache e os logs ficam na instalação.                                                                |
+| `%LOCALAPPDATA%\Coroq\`                        | Saves (`data\`), cache e mods do Coroq; as configurações e os logs dele ficam em `%APPDATA%\Coroq\`. No modo portátil, tudo vai para a instalação.                              |
 | `%LOCALAPPDATA%\LauncherVI\backups\<projeto>\` | Backups dos saves (os 10 mais novos de cada projeto), feitos antes de atualizar, reparar, trocar de versão, apagar a versão anterior e desinstalar.                             |
 | `%LOCALAPPDATA%\LauncherVI\downloads\`         | Downloads em andamento (`.part`). O zip sai depois de instalado.                                                                                                                |
 | `%LOCALAPPDATA%\LauncherVI\cache\`             | Respostas da API do GitHub e do espelho, para abrir rápido e funcionar sem internet.                                                                                            |

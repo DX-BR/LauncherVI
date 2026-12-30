@@ -21,7 +21,8 @@ export const ADAPTADORES = [
   'victorysuspect',
   'tequila',
   'mothercore',
-  'pinga'
+  'pinga',
+  'coroq'
 ] as const
 
 const fabricante = z.enum(FABRICANTES_GPU)

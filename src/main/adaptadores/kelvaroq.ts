@@ -7,10 +7,13 @@ import type { Adapter } from './tipos'
 export const pastaKelvaroq = (): string =>
   join(process.env['APPDATA'] ?? join(homedir(), 'AppData', 'Roaming'), 'Kelvaroq')
 
-/** Primeira linha do `RELEASE_NOTES.md` (`# Kelvaroq 0.3.1-test.46`) → `v0.3.1-test.46`, a tag. */
-export function lerVersaoNotas(texto: string): string | null {
-  const v = /^\s*#\s*Kelvaroq\s+(\d[\w.+-]*)/i.exec(texto.replace(/^\uFEFF/, ''))?.[1]
-  return v ? `v${v}` : null
+/**
+ * Primeira linha do `RELEASE_NOTES.md` (`# Kelvaroq 0.3.1-test.46`) → `v0.3.1-test.46`, a tag.
+ * `nome`: o do projeto (o Coroq, fork deste, escreve igual).
+ */
+export function lerVersaoNotas(texto: string, nome = 'Kelvaroq'): string | null {
+  const m = /^\s*#\s*(\w+)\s+(\d[\w.+-]*)/.exec(texto.replace(/^\uFEFF/, ''))
+  return m && m[1]!.toLowerCase() === nome.toLowerCase() ? `v${m[2]}` : null
 }
 
 /**

@@ -298,6 +298,26 @@ describe('hashes publicados pelo autor (projeto com fonte)', () => {
     expect(r.releases[0]?.hashes).toEqual({ 'a.zip': SHA })
   })
 
+  it('aceita o arquivo de hashes num branch do próprio repositório (Coroq), e só ele', async () => {
+    const rel = releaseGitea('v2', ['a.zip'])
+    const raw = (repo: string, nome: string) => ({
+      name: nome,
+      size: 0,
+      browser_download_url: `https://git.exemplo.org/${repo}/raw/branch/downloads/v2/${nome}`
+    })
+    const consultarCom = async (extras: ReturnType<typeof raw>[]) => {
+      await rm(pasta, { recursive: true, force: true })
+      fetchFalso.mockResolvedValueOnce(json([{ ...rel, assets: [...rel.assets, ...extras] }]))
+      return (await consultar()).releases[0]!
+    }
+    const proprio = await consultarCom([raw(ESPELHO.repo, HASHES), raw(ESPELHO.repo, 'b.zip')])
+    expect(proprio.assets.map((x) => x.nome)).toEqual(['a.zip', HASHES])
+    expect(proprio.hashes).toEqual({ 'a.zip': SHA })
+    const alheio = await consultarCom([raw('outro/repo', HASHES)])
+    expect(alheio.assets.map((x) => x.nome)).toEqual(['a.zip'])
+    expect(alheio.hashes).toBeUndefined()
+  })
+
   it('falha no arquivo não derruba a lista e é tentada de novo na consulta seguinte', async () => {
     arquivo = () => new Response('', { status: 500 })
     const r = await consultar()
