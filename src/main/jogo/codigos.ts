@@ -47,7 +47,7 @@ const usaOptionsIni = (a: Adaptador): boolean =>
 /** Núcleo de cada projeto (o programa que carrega o jogo); nos outros é o `bin\larp.exe`. */
 const NUCLEO: Partial<Record<Adaptador, string>> = {
   victorybogdy: 'victory-amd.exe',
-  victorysuspect: 'victory-suspect.exe',
+  victorysuspect: 'suspect-classic.exe / victory-suspect.exe',
   stivenlvdk: 'bin\\lvdknvidia.exe',
   'larp-more-better': 'larp.exe',
   pinga: 'PINGA\\engine\\amd\\larp.exe'

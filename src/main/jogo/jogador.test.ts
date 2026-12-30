@@ -159,7 +159,7 @@ describe('Jogador', () => {
       expect((await jogador.recursos(projeto('victorysuspect'))).semMods).toBe(true)
       await jogador.jogar(projeto('victorysuspect'), { console: 'series-s', semMods: true })
       const c = comandos[0]!
-      expect(c.arquivo).toBe(join(pastaInst, 'victory-suspect.exe'))
+      expect(c.arquivo).toBe(join(pastaInst, 'suspect-classic.exe'))
       expect(c.env?.['SUSPECT_NO_MODS']).toBe('1')
       expect(c.env).not.toHaveProperty('LARP_NO_MODS')
     })
@@ -551,7 +551,7 @@ describe('crashes.log', () => {
   it('é lido na pasta de dados do projeto, dentro ou fora da instalação', async () => {
     const casos = [
       ['larpcity', join(pastaInst, 'data')],
-      ['victorysuspect', join(base, 'local', 'VIctorySuspect', 'data')]
+      ['victorysuspect', join(base, 'local', 'Suspect', 'data')]
     ] as const
     for (const [adaptador, dados] of casos) {
       const p: Projeto = { ...projeto('larpcity'), adaptador }

@@ -871,7 +871,7 @@
     {
       "id": "victorysuspect",
       "nome": "VIctory Suspect",
-      "descricao": "Motor derivado do larp-more-better e ajustado só para NVIDIA: DLSS, Ray Reconstruction, Reflex e geração de quadros nas RTX, FSR nas GTX 16, ray tracing regulável e menu F10 no jogo, que também mede o PC e sugere os ajustes. O LauncherVI baixa e abre só o motor, sem o launcher do projeto.",
+      "descricao": "Motor derivado do larp-more-better e ajustado só para NVIDIA: DLSS, Ray Reconstruction, Reflex e geração de quadros nas RTX, FSR nas GTX 16, ray tracing regulável e menu F10 no jogo, que também mede o PC e sugere os ajustes. Desde a 3.0 o projeto se chama Suspect, e este motor, Suspect Classic. O LauncherVI baixa e abre só ele, sem o launcher do projeto.",
       "repo": "DKSus17/Suspect",
       "licenca": "GPL-3.0-or-later",
       "experimental": true,
@@ -883,13 +883,13 @@
           "descricao": "uma NVIDIA GTX 16 ou RTX"
         },
         "avx2": true,
-        "observacao": "Precisa do Visual C++ x64, do jogo na versão 1.0.2.1 e de cerca de 10 GB livres para o cache. A primeira preparação de shaders pode passar de 30 minutos. Aplique uma vez o ajuste NVIDIA (shader heap de 2048 MB): sem ele o jogo pode fechar sozinho. Saves, configurações e cache ficam em %LOCALAPPDATA%\\VIctorySuspect, a mesma pasta do launcher do projeto."
+        "observacao": "Precisa do Visual C++ x64, do jogo na versão 1.0.2.1 e de cerca de 10 GB livres para o cache. A primeira preparação de shaders pode passar de 30 minutos. Aplique uma vez o ajuste NVIDIA (shader heap de 2048 MB): sem ele o jogo pode fechar sozinho. Saves, configurações e cache ficam em %LOCALAPPDATA%\\Suspect (ou VIctorySuspect, para quem já jogava antes da 3.0), a mesma pasta do launcher do projeto."
       },
       "variantes": [
         {
           "id": "padrao",
           "nome": "Windows x64",
-          "asset": "^VIctory-Suspect-Engine-(?:2\\.[1-9]\\d*|(?:[3-9]|[1-9]\\d+)\\.\\d+)(?:\\.\\d+)*\\.zip$"
+          "asset": "^(?:VIctory-Suspect-Engine-2\\.[1-9]\\d*|Suspect-Classic-(?:[3-9]|[1-9]\\d+)\\.\\d+)(?:\\.\\d+)*\\.zip$"
         }
       ],
       "checksum": {

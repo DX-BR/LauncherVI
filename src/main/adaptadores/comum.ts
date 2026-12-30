@@ -5,6 +5,7 @@ import type {
   ComandoJogo,
   ConsoleJogo,
   ContextoAdaptador,
+  ExeNucleo,
   OpcoesPreparo,
   PastaCache,
   PlanoAtualizacao,
@@ -72,6 +73,10 @@ export const pastaNovaComCompleto =
     asset: nova.asset,
     motivo
   })
+
+/** Caminho completo de um programa do pacote. */
+export const caminhoExe = (exe: ExeNucleo, pasta: string): string =>
+  join(pasta, typeof exe === 'string' ? exe : exe(pasta))
 
 export const nada = async (): Promise<void> => undefined
 

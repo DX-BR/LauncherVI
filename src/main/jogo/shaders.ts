@@ -13,6 +13,7 @@ import type {
   OpcoesShaders,
   ThreadsShaders
 } from '@shared/shaders'
+import { caminhoExe } from '../adaptadores/comum'
 import type { Adapter, ComandoPreparo, PreparoShaders } from '../adaptadores/tipos'
 import { existe } from '../instalacao/pastas'
 import {
@@ -603,6 +604,6 @@ export class PreparadorShaders {
   ): Promise<{ estado: EstadoShaders | null; assinatura: string | null; temLista: boolean }> {
     const cache = (await ad.pastasCache(pasta).catch(() => []))[0]
     if (!cache) return { estado: null, assinatura: null, temLista: false }
-    return estadoCache(cache.caminho, join(pasta, prep.exe), prefs.preparadoCom)
+    return estadoCache(cache.caminho, caminhoExe(prep.exe, pasta), prefs.preparadoCom)
   }
 }

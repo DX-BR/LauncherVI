@@ -121,9 +121,18 @@ const ASSETS_REAIS: Record<string, string[]> = {
     'VIctoryBogdyLauncher_2.1.0_x64-setup.exe',
     'engine-catalog.json'
   ],
-  // Coletados em 26/12/2026 (v1.0.0 a v2.3.0). Só o motor da 2.1 em diante serve: a 1.2.0 precisa do
-  // pacote Runtime à parte e a 2.0.x não abre com qualquer configuração.
+  // Coletados em 26/12/2026 (v1.0.0 a v2.3.0) e 30/12/2026 (v2.4.0 a v3.2.0). Só o motor da 2.1 em
+  // diante serve: a 1.2.0 precisa do pacote Runtime à parte e a 2.0.x não abre com qualquer
+  // configuração. Da 3.0 em diante o motor é o `Suspect-Classic`; o Native é outro programa.
   victorysuspect: [
+    'Suspect-Classic-3.1.0.zip',
+    'Suspect-Classic-3.0.0.zip',
+    'Suspect-Native-3.2.0.exe',
+    'Suspect-Native-3.2.0-source.zip',
+    'Suspect-Launcher.exe',
+    'Suspect-v3.2.0-source.zip',
+    'Suspect-v3.2.0-licenses.zip',
+    'VIctory-Suspect-Engine-2.4.0.zip',
     'VIctory-Suspect-Engine-2.3.0.zip',
     'VIctory-Suspect-Engine-2.2.1.zip',
     'VIctory-Suspect-Engine-2.1.0.zip',
@@ -249,6 +258,9 @@ const ESPERADO: Record<string, Record<string, { completo: string[]; atualizacao?
   victorysuspect: {
     padrao: {
       completo: [
+        'Suspect-Classic-3.1.0.zip',
+        'Suspect-Classic-3.0.0.zip',
+        'VIctory-Suspect-Engine-2.4.0.zip',
         'VIctory-Suspect-Engine-2.3.0.zip',
         'VIctory-Suspect-Engine-2.2.1.zip',
         'VIctory-Suspect-Engine-2.1.0.zip'
@@ -306,8 +318,16 @@ describe('catálogo embutido', () => {
   it('VIctory Suspect: aceita as versões seguintes do motor, nunca as de antes da 2.1', () => {
     const { asset } = catalogo.projetos.find((p) => p.id === 'victorysuspect')!.variantes[0]!
     const zip = (v: string): string => `VIctory-Suspect-Engine-${v}.zip`
-    const aceitas = ['2.1.0', '2.3.1', '2.10.0', '3.0.0', '10.0.0'].map(zip)
-    const recusadas = ['1.2.0', '1.10.0', '2.0.0', '2.0.10', '2.3.0-source'].map(zip)
+    const classic = (v: string): string => `Suspect-Classic-${v}.zip`
+    const aceitas = [
+      ...['2.1.0', '2.3.1', '2.10.0'].map(zip),
+      ...['3.0.0', '3.10.1', '10.0.0'].map(classic)
+    ]
+    const recusadas = [
+      ...['1.2.0', '1.10.0', '2.0.0', '2.0.10', '2.3.0-source'].map(zip),
+      ...['2.0.0', '3.1.0-source'].map(classic),
+      'Suspect-Native-3.2.0.zip'
+    ]
     expect(casam(asset!, [...aceitas, ...recusadas])).toEqual(aceitas)
   })
 

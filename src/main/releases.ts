@@ -116,6 +116,33 @@ async function listarDoProjeto(
   }
 }
 
+/**
+ * O mesmo pacote republicado sem mudança (o Suspect solta versões só do launcher e repete o motor)
+ * conta uma vez, na release mais antiga que o tem: senão a tela ofereceria uma atualização de
+ * centenas de MB para instalar o que já está instalado. A cópia de uma versão de teste não esconde a
+ * estável. Só pelo SHA-256 da API: sem ele não há como saber.
+ */
+function semRepetidos(projeto: Projeto, releases: ReleaseGh[]): ReleaseGh[] {
+  const regexes = projeto.variantes.flatMap((v) => (v.asset ? [new RegExp(v.asset)] : []))
+  const vistos = new Map<string, boolean>() // nome e hash → já saiu numa estável
+  const fora = new Map<string, Set<string>>()
+  for (const r of [...releases].sort((a, b) => a.publicadoEm.localeCompare(b.publicadoEm))) {
+    for (const a of r.assets) {
+      const hash = hashDaApi(a)
+      if (!hash || !regexes.some((re) => re.test(a.nome))) continue
+      const chave = `${a.nome}|${hash}`
+      const antes = vistos.get(chave)
+      if (antes === true || (antes === false && r.preRelease))
+        fora.set(r.tag, (fora.get(r.tag) ?? new Set()).add(a.nome))
+      else vistos.set(chave, !r.preRelease)
+    }
+  }
+  return releases.map((r) => {
+    const nomes = fora.get(r.tag)
+    return nomes ? { ...r, assets: r.assets.filter((a) => !nomes.has(a.nome)) } : r
+  })
+}
+
 /** Monta o que a tela mostra de cada variante: release escolhida, asset e hash. */
 export async function resumirProjeto(
   cliente: ClienteGitHub,
@@ -130,7 +157,7 @@ export async function resumirProjeto(
     releases = releases.filter((x) => x.tag === tag)
     if (releases.length === 0) throw new Error(`A versão ${tag} não existe em ${projeto.repo}.`)
     incluirPreRelease = true
-  }
+  } else releases = semRepetidos(projeto, releases)
 
   // Endereço no GitHub de um asset: quando a lista veio do espelho, o `url` dele aponta para lá.
   const urlGitHub = (release: ReleaseGh, asset: AssetGh): string =>
@@ -266,7 +293,7 @@ export async function listarVersoes(
     id: v.id,
     re: new RegExp((v.asset ?? v.partes)!)
   }))
-  const versoes = [...r.releases]
+  const versoes = semRepetidos(projeto, r.releases)
     .sort((a, b) => b.publicadoEm.localeCompare(a.publicadoEm))
     .map((rel) => ({
       tag: rel.tag,

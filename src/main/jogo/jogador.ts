@@ -13,6 +13,7 @@ import type {
   ResultadoFechar,
   SessaoJogo
 } from '@shared/jogo'
+import { caminhoExe } from '../adaptadores/comum'
 import type { Adapter, ComandoJogo, ContextoAdaptador } from '../adaptadores/tipos'
 import { existe } from '../instalacao/pastas'
 import type { Executor } from '../instalacao/processos'
@@ -516,7 +517,7 @@ export class Jogador {
     const rec = await this.recursos(projeto)
     if (!ad.ferramenta?.nvProfile || !rec.ajusteNvidia)
       throw new ErroJogo('O ajuste do shader heap só vale para placas NVIDIA neste projeto.')
-    const exe = join(inst.pasta, ad.ferramenta.exe)
+    const exe = caminhoExe(ad.ferramenta.exe, inst.pasta)
     const mb = String(rec.ajusteNvidia.mb)
     const r = await (this.op.elevado ?? executarElevado)(
       exe,
@@ -550,7 +551,7 @@ export class Jogador {
     const inst = await this.instalado(projeto)
     if (!ad.ferramenta?.zipLogs) throw new ErroJogo(`${projeto.nome} não gera zip de logs.`)
     const antes = this.agora().getTime()
-    const exe = join(inst.pasta, ad.ferramenta.exe)
+    const exe = caminhoExe(ad.ferramenta.exe, inst.pasta)
     const copias = ad.ferramenta.logsNaSaida
       ? await this.emprestarLogs(projeto, join(dirname(exe), 'logs'))
       : []

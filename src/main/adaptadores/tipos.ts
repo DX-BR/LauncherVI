@@ -81,10 +81,16 @@ export interface ConfiguracaoInterativa {
   pendente(pasta: string): Promise<string | null>
 }
 
+/**
+ * Programa do pacote, relativo à pasta da instalação. Função quando o nome muda de uma versão para
+ * outra (VIctory Suspect); quem usa passa por `caminhoExe`.
+ */
+export type ExeNucleo = string | ((pasta: string) => string)
+
 /** Programa de linha de comando do pacote (larp.exe, clancy.exe). */
 export interface Ferramenta {
   /** Relativo à pasta da instalação. */
-  exe: string
+  exe: ExeNucleo
   /** Aceita `nv-profile --mb <N>` (ajuste do shader heap da NVIDIA). */
   nvProfile: boolean
   /**
@@ -141,7 +147,7 @@ export interface ComandoPreparo extends ComandoJogo {
  */
 export interface PreparoShaders {
   /** Núcleo do projeto, relativo à instalação: quando ele muda, o cache fica velho. */
-  exe: string
+  exe: ExeNucleo
   /** Só monta o que partidas anteriores anotaram (`LARP_PRELOAD`, `precompile`): antes da 1ª, nada. */
   precisaPartida: boolean
   /** Abre a janela do jogo (parada no menu), que fecha sozinha ao terminar. */

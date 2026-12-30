@@ -5,7 +5,7 @@ import { dirname, join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
 import type { Instalacao } from '@shared/instalacoes'
 import type { InfoAsset } from '@shared/releases'
-import { definirChaveIni, serieDaVersao } from './comum'
+import { caminhoExe, definirChaveIni, serieDaVersao } from './comum'
 import { adaptadorDe } from './index'
 import type { VersaoNova } from './tipos'
 import { lerChaveIni, mesclarOptionsIni } from './bandaid'
@@ -1130,7 +1130,12 @@ describe('VIctory Bogdy', () => {
   })
 })
 
-import { lerProgressoSuspect, pastaCacheVictorySuspect } from './victorysuspect'
+import {
+  exeSuspect,
+  lerProgressoSuspect,
+  pastaCacheVictorySuspect,
+  pastaVictorySuspect
+} from './victorysuspect'
 
 describe('VIctory Suspect', () => {
   const ad = adaptadorDe('victorysuspect')
@@ -1142,7 +1147,7 @@ describe('VIctory Suspect', () => {
     const dir = await mkdtemp(join(tmpdir(), 'lvi-vs-'))
     vi.stubEnv('LOCALAPPDATA', dir)
     try {
-      await fn(join(dir, 'VIctorySuspect'), dir)
+      await fn(join(dir, 'Suspect'), dir)
     } finally {
       vi.unstubAllEnvs()
       await rm(dir, { recursive: true, force: true })
@@ -1160,7 +1165,7 @@ describe('VIctory Suspect', () => {
   it('abre o motor direto, com as pastas do launcher deles', async () => {
     await isolado(async (raiz) => {
       const c = ad.launch(pasta, { console: 'series-s', modo: 'launcher', pastaJogo: JOGO })
-      expect(c.arquivo).toBe(join(pasta, 'victory-suspect.exe'))
+      expect(c.arquivo).toBe(join(pasta, 'suspect-classic.exe'))
       expect(c.args).toEqual([
         'run',
         join(JOGO, 'game_scarlett_master.exe'),
@@ -1204,7 +1209,51 @@ describe('VIctory Suspect', () => {
     })
   })
 
-  it('saves, cache e logs ficam em %LOCALAPPDATA%\\VIctorySuspect', async () => {
+  it('abre o motor com o nome que a versão instalada tem', async () => {
+    await isolado(async (_raiz, dir) => {
+      const op = { console: 'series-x', modo: 'launcher', pastaJogo: JOGO } as const
+      const [v2, v3] = [join(dir, 'v2.4.0'), join(dir, 'v3.1.0')]
+      for (const [p, exe] of [
+        [v2, 'victory-suspect.exe'],
+        [v3, 'suspect-classic.exe']
+      ] as const) {
+        await mkdir(p, { recursive: true })
+        await writeFile(join(p, exe), '')
+        expect(exeSuspect(p)).toBe(exe)
+        expect(ad.launch(p, op).arquivo).toBe(join(p, exe))
+        expect(caminhoExe(ad.ferramenta!.exe, p)).toBe(join(p, exe))
+        expect(caminhoExe(ad.preparo!.exe, p)).toBe(join(p, exe))
+      }
+    })
+  })
+
+  it('usa a pasta de dados que o launcher deles usaria, sem mexer em nenhuma', async () => {
+    await isolado(async (nova, dir) => {
+      const antiga = join(dir, 'VIctorySuspect')
+      expect(pastaVictorySuspect()).toBe(nova)
+      // Só a antiga (quem jogava na 2.x): continua nela, com os saves que já existem.
+      await mkdir(join(antiga, 'data'), { recursive: true })
+      expect(pastaVictorySuspect()).toBe(antiga)
+      // A nova, vazia ou com dados de outra origem, não esconde os saves da antiga.
+      await mkdir(join(nova, 'data'), { recursive: true })
+      expect(pastaVictorySuspect()).toBe(antiga)
+      // Assumida por um launcher 3.x.
+      await mkdir(join(nova, 'launcher'), { recursive: true })
+      await writeFile(join(nova, 'launcher', 'home.lock'), '')
+      expect(pastaVictorySuspect()).toBe(nova)
+      // Antiga sem dados.
+      await rm(join(nova, 'launcher'), { recursive: true })
+      await rm(join(antiga, 'data'), { recursive: true })
+      expect(pastaVictorySuspect()).toBe(nova)
+      // Pasta escolhida no launcher deles; caminho relativo não vale.
+      await writeFile(join(nova, 'home.txt'), `\uFEFF${join(dir, 'Outra')}\r\n`)
+      expect(pastaVictorySuspect()).toBe(join(dir, 'Outra'))
+      await writeFile(join(nova, 'home.txt'), 'Outra')
+      expect(pastaVictorySuspect()).toBe(nova)
+    })
+  })
+
+  it('saves, cache e logs ficam em %LOCALAPPDATA%\\Suspect', async () => {
     await isolado(async (raiz) => {
       expect(ad.pastasLogs(pasta)).toEqual([join(raiz, 'logs')])
       expect(await ad.pastaDados!(pasta)).toBe(join(raiz, 'data'))
@@ -1218,9 +1267,9 @@ describe('VIctory Suspect', () => {
   })
 
   it('mods ao lado do exe; os da pasta do launcher deles também carregam', async () => {
-    await isolado(async (raiz) => {
+    await isolado(async (raiz, dir) => {
       expect(ad.mods?.pasta(pasta)).toBe(join(pasta, 'mods'))
-      expect(ad.mods?.extras?.()).toEqual([join(raiz, 'mods')])
+      expect(ad.mods?.extras?.()).toEqual([join(raiz, 'mods'), join(dir, 'VIctorySuspect', 'mods')])
       expect(ad.mods?.variavelSemMods).toBe('SUSPECT_NO_MODS')
       expect(ad.mods?.desligados).toBeUndefined()
     })

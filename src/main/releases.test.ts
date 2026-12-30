@@ -176,6 +176,52 @@ describe('resumirProjeto', () => {
   })
 })
 
+describe('pacote republicado sem mudança (Suspect)', () => {
+  const rel = (
+    tag: string,
+    dia: number,
+    arquivos: Record<string, string>,
+    pre = false
+  ): ReleaseGh => ({
+    ...release(tag, `2026-12-${dia}T00:00:00Z`, pre, []),
+    assets: Object.entries(arquivos).map(([n, h]) => asset(n, `sha256:${h.repeat(64)}`))
+  })
+  const C310 = { 'Suspect-Classic-3.1.0.zip': 'a' }
+  const releases = [
+    rel('v3.2.0', 29, C310),
+    rel('v3.1.1', 28, C310),
+    rel('v3.1.0', 27, C310),
+    rel('v2.4.0', 26, { 'VIctory-Suspect-Engine-2.4.0.zip': 'b' })
+  ]
+  const suspect = projeto('victorysuspect')
+
+  it('conta uma vez, na release mais antiga: quem tem a 3.1.0 não recebe atualização', async () => {
+    const r = await resumirProjeto(clienteFalso(releases), suspect, false)
+    expect(r.variantes[0]?.versao?.tag).toBe('v3.1.0')
+    const lista = await listarVersoes(clienteFalso(releases), suspect)
+    expect(lista.versoes.map((v) => v.tag)).toEqual(['v3.1.0', 'v2.4.0'])
+  })
+
+  it('a versão pedida pela tag continua existindo (reparar)', async () => {
+    const r = await resumirProjeto(clienteFalso(releases), suspect, false, { tag: 'v3.2.0' })
+    expect(r.variantes[0]).toMatchObject({
+      versao: { tag: 'v3.2.0' },
+      asset: { nome: 'Suspect-Classic-3.1.0.zip' }
+    })
+  })
+
+  it('mesmo nome com outro conteúdo é versão nova, e a de teste não esconde a estável', async () => {
+    const refeito = [rel('v3.2.0', 29, { 'Suspect-Classic-3.1.0.zip': 'c' }), ...releases.slice(2)]
+    expect(
+      (await resumirProjeto(clienteFalso(refeito), suspect, false)).variantes[0]?.versao?.tag
+    ).toBe('v3.2.0')
+    const promovido = [rel('v3.2.0', 29, C310), rel('v3.2.0-beta', 28, C310, true), releases[3]!]
+    expect(
+      (await resumirProjeto(clienteFalso(promovido), suspect, false)).variantes[0]?.versao?.tag
+    ).toBe('v3.2.0')
+  })
+})
+
 describe('projeto de servidor Gitea (GimzzyLarp)', () => {
   const HASH = 'ce74f2604b66a9a4b82d074be79ddeebd46d893f1fabc76954fe1bf1594b18a4'
   const gitea = (nome: string, tag: string, data: string): ReleaseGh => ({
