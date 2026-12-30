@@ -143,19 +143,6 @@ describe('adaptadores', () => {
     expect(padrao?.injetar).toEqual({ LARP_PRELOAD: '1' })
   })
 
-  it('Delusion: larp.exe precompile com o cache da instalação, sem abrir o jogo', () => {
-    const prep = adaptadorDe('delusion').preparo
-    expect(prep?.abreJanela).toBe(false)
-    const c = prep?.comando?.(pastaInst, op)
-    expect(c?.arquivo).toBe(join(pastaInst, 'bin', 'larp.exe'))
-    expect(c?.args).toEqual(['precompile'])
-    expect(c?.env).toMatchObject({
-      LARP_CACHE_DIR: join(pastaInst, 'cache'),
-      LARP_PRELOAD_THREADS: 'max'
-    })
-    expect(prep?.fim?.test('precompile: 812 recorded pipelines processed')).toBe(true)
-  })
-
   it('VODKA: o vodka-launcher prepara; o LauncherVI só mostra o estado', () => {
     const prep = adaptadorDe('vodka').preparo
     expect(prep?.exe).toBe('vodka.exe')

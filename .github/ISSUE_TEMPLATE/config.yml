@@ -9,9 +9,6 @@ contact_links:
   - name: Problema no LarpCity Neo
     url: https://git.larpcity.xyz/larpcity/larpcity-neo/issues
     about: Problemas dentro do LarpCity Neo vão para o repositório dele.
-  - name: Problema no Delusion
-    url: https://github.com/DelusionalWizard/Delusion/issues
-    about: Problemas dentro do Delusion vão para o repositório dele.
   - name: Problema no DropItLikeItsHot
     url: https://github.com/RicerBoy/DropItLikeItsHot/issues
     about: Problemas dentro do DropItLikeItsHot vão para o repositório dele.

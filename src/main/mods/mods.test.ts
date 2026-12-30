@@ -669,7 +669,7 @@ describe('GerenciadorMods', () => {
     const g = montar({}, { ocupado: 'Feche o jogo antes de mexer nos mods.' })
     await expect(g.instalar(projeto('larpcity'), 'vicehook')).rejects.toThrow(/Feche o jogo/)
     expect(await g.info(projeto('kelvaroq'))).toBeNull()
-    expect(await g.info(projeto('delusion'))).toBeNull() // não instalado
+    expect(await g.info(projeto('clancy'))).toBeNull() // não instalado
     await expect(g.instalar(projeto('larpcity'), 'nada')).rejects.toThrow(/Mod desconhecido/)
   })
 

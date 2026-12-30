@@ -18,7 +18,7 @@ repository instead. Reports in English are welcome._
   interface e o sistema (`src/preload`, `src/shared/api.ts`), o auto-update e o instalador.
 - O catálogo em `catalog/projects.json` (de onde vem cada projeto e como cada pacote é reconhecido).
 
-Falhas **dentro de um projeto** (LarpCity, Delusion, DropItLikeItsHot, VODKA, Vodka Continued, Clancy,
+Falhas **dentro de um projeto** (LarpCity, DropItLikeItsHot, VODKA, Vodka Continued, Clancy,
 Bandaid, LarpCity Neo) vão para o repositório do projeto. Os links estão na seção "Créditos" do [README](README.md#créditos).
 
 ## Versões com suporte

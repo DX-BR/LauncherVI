@@ -295,40 +295,6 @@
       }
     },
     {
-      "id": "delusion",
-      "nome": "Delusion",
-      "oculto": "Repositório recriado em 17/12/2026 como Delusion 2.0 (compila no PC). Voltar se sair build pronta como a antiga; senão remover em 04/01/2027.",
-      "descricao": "Antigo DelusionFix: build do larp e launcher ajustados para placas de 8 GB, com o LarpGpuFixer para diagnosticar e reparar problemas de GPU.",
-      "repo": "DelusionalWizard/Delusion",
-      "licenca": "GPL-3.0",
-      "adaptador": "delusion",
-      "requisitos": {
-        "gpu": ["nvidia", "amd", "intel"],
-        "vramMinGb": 8,
-        "observacao": "GPU DirectX 12 com Enhanced Barriers e driver WDDM 3.1+."
-      },
-      "variantes": [
-        {
-          "id": "padrao",
-          "nome": "10 GB ou mais de VRAM",
-          "asset": "^Delusion(?:Fix)?\\.zip$",
-          "requisitos": { "vramMinGb": 10 }
-        },
-        {
-          "id": "8gb",
-          "nome": "8 GB de VRAM",
-          "descricao": "Preset 1920x1080 e limites de memória mais apertados.",
-          "asset": "^DelusionFix8GB\\.zip$",
-          "requisitos": { "vramMinGb": 8 }
-        }
-      ],
-      "checksum": { "arquivo": "^Delusion(?:Fix)?\\.zip\\.sha256$" },
-      "links": {
-        "repo": "https://github.com/DelusionalWizard/Delusion",
-        "releases": "https://github.com/DelusionalWizard/Delusion/releases"
-      }
-    },
-    {
       "id": "dilih",
       "nome": "DropItLikeItsHot",
       "descricao": "dilih-stable (antes larp-dilih): build do larp com launcher próprio cheio de opções de imagem, controles e desempenho. Traz saves e shaders da versão anterior ao atualizar.",

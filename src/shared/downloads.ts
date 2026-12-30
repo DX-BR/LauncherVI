@@ -33,7 +33,7 @@ export interface EstadoDownload {
   velocidade?: number
   /** Tentativa atual (1 a 3) quando a conexão falhou e o download foi retomado. */
   tentativa?: number
-  /** O que está sendo feito na fase "instalando" (ex.: "Rodando o LarpGpuFixer"). */
+  /** O que está sendo feito na fase "instalando" (ex.: "Baixando os componentes"). */
   etapa?: string
   /** Pasta da instalação (fase "concluido"). */
   pasta?: string

@@ -16,7 +16,6 @@ declare(strict_types=1);
 
 // Os repositórios do GitHub do catalog/projects.json (sem os de `fonte`, que não estão lá), em minúsculas. Um teste do launcher confere a lista.
 const REPOS = [
-    'delusionalwizard/delusion',
     'ricerboy/dropitlikeitshot',
     'ka1qux/clancy-larp',
     'dasidk/bandaid',

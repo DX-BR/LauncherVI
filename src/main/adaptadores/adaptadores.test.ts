@@ -74,7 +74,6 @@ describe('outros adaptadores', () => {
   it('modo de atualização de cada projeto', () => {
     const modo = (id: Parameters<typeof adaptadorDe>[0]) =>
       adaptadorDe(id).planejarAtualizacao(inst('v1'), nova('v2')).modo
-    expect(modo('delusion')).toBe('por-cima')
     expect(modo('vodka')).toBe('por-cima')
     expect(modo('vodka-continued')).toBe('por-cima')
     expect(modo('clancy')).toBe('por-cima')
@@ -146,8 +145,8 @@ describe('jogar', () => {
     pastaJogo: join('D:', 'Jogo')
   })
 
-  it('LarpCity, Delusion e Neo rodam o bin\\launch.ps1 (com -SeriesS no Series S)', () => {
-    for (const id of ['larpcity', 'delusion', 'neo'] as const) {
+  it('LarpCity e Neo rodam o bin\\launch.ps1 (com -SeriesS no Series S)', () => {
+    for (const id of ['larpcity', 'neo'] as const) {
       const s = adaptadorDe(id).launch(pasta, op('series-s'))
       expect(s).toMatchObject({
         arquivo: join(pasta, 'bin', 'launch.ps1'),
@@ -201,19 +200,9 @@ describe('jogar', () => {
     expect(await cont.pastaDados?.(pasta)).toBe(await original.pastaDados?.(pasta))
   })
 
-  it('só o Delusion tem configuração no terminal, com -GameDir', () => {
-    const cfg = adaptadorDe('delusion').configuracao
-    expect(cfg?.arquivo).toBe('configure.cmd')
-    expect(cfg?.args('D:\\Jogo')).toEqual(['-GameDir', 'D:\\Jogo'])
-    expect(cfg?.args(null)).toEqual([])
-    for (const id of ['larpcity', 'dilih', 'vodka', 'clancy', 'bandaid', 'neo'] as const)
-      expect(adaptadorDe(id).configuracao).toBeUndefined()
-  })
-
   it('nv-profile --mb só onde o programa aceita; zip-logs fora do VODKA', () => {
     const nv = (id: Parameters<typeof adaptadorDe>[0]) => adaptadorDe(id).ferramenta?.nvProfile
-    expect(['larpcity', 'delusion', 'clancy', 'neo'].map((i) => nv(i as 'larpcity'))).toEqual([
-      true,
+    expect(['larpcity', 'clancy', 'neo'].map((i) => nv(i as 'larpcity'))).toEqual([
       true,
       true,
       true
@@ -473,9 +462,9 @@ describe('pastas de cache', () => {
     }
   }
 
-  it('cache\\ na instalação: LarpCity, Neo, Delusion, DropItLikeItsHot e Clancy', async () => {
+  it('cache\\ na instalação: LarpCity, Neo, DropItLikeItsHot e Clancy', async () => {
     const pasta = join(tmpdir(), 'apps', 'x', 'v1')
-    for (const id of ['larpcity', 'neo', 'delusion', 'dilih', 'clancy'] as const) {
+    for (const id of ['larpcity', 'neo', 'dilih', 'clancy'] as const) {
       expect(await adaptadorDe(id).pastasCache(pasta), id).toEqual([
         { caminho: join(pasta, 'cache'), rotulo: 'Shaders e pipelines', externa: false }
       ])

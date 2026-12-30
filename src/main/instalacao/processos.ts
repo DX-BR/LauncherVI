@@ -5,7 +5,7 @@ import { extname, join } from 'node:path'
 
 export interface OpcoesExecucao {
   cwd: string
-  /** Nome curto para o arquivo de log (ex.: "larpgpufixer"). */
+  /** Nome curto para o arquivo de log (ex.: "vodka-get-runtimes"). */
   rotulo: string
   timeoutMs: number
   env?: Record<string, string>

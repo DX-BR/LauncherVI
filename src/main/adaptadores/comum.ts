@@ -81,7 +81,7 @@ export const caminhoExe = (exe: ExeNucleo, pasta: string): string =>
 export const nada = async (): Promise<void> => undefined
 
 /**
- * LarpCity e Delusion: o `series-s.cmd`/`series-x.cmd` só chama o `bin\launch.ps1` (e um `pause`).
+ * LarpCity: o `series-s.cmd`/`series-x.cmd` só chama o `bin\launch.ps1` (e um `pause`).
  * O LauncherVI roda o script direto, sem janela: ele espera o jogo e sai com o código do larp.exe.
  */
 export function lancarScriptLarp(pasta: string, console: ConsoleJogo): ComandoJogo {
@@ -98,7 +98,7 @@ export function lancarScriptLarp(pasta: string, console: ConsoleJogo): ComandoJo
 export const FIM_PRELOAD_LARP = /pipelines: preload done, leaving/
 
 /** `LARP_PRELOAD_THREADS` para "Máximo" (todas as threads lógicas, de 2 a 32). */
-export const threadsPreload = (op: OpcoesPreparo): Record<string, string> =>
+const threadsPreload = (op: OpcoesPreparo): Record<string, string> =>
   op.threads === 'maximo' ? { LARP_PRELOAD_THREADS: 'max' } : {}
 
 /**
@@ -121,7 +121,7 @@ export const preloadLarp: PreparoShaders = {
 }
 
 /**
- * `cache\` na instalação: o `bin\launch.ps1` do LarpCity, Neo, Delusion e DropItLikeItsHot define
+ * `cache\` na instalação: o `bin\launch.ps1` do LarpCity, Neo e DropItLikeItsHot define
  * `LARP_CACHE_DIR` como essa pasta (fixo, sem opção no options.ini); o Clancy Launcher usa a mesma.
  * Tem dstorage\, images\, pipelines\ e shaders\; os saves ficam em data\.
  */

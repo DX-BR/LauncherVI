@@ -127,7 +127,7 @@ describe('cache do driver da NVIDIA (DXCache)', () => {
       { id: '3', exe: null, arquivos: [], bytes: 1 }
     ]
     expect(
-      cachesNvidiaDosExes(caches, ['C:\\apps\\delusion\\v1\\bin\\LARP.EXE']).map((c) => c.id)
+      cachesNvidiaDosExes(caches, ['C:\\apps\\bandaid\\v1\\bin\\LARP.EXE']).map((c) => c.id)
     ).toEqual(['1'])
   })
 })

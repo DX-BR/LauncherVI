@@ -17,13 +17,6 @@ const ASSETS_REAIS: Record<string, string[]> = {
     'larp-v1.3.1-rc.3-test1-windows-nvidia-UPDATE.zip',
     'SHA256SUMS.txt'
   ],
-  delusion: [
-    'DelusionFix.zip',
-    'DelusionFix8GB.zip',
-    'LarpGpuFixer.exe',
-    'Delusion.zip',
-    'Delusion.zip.sha256'
-  ],
   // Coletados em 26/12/2026 (v1.2.1 a v1.5-playtest-rc12). A 1.4.0 fica de fora: só ela guardava os saves
   // em %LOCALAPPDATA%\dilih-stable, onde o backup do LauncherVI não olha.
   dilih: [
@@ -207,10 +200,6 @@ const ESPERADO: Record<string, Record<string, { completo: string[]; atualizacao?
       atualizacao: ['larp-v1.3.1-arc-rc.2-windows-arc-UPDATE.zip']
     }
   },
-  delusion: {
-    padrao: { completo: ['DelusionFix.zip', 'Delusion.zip'] },
-    '8gb': { completo: ['DelusionFix8GB.zip'] }
-  },
   dilih: {
     padrao: {
       completo: [
@@ -305,10 +294,9 @@ const casam = (regex: string, nomes: string[]): string[] =>
 describe('catálogo embutido', () => {
   const catalogo = carregarCatalogo()
 
-  it('é válido e tem os 19 projetos', () => {
+  it('é válido e tem os 18 projetos', () => {
     expect(catalogo.projetos.map((p) => p.id)).toEqual([
       'larpcity',
-      'delusion',
       'dilih',
       'vodka',
       'vodka-continued',

@@ -6,7 +6,6 @@ Todas do [Unsplash](https://unsplash.com), sob a [Licença Unsplash](https://uns
 | :--------------------- | :-------------------------------------------------------------------------------------------- | :------------------------------------------------------ |
 | `fundo.jpg`            | [Palmeiras e skyline de Miami no pôr do sol](https://unsplash.com/photos/FQjUaIMQF3Q)         | Denys Kostyuchenko                                      |
 | `larpcity.jpg`         | [McAlpin Hotel, Ocean Drive, à noite](https://unsplash.com/photos/7zTPONhVVZ8)                | [Zoshua Colah](https://unsplash.com/@zoshuacolah)       |
-| `delusion.jpg`         | [Palmeiras contra o céu rosa, Miami](https://unsplash.com/photos/C1O37F3IAVc)                 | Santiago Avila Caro                                     |
 | `dilih.jpg`            | [Hotel Victor com neon, Ocean Drive](https://unsplash.com/photos/7CFfIlURNho)                 | [Zoshua Colah](https://unsplash.com/@zoshuacolah)       |
 | `vodka.jpg`            | [The Carlyle com neon, Ocean Drive](https://unsplash.com/photos/nkbd_H3g1LM)                  | [Zoshua Colah](https://unsplash.com/@zoshuacolah)       |
 | `clancy.jpg`           | [The Carlyle à noite, Ocean Drive](https://unsplash.com/photos/RvoETm5ZAJM)                   | [Zoshua Colah](https://unsplash.com/@zoshuacolah)       |

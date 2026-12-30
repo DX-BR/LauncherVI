@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { validarCatalogo } from '../main/catalog'
 import catalogoJson from '../../catalog/projects.json'
 import { avaliarCompatibilidade, sugerirProjeto } from './compat'
-import type { FabricanteGpu } from './catalog'
+import type { FabricanteGpu, Projeto } from './catalog'
 import type { InfoHardware } from './hardware'
 
 const projetos = validarCatalogo(catalogoJson).projetos
@@ -33,6 +33,16 @@ const RX_7600 = pc('AMD Radeon RX 7600', 'amd', 7.98)
 const RX_7800 = pc('AMD Radeon RX 7800 XT', 'amd', 16)
 const ARC_A770 = pc('Intel(R) Arc(TM) A770 Graphics', 'intel', 16)
 
+/** Nenhum projeto do catálogo separa os pacotes pela VRAM hoje: este faz o papel de um. */
+const porVram: Projeto = {
+  ...projeto('larpcity'),
+  requisitos: { gpu: ['nvidia', 'amd', 'intel'], vramMinGb: 8 },
+  variantes: [
+    { id: 'padrao', nome: '10 GB', asset: '^a$', requisitos: { vramMinGb: 10 } },
+    { id: '8gb', nome: '8 GB', asset: '^b$', requisitos: { vramMinGb: 8 } }
+  ]
+}
+
 const avaliar = (id: string, hw: InfoHardware) => avaliarCompatibilidade(projeto(id), hw)
 
 describe('variante recomendada', () => {
@@ -42,15 +52,15 @@ describe('variante recomendada', () => {
     expect(avaliar('larpcity', ARC_A770).varianteRecomendada).toBe('arc')
   })
 
-  it('Delusion escolhe pela VRAM, com folga para 7,98 GB contar como 8', () => {
-    expect(avaliar('delusion', RTX_3060).varianteRecomendada).toBe('padrao')
-    expect(avaliar('delusion', RTX_3070).varianteRecomendada).toBe('8gb')
-    expect(avaliar('delusion', RX_7600).varianteRecomendada).toBe('8gb')
-    expect(avaliar('delusion', RX_7800).varianteRecomendada).toBe('padrao')
+  it('escolhe pela VRAM, com folga para 7,98 GB contar como 8', () => {
+    expect(avaliarCompatibilidade(porVram, RTX_3060).varianteRecomendada).toBe('padrao')
+    expect(avaliarCompatibilidade(porVram, RTX_3070).varianteRecomendada).toBe('8gb')
+    expect(avaliarCompatibilidade(porVram, RX_7600).varianteRecomendada).toBe('8gb')
+    expect(avaliarCompatibilidade(porVram, RX_7800).varianteRecomendada).toBe('padrao')
   })
 
   it('com VRAM abaixo de todas, recomenda a menos exigente e avisa', () => {
-    const c = avaliar('delusion', GTX_1660)
+    const c = avaliarCompatibilidade(porVram, GTX_1660)
     expect(c.varianteRecomendada).toBe('8gb')
     expect(c.nivel).toBe('aviso')
     expect(c.motivos).toEqual(['Pede 8 GB de VRAM; a sua placa tem 6 GB.'])
@@ -58,7 +68,8 @@ describe('variante recomendada', () => {
 
   it('VRAM desconhecida não descarta variante: fica a mais completa', () => {
     expect(
-      avaliar('delusion', pc('NVIDIA GeForce RTX 4070', 'nvidia', null)).varianteRecomendada
+      avaliarCompatibilidade(porVram, pc('NVIDIA GeForce RTX 4070', 'nvidia', null))
+        .varianteRecomendada
     ).toBe('padrao')
   })
 })

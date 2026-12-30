@@ -75,9 +75,6 @@ describe('códigos de saída', () => {
     const texto = d?.correcoes.join('\n') ?? ''
     expect(texto).toMatch(/Alto desempenho/)
     expect(texto).toMatch(/stream_budget = 2000/)
-    expect(diagnosticar(CODIGOS.stackBuffer, ctx({ adaptador: 'delusion' }))?.correcoes[0]).toMatch(
-      /LarpGpuFixer/
-    )
   })
 
   it('-2147483645 usa o deslocamento do crashes.log para escolher a causa', () => {

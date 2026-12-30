@@ -246,6 +246,6 @@ describe('Instalador.limparCache', () => {
 
   it('recusa projeto não instalado', async () => {
     const { instalador } = await montar()
-    await expect(instalador.limparCache(projeto('delusion'))).rejects.toThrow(/não está instalado/)
+    await expect(instalador.limparCache(projeto('clancy'))).rejects.toThrow(/não está instalado/)
   })
 })

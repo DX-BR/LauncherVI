@@ -67,19 +67,16 @@ describe('lerSettingsJogo', () => {
     expect(opcao(larp, 'texture_detail').valores?.lista).toContain('2 levels down')
   })
 
-  it.each(['bandaid.ini', 'delusion.ini', 'stivenlvdk.ini'])(
-    'lê o settings.ini real do %s',
-    (nome) => {
-      const s = lerSettingsJogo(amostra(nome))
-      expect(s[0]?.nome).toBe('picture')
-      expect(opcoes(s).length).toBeGreaterThan(100)
-      // O StivenLVDK tem `hdr` e `display_mode` sem comentário: ficam sem anotação.
-      const sem = opcoes(s).filter((o) => !o.anotacao)
-      expect(sem.map((o) => o.chave)).toEqual(
-        nome === 'stivenlvdk.ini' ? ['hdr', 'display_mode'] : []
-      )
-    }
-  )
+  it.each(['bandaid.ini', 'stivenlvdk.ini'])('lê o settings.ini real do %s', (nome) => {
+    const s = lerSettingsJogo(amostra(nome))
+    expect(s[0]?.nome).toBe('picture')
+    expect(opcoes(s).length).toBeGreaterThan(100)
+    // O StivenLVDK tem `hdr` e `display_mode` sem comentário: ficam sem anotação.
+    const sem = opcoes(s).filter((o) => !o.anotacao)
+    expect(sem.map((o) => o.chave)).toEqual(
+      nome === 'stivenlvdk.ini' ? ['hdr', 'display_mode'] : []
+    )
+  })
 
   it('lê arquivo sem anotação (chaves antes da primeira seção) e completa pela referência', () => {
     const aura = lerSettingsJogo(amostra('aura.ini'))
@@ -93,7 +90,7 @@ describe('lerSettingsJogo', () => {
       anotacao: 'referencia',
       rotulo: 'Upscaler'
     })
-    // Nome antigo (Bandaid/Delusion) vem da parte [older] da referência.
+    // Nome antigo (Bandaid) vem da parte [older] da referência.
     expect(opcao(anotada, 'max_tex_upgrades_per_frame').anotacao).toBe('referencia')
     expect(opcao(anotada, 'lod_scale').rotulo).toBe('Object detail distance')
     // Valor fora da lista (frame_generator = xess) é lido como está.

@@ -547,27 +547,6 @@ describe('Instalador', () => {
     expect(m.executados).toHaveLength(1) // o copy-from-larp só roda na primeira instalação
   })
 
-  it('Delusion roda o LarpGpuFixer e grava a pasta do jogo no options.ini', async () => {
-    const p = projeto('delusion')
-    const m = await montar(p, [
-      {
-        tag: 'v1.7.2',
-        zip: [
-          { nome: 'LarpGpuFixer.exe', dados: 'MZ' },
-          { nome: 'options.ini', dados: '; pasta\r\ngame_dir = \r\nframe_rate = 60\r\n' }
-        ]
-      }
-    ])
-    await m.instalador.instalar(p, 'padrao')
-    const pasta = (await m.esperar()).pasta!
-    expect(m.executados).toEqual([
-      { arquivo: join(pasta, 'LarpGpuFixer.exe'), args: [pasta, '--no-pause'] }
-    ])
-    expect(await ler(pasta, 'options.ini')).toBe(
-      '\uFEFF; pasta\r\ngame_dir = D:\\Jogo\r\nframe_rate = 60\r\n'
-    )
-  })
-
   it('VODKA roda o get-runtimes com os componentes escolhidos, também na atualização', async () => {
     const p = projeto('vodka')
     const m = await montar(p, [
@@ -599,15 +578,15 @@ describe('Instalador', () => {
   })
 
   it('instalação que falha no adaptador não deixa pasta nem registro', async () => {
-    const p = projeto('delusion')
-    const m = await montar(p, [{ tag: 'v1', zip: [{ nome: 'LarpGpuFixer.exe', dados: 'MZ' }] }])
+    const p = projeto('clancy')
+    const m = await montar(p, [{ tag: 'v1', zip: [{ nome: 'VERSION', dados: '1' }] }])
     const inst = m.instalador as unknown as { op: { pastaJogo: () => Promise<string | null> } }
     inst.op.pastaJogo = async () => {
       throw new Error('falhou de propósito')
     }
     await m.instalador.instalar(p, 'padrao')
     await expect(m.esperar()).rejects.toThrow(/falhou de propósito/)
-    expect(await existe(join(raiz, 'apps', 'delusion', 'v1-padrao'))).toBe(false)
+    expect(await existe(join(raiz, 'apps', 'clancy', 'v1'))).toBe(false)
     expect(await m.instalador.listar([p])).toEqual([])
   })
 
@@ -841,30 +820,25 @@ describe('Instalador', () => {
     expect(depois?.trocaVersao?.tag).toBe('v1.0.0')
   })
 
-  it('Delusion: troca de variante numa pasta nova, levando saves e bibliotecas', async () => {
-    const p = projeto('delusion')
+  it('LarpCity: troca de variante numa pasta nova, levando os saves e os controles', async () => {
+    const p = projeto('larpcity')
     const [v0, v1] = p.variantes
     const m = await montar(p, [
-      { tag: 'v1', zip: [{ nome: 'LarpGpuFixer.exe', dados: 'MZ' }] },
-      { tag: 'v1', zip: [{ nome: 'LarpGpuFixer.exe', dados: 'MZ' }], variante: 1 }
+      { tag: 'v1', zip: [{ nome: 'Larp/bin/larp.exe', dados: 'MZ' }] },
+      { tag: 'v1', zip: [{ nome: 'Larp/bin/larp.exe', dados: 'MZ' }], variante: 1 }
     ])
     await m.instalador.instalar(p, v0!.id)
     await m.esperar()
-    const antiga = join(raiz, 'apps', 'delusion', `v1-${v0!.id}`)
-    await mkdir(join(antiga, 'bin', 'D3D12'), { recursive: true })
-    await writeFile(join(antiga, 'bin', 'D3D12', 'D3D12Core.dll'), 'agility')
-    await writeFile(join(antiga, 'bin', 'SDL3.dll'), 'sdl')
-    await mkdir(join(antiga, 'bin', 'dlss'), { recursive: true })
-    await writeFile(join(antiga, 'bin', 'dlss', 'nvngx_dlss.dll'), 'dlss')
+    const antiga = join(raiz, 'apps', 'larpcity', `v1-${v0!.id}`)
+    await mkdir(join(antiga, 'data'), { recursive: true })
+    await writeFile(join(antiga, 'data', 'save.dat'), 'meu save')
     await writeFile(join(antiga, 'controls.ini'), 'meus controles')
 
     await m.instalador.trocarVersao(p, v1!.id, 'v1')
-    const nova = join(raiz, 'apps', 'delusion', `v1-${v1!.id}`)
+    const nova = join(raiz, 'apps', 'larpcity', `v1-${v1!.id}`)
     expect((await m.esperar()).pasta).toBe(nova)
     expect(await ler(nova, 'controls.ini')).toBe('meus controles')
-    expect(await ler(nova, 'bin', 'D3D12', 'D3D12Core.dll')).toBe('agility')
-    expect(await ler(nova, 'bin', 'SDL3.dll')).toBe('sdl')
-    expect(await ler(nova, 'bin', 'dlss', 'nvngx_dlss.dll')).toBe('dlss')
+    expect(await ler(nova, 'data', 'save.dat')).toBe('meu save')
     expect((await m.instalador.listar([p]))[0]).toMatchObject({ varianteId: v1!.id, pasta: nova })
   })
 
@@ -1232,11 +1206,11 @@ describe('Instalador', () => {
       const nvClancy = await cacheNvidia('11111111', 'Clancy Launcher.exe')
       const nvVodka = await cacheNvidia('22222222', 'vodka.exe')
       // Outro projeto instalado com um exe de mesmo nome divide o cache da placa: ele fica.
-      const outra = join(raiz, 'apps', 'delusion', 'v1')
+      const outra = join(raiz, 'apps', 'bandaid', 'v1')
       await mkdir(join(outra, 'bin'), { recursive: true })
       await writeFile(join(outra, 'bin', 'VODKA.exe'), 'x')
       await m.estado.salvar({
-        projetoId: 'delusion',
+        projetoId: 'bandaid',
         varianteId: 'padrao',
         tag: 'v1',
         pasta: outra,
@@ -1249,7 +1223,7 @@ describe('Instalador', () => {
       for (const f of nvClancy) expect(await existe(f)).toBe(false)
       for (const f of nvVodka) expect(await existe(f)).toBe(true)
       expect(r.cacheApagadoBytes).toBeGreaterThanOrEqual(3000)
-      expect(r.avisos.join(' ')).toMatch(/vodka\.exe ficou: .*delusion/)
+      expect(r.avisos.join(' ')).toMatch(/vodka\.exe ficou: .*bandaid/)
     })
 
     it('mede o cache do DirectX e o da placa do projeto, e o resumo das Configurações', async () => {
@@ -1312,20 +1286,20 @@ describe('Instalador', () => {
       await m.instalador.instalar(p, 'padrao')
       await m.esperar()
       const nv = await cacheNvidia('11111111', 'Clancy Launcher.exe')
-      const outra = join(raiz, 'apps', 'delusion', 'v1')
+      const outra = join(raiz, 'apps', 'bandaid', 'v1')
       await mkdir(outra, { recursive: true })
       await writeFile(join(outra, 'clancy launcher.exe'), 'x')
       await m.estado.salvar({
-        projetoId: 'delusion',
+        projetoId: 'bandaid',
         varianteId: 'padrao',
         tag: 'v1',
         pasta: outra,
         instaladoEm: '2026-12-01T00:00:00Z'
       })
       m.definirJogosAbertos((id) => abertos.includes(id))
-      abertos = ['delusion']
+      abertos = ['bandaid']
       await expect(m.instalador.limparCacheGpu(p, 'placa')).rejects.toThrow(
-        /compartilhado com delusion/
+        /compartilhado com bandaid/
       )
       for (const f of nv) expect(await existe(f)).toBe(true)
       abertos = ['clancy']
@@ -1360,18 +1334,18 @@ describe('Instalador', () => {
       expect(g?.placa).toMatchObject({ fabricante: 'amd', caminho: amd, bytes: 1000, exes: [] })
 
       // Outro projeto que alterou o mesmo grupo divide o cache.
-      const outra = join(raiz, 'apps', 'delusion', 'v1')
+      const outra = join(raiz, 'apps', 'bandaid', 'v1')
       await mkdir(outra, { recursive: true })
       await m.estado.salvar({
-        projetoId: 'delusion',
+        projetoId: 'bandaid',
         varianteId: 'padrao',
         tag: 'v1',
         pasta: outra,
         instaladoEm: '2026-12-01T00:00:00Z'
       })
-      await m.instalador.observarPartida('delusion', inicio, Date.now())
-      expect((await m.instalador.cacheGpu(inst))?.placa.compartilhadoCom).toEqual(['delusion'])
-      await m.estado.remover('delusion')
+      await m.instalador.observarPartida('bandaid', inicio, Date.now())
+      expect((await m.instalador.cacheGpu(inst))?.placa.compartilhadoCom).toEqual(['bandaid'])
+      await m.estado.remover('bandaid')
 
       await m.instalador.limparCacheGpu(p, 'placa')
       for (const f of doJogo) expect(await existe(f)).toBe(false)
@@ -1379,7 +1353,7 @@ describe('Instalador', () => {
 
       // Desinstalar esquece o que foi anotado para o projeto.
       await m.instalador.desinstalar(p, { apagarSaves: true, apagarCache: true })
-      expect(await gpu().observacoes.ler()).toEqual({ delusion: expect.any(Array) })
+      expect(await gpu().observacoes.ler()).toEqual({ bandaid: expect.any(Array) })
     })
 
     it('sem a opção cachesGpu, não mede nada fora do launcher', async () => {

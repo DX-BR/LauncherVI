@@ -3,7 +3,6 @@ import { aura } from './aura'
 import { bandaid } from './bandaid'
 import { clancy } from './clancy'
 import { coroq } from './coroq'
-import { delusion } from './delusion'
 import { dilih } from './dilih'
 import { kelvaroq } from './kelvaroq'
 import { gimzzylarp } from './gimzzylarp'
@@ -20,7 +19,6 @@ import { tequila, vodka, vodkaContinued } from './vodka'
 
 const ADAPTADORES: Record<NomeAdaptador, Adapter> = {
   larpcity,
-  delusion,
   dilih,
   vodka,
   'vodka-continued': vodkaContinued,

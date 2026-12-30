@@ -5,7 +5,6 @@ import { z } from 'zod'
 export const FABRICANTES_GPU = ['nvidia', 'amd', 'intel'] as const
 export const ADAPTADORES = [
   'larpcity',
-  'delusion',
   'dilih',
   'vodka',
   'vodka-continued',

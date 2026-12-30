@@ -90,6 +90,18 @@ function montar(
   return { jogador, sessoes, comandos, sair: (c) => sair(c), salvas }
 }
 
+/** Nenhum projeto do catálogo pede configuração no terminal hoje; o LarpCity faz o papel de um. */
+const comConfigure = (pendente: () => string | null): Partial<OpcoesJogador> => ({
+  adaptador: (p) => ({
+    ...adaptadorDe(p.adaptador),
+    configuracao: {
+      arquivo: 'configure.cmd',
+      args: (jogo) => (jogo ? ['-GameDir', jogo] : []),
+      pendente: async () => pendente()
+    }
+  })
+})
+
 const esperar = (cond: () => boolean): Promise<void> => vi.waitFor(() => expect(cond()).toBe(true))
 
 describe('Jogador', () => {
@@ -337,12 +349,14 @@ describe('Jogador', () => {
       fase: 'rodando'
     })
 
-    const del = montar('delusion')
-    await expect(del.jogador.jogar(projeto('delusion'))).rejects.toThrow(/configure\.cmd/)
-    await mkdir(join(pastaInst, 'bin', 'D3D12'), { recursive: true })
-    await writeFile(join(pastaInst, 'bin', 'D3D12', 'D3D12Core.dll'), '')
-    await writeFile(join(pastaInst, 'bin', 'SDL3.dll'), '')
-    await expect(del.jogador.jogar(projeto('delusion'))).resolves.toMatchObject({
+    let falta: string | null = 'Falta rodar o configure.cmd.'
+    const conf = montar(
+      'larpcity',
+      comConfigure(() => falta)
+    )
+    await expect(conf.jogador.jogar(projeto('larpcity'))).rejects.toThrow(/configure\.cmd/)
+    falta = null
+    await expect(conf.jogador.jogar(projeto('larpcity'))).resolves.toMatchObject({
       fase: 'rodando'
     })
 
@@ -444,7 +458,7 @@ describe('Jogador', () => {
     expect(sessoes).toHaveLength(1)
   })
 
-  it('recursos: ajuste NVIDIA pela VRAM, configurar só no Delusion', async () => {
+  it('recursos: ajuste NVIDIA pela VRAM, configurar só em quem pede', async () => {
     const r = await montar('larpcity').jogador.recursos(projeto('larpcity'))
     expect(r).toMatchObject({
       consoles: ['series-s', 'series-x'],
@@ -457,20 +471,24 @@ describe('Jogador', () => {
     expect((await pouca.jogador.recursos(projeto('clancy'))).ajusteNvidia).toEqual({ mb: 1024 })
     const amd = montar('clancy', { hardware: async () => hw('amd', 16) })
     expect((await amd.jogador.recursos(projeto('clancy'))).ajusteNvidia).toBeNull()
-    const del = await montar('delusion').jogador.recursos(projeto('delusion'))
-    expect(del.configurar?.pendente).toMatch(/SDL3/)
+    const conf = montar(
+      'larpcity',
+      comConfigure(() => 'Falta o SDL3.')
+    )
+    expect((await conf.jogador.recursos(projeto('larpcity'))).configurar?.pendente).toMatch(/SDL3/)
     const vodka = await montar('vodka').jogador.recursos(projeto('vodka'))
     expect(vodka).toMatchObject({ modos: ['launcher', 'direto'], zipLogs: false })
   })
 
   it('configurar abre o configure.cmd com -GameDir', async () => {
     let conteudo = ''
-    const { jogador } = montar('delusion', {
+    const { jogador } = montar('larpcity', {
+      ...comConfigure(() => null),
       terminal: async (_s, c) => {
         conteudo = c
       }
     })
-    await jogador.configurar(projeto('delusion'))
+    await jogador.configurar(projeto('larpcity'))
     expect(conteudo).toContain(`call "${join(pastaInst, 'configure.cmd')}" -GameDir "${pastaJogo}"`)
   })
 

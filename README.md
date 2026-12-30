@@ -5,7 +5,7 @@
 Launcher para Windows que instala, atualiza e inicia os projetos baseados no `larp`.
 
 > **In English:** LauncherVI is a Windows launcher that installs, updates and starts the community
-> projects built on `larp` (LarpCity, Delusion, DropItLikeItsHot, VODKA, Vodka Continued,
+> projects built on `larp` (LarpCity, DropItLikeItsHot, VODKA, Vodka Continued,
 > Clancy, Bandaid, LarpCity Neo, StivenLVDK, AURA, larp-more-better, GimzzyLarp, Kelvaroq, VIctory Bogdy,
 > VIctory Suspect, Tequila, Mothercore, PINGA and Coroq).
 > It downloads each project's public GitHub release, checks its SHA-256 and points it at the game folder you
@@ -69,7 +69,6 @@ para o repositório dele.
 | Projeto          | Repositório                                                                               | Licença          |
 | :--------------- | :---------------------------------------------------------------------------------------- | :--------------- |
 | LarpCity         | [larpcity/larp](https://git.larpcity.xyz/larpcity/larp)                                   | GPL-3.0          |
-| Delusion         | [DelusionalWizard/Delusion](https://github.com/DelusionalWizard/Delusion)                 | GPL-3.0          |
 | DropItLikeItsHot | [RicerBoy/DropItLikeItsHot](https://github.com/RicerBoy/DropItLikeItsHot)                 | GPL-3.0          |
 | VODKA            | [gtahub/gtahub--vodka](https://git.gtahub.st/gtahub/gtahub--vodka)                        | GPL-3.0          |
 | Vodka Continued  | [ClemEsBot1/vodka-continued](https://git.gtahub.st/ClemEsBot1/vodka-continued)            | GPL-3.0-or-later |
@@ -97,7 +96,7 @@ O LauncherVI também é GPL-3.0-or-later.
 | Pasta                                          | O que guarda                                                                                                                                                                    |
 | :--------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `%LOCALAPPDATA%\LauncherVI\apps\<projeto>\`    | Instalações (uma subpasta por versão; a versão anterior fica como volta). A pasta de instalação pode ser trocada nas Configurações.                                             |
-| `<instalação>\cache\`                          | Cache de shaders e pipelines de LarpCity, LarpCity Neo, Delusion, DropItLikeItsHot, Clancy e StivenLVDK (que tem um por núcleo, como `cache-amd\`). Sai junto com a instalação. |
+| `<instalação>\cache\`                          | Cache de shaders e pipelines de LarpCity, LarpCity Neo, DropItLikeItsHot, Clancy e StivenLVDK (que tem um por núcleo, como `cache-amd\`). Sai junto com a instalação. |
 | `%LOCALAPPDATA%\LauncherVI\dados\bandaid\`     | Saves (`data\`) e cache (`cache\`) do Bandaid, que não aceita pasta dentro da instalação.                                                                                       |
 | `%APPDATA%\app.skuza.vodka\`                   | Saves, cache e configuração do VODKA e do Vodka Continued (os dois usam a mesma pasta, também com uma instalação fora do LauncherVI).                                           |
 | `%APPDATA%\app.tequila.launcher\`              | O mesmo para o Tequila, que usa o launcher dele com uma pasta própria.                                                                                                          |

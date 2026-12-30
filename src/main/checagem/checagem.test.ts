@@ -25,7 +25,7 @@ const COLETA_REAL = {
   gameDvr: 1,
   gpuPreferencias: {
     'C:\\Program Files\\HnG\\hng.exe': 'AppStatus=0;',
-    'C:\\Users\\X\\AppData\\Local\\LauncherVI\\apps\\delusion\\v1.7.2-8gb\\bin\\larp.exe':
+    'C:\\Users\\X\\AppData\\Local\\LauncherVI\\apps\\bandaid\\v1.7.2-8gb\\bin\\larp.exe':
       'GpuPreference=2;',
     'D:\\GTA6\\game_scarlett_master.exe': 'GpuPreference=2;'
   },
@@ -65,7 +65,7 @@ const ctx = (extra: Partial<ContextoLeitura> = {}): ContextoLeitura => ({
     { caminho: 'D:\\Jogos\\larp', uso: 'projetos' }
   ],
   exes: [
-    'C:\\Users\\X\\AppData\\Local\\LauncherVI\\apps\\delusion\\v1.7.2-8gb\\bin\\LARP.exe',
+    'C:\\Users\\X\\AppData\\Local\\LauncherVI\\apps\\bandaid\\v1.7.2-8gb\\bin\\LARP.exe',
     'D:\\GTA6\\game_scarlett_master.exe',
     'D:\\Jogos\\larp\\bin\\larp.exe'
   ],

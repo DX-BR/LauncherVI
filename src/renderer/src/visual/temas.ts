@@ -12,7 +12,6 @@ export interface TemaProjeto {
 
 const TEMAS: Record<string, TemaProjeto> = {
   larpcity: { de: '#16c2d5', para: '#3b2fd1', brilho: '#4fe3ff', lema: 'NVIDIA · AMD · ARC' },
-  delusion: { de: '#b23bff', para: '#ff3d8b', brilho: '#e46bff', lema: 'GPU FIXER' },
   dilih: { de: '#ff7a1a', para: '#e5133b', brilho: '#ff9a3d', lema: 'DROP IT LIKE IT’S HOT' },
   vodka: { de: '#7fd6ff', para: '#3157ff', brilho: '#9fe2ff', lema: 'RTX ONLY' },
   'vodka-continued': { de: '#ffb27f', para: '#5a35d6', brilho: '#ffc9a3', lema: 'RTX · 12 GB' },

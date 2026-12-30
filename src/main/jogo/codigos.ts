@@ -23,7 +23,7 @@ export interface ContextoDiagnostico {
   saida?: string
 }
 
-// Códigos citados nos READMEs (LarpCity, Delusion, Clancy, VODKA).
+// Códigos citados nos READMEs (LarpCity, Clancy, VODKA).
 export const CODIGOS = {
   deviceRemoved: -2005270523, // 0x887A0005 DXGI_ERROR_DEVICE_REMOVED
   deviceHung: -2005270522, // 0x887A0006 DXGI_ERROR_DEVICE_HUNG
@@ -37,12 +37,7 @@ export const CODIGOS = {
 } as const
 
 const usaOptionsIni = (a: Adaptador): boolean =>
-  a === 'larpcity' ||
-  a === 'delusion' ||
-  a === 'bandaid' ||
-  a === 'neo' ||
-  a === 'stivenlvdk' ||
-  a === 'gimzzylarp'
+  a === 'larpcity' || a === 'bandaid' || a === 'neo' || a === 'stivenlvdk' || a === 'gimzzylarp'
 
 /** Núcleo de cada projeto (o programa que carrega o jogo); nos outros é o `bin\larp.exe`. */
 const NUCLEO: Partial<Record<Adaptador, string>> = {
@@ -58,10 +53,6 @@ function corrigirGpuErrada(ctx: ContextoDiagnostico): string[] {
   const c = [
     `No Windows, abra Configurações > Sistema > Tela > Elementos gráficos e coloque o ${exe} da instalação em "Alto desempenho" (corrige notebooks e PCs com vídeo integrado).`
   ]
-  if (ctx.adaptador === 'delusion')
-    c.unshift(
-      'Rode o LarpGpuFixer.exe da pasta da instalação: ele força a GPU de alto desempenho e confere os arquivos de bin\\.'
-    )
   c.push('Jogue no modo Series S, que usa menos memória de vídeo.')
   if (usaOptionsIni(ctx.adaptador))
     c.push('No options.ini da instalação, defina stream_budget = 2000 (ou outro valor menor).')
@@ -183,9 +174,7 @@ export function diagnosticar(codigo: number, ctx: ContextoDiagnostico): Diagnost
         titulo: 'Falta uma biblioteca (DLL)',
         explicacao: 'O Windows não achou uma DLL que o jogo precisa ao abrir.',
         correcoes: [
-          ctx.adaptador === 'delusion'
-            ? 'Use "Configurar" para o configure.cmd baixar o Agility SDK e o SDL3.'
-            : 'Instale o Microsoft Visual C++ Redistributable (x64) mais novo.',
+          'Instale o Microsoft Visual C++ Redistributable (x64) mais novo.',
           'Se não resolver, desinstale e instale o projeto de novo.'
         ]
       }
@@ -194,7 +183,7 @@ export function diagnosticar(codigo: number, ctx: ContextoDiagnostico): Diagnost
       return {
         titulo: 'Placa de vídeo não suportada',
         explicacao: `O ${ctx.adaptador === 'vodka' ? 'VODKA' : 'Vodka Continued'} só roda em placas NVIDIA RTX.`,
-        correcoes: ['Use outro projeto (LarpCity, Delusion ou Clancy funcionam em AMD e Intel).']
+        correcoes: ['Use outro projeto (LarpCity ou Clancy funcionam em AMD e Intel).']
       }
     case 1: {
       const saida = ctx.saida ?? ''
@@ -202,10 +191,7 @@ export function diagnosticar(codigo: number, ctx: ContextoDiagnostico): Diagnost
         return {
           titulo: 'A pasta do jogo não está configurada',
           explicacao: 'O script do projeto não achou a pasta do jogo.',
-          correcoes: [
-            'Escolha a pasta do jogo no painel "Pasta do jogo" e tente de novo.',
-            ...(ctx.adaptador === 'delusion' ? ['Ou use "Configurar".'] : [])
-          ]
+          correcoes: ['Escolha a pasta do jogo no painel "Pasta do jogo" e tente de novo.']
         }
       return null
     }
