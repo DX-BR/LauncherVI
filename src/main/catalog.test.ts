@@ -74,7 +74,13 @@ const ASSETS_REAIS: Record<string, string[]> = {
   tequila: ['tequila-win64.zip', 'SHA256SUMS.txt'],
   mothercore: ['mothercore.exe', 'mothercore-launcher.exe'],
   // Coletados em 27/12/2026 (v0.1 a v0.1.4).
-  pinga: ['PINGA-0.1.4.zip', 'PINGA-0.1.zip', 'PINGA-0.1-native-source.zip'],
+  pinga: [
+    'PINGA-0.1.5.6.zip',
+    'PINGA-0.1.5.5.zip',
+    'PINGA-0.1.4.zip',
+    'PINGA-0.1.zip',
+    'PINGA-0.1-native-source.zip'
+  ],
   // Coletados em 30/12/2026 (v1.6.1 e v1.5.1). O `Coroq-windows-x64.zip` é o mesmo pacote repetido.
   coroq: [
     'Coroq-1.6.1-windows-x64.zip',
@@ -236,7 +242,11 @@ const ESPERADO: Record<string, Record<string, { completo: string[]; atualizacao?
   },
   tequila: { padrao: { completo: ['tequila-win64.zip'] } },
   mothercore: { padrao: { completo: ['mothercore.exe'] } },
-  pinga: { padrao: { completo: ['PINGA-0.1.4.zip', 'PINGA-0.1.zip'] } },
+  pinga: {
+    padrao: {
+      completo: ['PINGA-0.1.5.6.zip', 'PINGA-0.1.5.5.zip', 'PINGA-0.1.4.zip', 'PINGA-0.1.zip']
+    }
+  },
   coroq: {
     padrao: { completo: ['Coroq-1.6.1-windows-x64.zip', 'Coroq-1.5.1-windows-x64.zip'] }
   },

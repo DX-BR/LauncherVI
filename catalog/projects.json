@@ -971,7 +971,7 @@
         },
         "vramMinGb": 4,
         "avx2": true,
-        "observacao": "O driver próprio exige o AMD Adrenalin 25.8.1 (exatamente essa versão) e o agendamento de GPU por hardware desligado no Windows. O autor só testou na RX 580 de 8 GB. Não abre com vídeo integrado AMD ligado junto. O Resizable BAR é opcional e altera o registro do Windows: se usar, desfaça pelo PINGA (Undo) antes de desinstalar. Não carrega mods. Saves em %LOCALAPPDATA%\\PINGA. Hospedado só no git.gtahub.st: o LauncherVI oferece as versões com SHA-256 conferido no catálogo."
+        "observacao": "O driver próprio exige o AMD Adrenalin 25.8.1 (nas placas de 8 GB, também 24.9.1, 25.5.1, 26.1.1, 26.5.2, 26.11.2 ou 26.12.1) e o agendamento de GPU por hardware desligado no Windows. O autor só testou na RX 580 de 8 GB. Não abre com vídeo integrado AMD ligado junto. O Resizable BAR é opcional e altera o registro do Windows: se usar, desfaça pelo PINGA (Undo) antes de desinstalar. Não carrega mods. Saves em %LOCALAPPDATA%\\PINGA. Hospedado só no git.gtahub.st: o LauncherVI oferece as versões com SHA-256 conferido no catálogo."
       },
       "variantes": [
         {
@@ -985,6 +985,12 @@
         "url": "https://git.gtahub.st"
       },
       "hashes": {
+        "v0.1.5.6": {
+          "PINGA-0.1.5.6.zip": "34873523de84ad9b1b3a7759bbdd8f73f67554959ad2cc823ed0e4cce6160c68"
+        },
+        "v0.1.5.5": {
+          "PINGA-0.1.5.5.zip": "39e6ed3b750313d7248ebb5d7dce2b0bce7541856718028a91f16159b0594456"
+        },
         "v0.1.4": {
           "PINGA-0.1.4.zip": "27ceedec6a2edcebc917b6eb970446a32be3fd5d9924edf6837bc0f288ff4192"
         },
