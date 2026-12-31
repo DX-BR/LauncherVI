@@ -7,6 +7,7 @@ export const es: Record<Chave, string> = {
   'nav.projetos': 'Proyectos',
   'nav.downloads': 'Descargas',
   'nav.mods': 'Mods',
+  'nav.servidores': 'Servidores',
   'nav.configuracoes': 'Configuración',
 
   'acao.instalar': 'Instalar',
@@ -261,6 +262,34 @@ export const es: Record<Chave, string> = {
   'saves.copiados': '{n} partidas copiadas de {origem}.',
   'saves.copiadosComBackup':
     '{n} partidas copiadas de {origem}. Las anteriores están en la copia {pasta}.',
+
+  'servidores.titulo': 'Servidores',
+  'servidores.subtitulo': 'Juega con otras personas en los servidores de AmericasM.',
+  'servidores.contagem': '{n} servidores · {jogadores} jugando',
+  'servidores.semAmericasM': 'AmericasM no está instalado',
+  'servidores.semAmericasMDica':
+    'Es un programa aparte, que aporta el multijugador. LauncherVI no lo descarga: el botón abre su página en el navegador. Después de instalarlo, haz clic en Actualizar lista.',
+  'servidores.baixar': 'Descargar AmericasM',
+  'servidores.buscar': 'Buscar por nombre, etiqueta o idioma…',
+  'servidores.atualizar': 'Actualizar lista',
+  'servidores.carregando': 'Consultando…',
+  'servidores.erroRede':
+    'No se pudieron consultar los servidores. Revisa la conexión e inténtalo de nuevo.',
+  'servidores.erroResposta':
+    'AmericasM respondió algo inesperado. Inténtalo de nuevo en un momento.',
+  'servidores.listaAntiga': 'Esta es la última lista recibida.',
+  'servidores.jogoAberto': 'Cierra el juego para entrar en un servidor.',
+  'servidores.abrindo': 'Abriendo {servidor} en AmericasM…',
+  'servidores.jogadores': '{n} de {vagas} jugadores',
+  'servidores.whitelist': 'whitelist',
+  'servidores.whitelistDica': 'Solo entran los jugadores aprobados por el servidor.',
+  'servidores.cheio': 'lleno',
+  'servidores.entrar': 'Entrar',
+  'servidores.entrarEm': 'Entrar en {servidor}',
+  'servidores.nenhum': 'No hay servidores en línea ahora.',
+  'servidores.nenhumComBusca': 'Ningún servidor con esta búsqueda.',
+  'servidores.observacao':
+    'Entrar abre AmericasM, que inicia el juego con su propia configuración: los proyectos instalados aquí no se usan.',
 
   'mods.titulo': 'Mods',
   'mods.verificar': 'Buscar actualizaciones',

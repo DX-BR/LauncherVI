@@ -1,6 +1,7 @@
 // Servidor local que faz o papel do GitHub nos testes ponta a ponta (etapa 10).
 // O app, com LAUNCHERVI_E2E_SERVIDOR, manda cada consulta como <servidor>/<host>/<caminho>:
 //   /api.github.com/repos/<dono>/<repo>/releases   → lista de releases (formato da API real)
+//   /americasm.tech/v1/directory → lista de servidores do AmericasM
 //   /github.com/<dono>/<repo>/releases/download/<tag>/<arquivo> → o pacote (aceita Range)
 // Qualquer outro endereço (inclusive o espelho) responde 404.
 import { createHash } from 'node:crypto'
@@ -27,6 +28,8 @@ export class ServidorFalso {
   private readonly arquivos = new Map<string, Buffer>()
   /** Caminhos pedidos (para conferir o que o app consultou). */
   readonly pedidos: string[] = []
+  /** Resposta da lista de servidores do AmericasM (null: 404). */
+  servidoresAmericasM: unknown[] | null = null
   private servidor: Server | null = null
   endereco = ''
 
@@ -81,6 +84,11 @@ export class ServidorFalso {
       if (api) {
         res.writeHead(200, { 'Content-Type': 'application/json' })
         res.end(JSON.stringify(this.respostaApi(decodeURIComponent(api[1]!))))
+        return
+      }
+      if (url.pathname === '/americasm.tech/v1/directory' && this.servidoresAmericasM) {
+        res.writeHead(200, { 'Content-Type': 'application/json' })
+        res.end(JSON.stringify(this.servidoresAmericasM))
         return
       }
       if (url.pathname === '/api.github.com/rate_limit') {

@@ -263,3 +263,60 @@ test('a foto do destaque fica na coluna dela mesmo com o texto do cartão alto',
     }
   }
 })
+
+test('lista os servidores do AmericasM e abre o escolhido nele', async ({ amb }) => {
+  const id = (n: number) => `cta:${n.toString(16).padStart(32, '0')}`
+  amb.servidor.servidoresAmericasM = [
+    { server_id: id(1), name: 'Vazio RP', players: 0, max_players: 64, tags: ['rp'] },
+    { server_id: id(2), name: '<b>Praia</b>', players: 3, max_players: 32, tags: ['freeroam'] },
+    { server_id: id(3), name: 'Lotado', players: 16, max_players: 16, tags: [] },
+    { server_id: 'cta:invalido', name: 'Inválido', players: 9, max_players: 10, tags: [] }
+  ]
+  const { app, janela } = await amb.abrir()
+  // No lugar do Windows: diz se o AmericasM está instalado e guarda os links em vez de abri-los.
+  await app.evaluate(({ app, shell }) => {
+    const falso = globalThis as unknown as { instalado: boolean; links: string[] }
+    falso.instalado = false
+    falso.links = []
+    app.getApplicationInfoForProtocol = () =>
+      falso.instalado
+        ? Promise.resolve({
+            path: process.execPath,
+            name: 'AmericasM'
+          } as Electron.ApplicationInfoForProtocolReturnValue)
+        : Promise.reject(new Error('sem programa'))
+    shell.openExternal = (link) => {
+      falso.links.push(link)
+      return Promise.resolve()
+    }
+  })
+  const links = () => app.evaluate(() => (globalThis as unknown as { links: string[] }).links)
+  const consultas = () => amb.servidor.pedidos.filter((p) => p.startsWith('/americasm.tech/'))
+
+  // Nada é consultado antes de a página abrir.
+  await expect(janela.locator('article.cartao-projeto').first()).toBeAttached()
+  expect(consultas()).toEqual([])
+  await janela.getByRole('button', { name: 'Servidores', exact: true }).click()
+  const linhas = janela.locator('.lista-servidores li')
+  await expect(linhas).toHaveCount(3)
+  await expect(linhas.nth(1)).toContainText('<b>Praia</b>')
+  expect(consultas()).toEqual(['/americasm.tech/v1/directory'])
+
+  // Sem o AmericasM: oferece a página dele e não deixa entrar.
+  const entrar = janela.getByRole('button', { name: 'Entrar em <b>Praia</b>' })
+  await expect(entrar).toBeDisabled()
+  await janela.getByRole('button', { name: 'Baixar o AmericasM' }).click()
+  await expect.poll(links).toEqual(['https://americasm.tech/download'])
+
+  await app.evaluate(() => {
+    ;(globalThis as unknown as { instalado: boolean }).instalado = true
+  })
+  await janela.getByRole('button', { name: 'Atualizar lista' }).click()
+  await expect(entrar).toBeEnabled()
+  await expect(janela.getByRole('button', { name: 'Entrar em Lotado' })).toBeDisabled()
+  await janela.getByRole('searchbox').fill('FREEROAM')
+  await expect(linhas).toHaveCount(1)
+  await entrar.click()
+  await expect(janela.getByRole('status')).toContainText('no AmericasM')
+  expect(await links()).toEqual(['https://americasm.tech/download', `americasm://connect/${id(2)}`])
+})

@@ -60,6 +60,12 @@ Problemas com o **launcher** vão para as [issues deste repositório](https://gi
 Problemas de um **projeto** (o jogo não abre, trava, gráficos) vão para o repositório dele, na tabela abaixo.
 Falhas de segurança: veja [`SECURITY.md`](SECURITY.md).
 
+## Servidores multiplayer
+
+A página **Servidores** mostra os servidores públicos do [AmericasM](https://americasm.tech), um programa separado que faz o
+multiplayer. **Entrar** abre o AmericasM já instalado no servidor escolhido, e ele inicia o jogo com as configurações dele.
+O LauncherVI não traz nem baixa o AmericasM. A lista vem de `americasm.tech` e só é consultada com a página aberta.
+
 ## Créditos
 
 O LauncherVI não tem código dos projetos: cada um é baixado da release publicada pelos próprios autores,
@@ -154,7 +160,8 @@ $env:LAUNCHERVI_SIMULAR_HW = '{"gpu":"AMD Radeon RX 7600","fabricante":"amd","vr
   (não encosta no `%APPDATA%`/`%LOCALAPPDATA%` reais) e um servidor local (`e2e/servidor-falso.ts`) no
   lugar do GitHub. Fora do app empacotado, `LAUNCHERVI_E2E_SERVIDOR=http://127.0.0.1:<porta>` manda as
   consultas ao GitHub e ao espelho para esse servidor. Cobre: lista dos projetos, instalar → atualizar →
-  desinstalar mantendo saves, pacote com SHA-256 errado recusado e Jogar com código de erro traduzido.
+  desinstalar mantendo saves, pacote com SHA-256 errado recusado, Jogar com código de erro traduzido e a
+  lista de servidores do AmericasM (sem abrir o AmericasM).
 - **CI** (`.github/workflows/ci.yml`, push e PR na `main`): lint, formatação, typecheck, unitários e
   ponta a ponta; depois, num runner limpo, gera o instalador, instala em silêncio, abre o launcher
   instalado, instala e desinstala o Clancy pela API real (`e2e/instalado.spec.ts`) e desinstala o

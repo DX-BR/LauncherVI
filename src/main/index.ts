@@ -55,6 +55,7 @@ import type { FonteSaves } from '@shared/saves'
 import { listarSaves, savesEmDados } from './saves/lerSaves'
 import { dadosOutrosLaunchers, fontesOutrosLaunchers, savesEscolhidos } from './saves/saves'
 import { baixarSavePronto } from './saves/savesProntos'
+import { Servidores } from './servidores'
 import { validarPastaInstalacao } from './pastaInstalacao'
 import { listarVersoes, resumirProjeto } from './releases'
 
@@ -619,6 +620,26 @@ async function registerIpc(): Promise<void> {
       : { ok: false, mensagem: 'Não deu para criar o atalho na área de trabalho.' }
   })
   ipcMain.handle(IpcChannels.listPlaySessions, () => jogador.listar())
+
+  // ---- servidores multiplayer (AmericasM) ----
+  const servidores = new Servidores({
+    fetch: buscarNaRede,
+    // Rejeita quando nenhum programa está registrado para o protocolo.
+    instalado: () =>
+      app.getApplicationInfoForProtocol('americasm://').then(
+        (info) => existsSync(info.path),
+        () => false
+      ),
+    abrir: (link) => shell.openExternal(link),
+    jogando: () => jogador.listar().some((s) => s.fase === 'rodando')
+  })
+  ipcMain.handle(IpcChannels.getServers, (_e, opcoes: unknown) => {
+    const forcar =
+      typeof opcoes === 'object' && opcoes !== null && 'forcar' in opcoes && opcoes.forcar === true
+    return servidores.listar({ forcar })
+  })
+  ipcMain.handle(IpcChannels.joinServer, (_e, id: unknown) => servidores.entrar(id))
+
   ipcMain.handle(IpcChannels.configureProject, (_e, id: unknown) =>
     jogador.configurar(projetoPorId(id))
   )
@@ -1192,7 +1213,7 @@ function buscarNaRede(url: string | URL | Request, init?: RequestInit): Promise<
  * esse servidor, que imita a API e os downloads (`<servidor>/<host>/<caminho>`). As regras de
  * endereço e de hash continuam as mesmas: só o transporte muda.
  */
-const HOSTS_E2E = new Set(['api.github.com', 'github.com', 'git.larpcity.xyz'])
+const HOSTS_E2E = new Set(['api.github.com', 'github.com', 'git.larpcity.xyz', 'americasm.tech'])
 const servidorE2E = ((): URL | null => {
   const valor = process.env['LAUNCHERVI_E2E_SERVIDOR']
   if (!valor || app.isPackaged) return null

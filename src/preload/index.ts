@@ -140,6 +140,8 @@ const api: LauncherApi = {
     return () => ipcRenderer.removeListener(IpcChannels.lightMode, ouvinte)
   },
   getOnlineCount: () => ipcRenderer.invoke(IpcChannels.getOnlineCount),
+  getServers: (opcoes) => ipcRenderer.invoke(IpcChannels.getServers, opcoes),
+  joinServer: (servidorId) => ipcRenderer.invoke(IpcChannels.joinServer, servidorId),
   onOnlineUpdate: (callback) => {
     const ouvinte = (_e: Electron.IpcRendererEvent, conta: ContaOnline | null): void =>
       callback(conta)
