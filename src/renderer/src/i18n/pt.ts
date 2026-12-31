@@ -5,6 +5,7 @@ export const pt = {
   'nav.projetos': 'Projetos',
   'nav.downloads': 'Downloads',
   'nav.mods': 'Mods',
+  'nav.servidores': 'Servidores',
   'nav.configuracoes': 'Configurações',
 
   'acao.instalar': 'Instalar',
@@ -251,6 +252,32 @@ export const pt = {
   'saves.copiados': '{n} saves copiados de {origem}.',
   'saves.copiadosComBackup':
     '{n} saves copiados de {origem}. Os anteriores estão no backup {pasta}.',
+
+  'servidores.titulo': 'Servidores',
+  'servidores.subtitulo': 'Jogue com outras pessoas nos servidores do AmericasM.',
+  'servidores.contagem': '{n} servidores · {jogadores} jogando',
+  'servidores.semAmericasM': 'O AmericasM não está instalado',
+  'servidores.semAmericasMDica':
+    'É um programa separado, que faz o multiplayer. O LauncherVI não o baixa: o botão abre a página dele no navegador. Depois de instalar, clique em Atualizar lista.',
+  'servidores.baixar': 'Baixar o AmericasM',
+  'servidores.buscar': 'Buscar por nome, tag ou idioma…',
+  'servidores.atualizar': 'Atualizar lista',
+  'servidores.carregando': 'Consultando…',
+  'servidores.erroRede': 'Não deu para consultar os servidores. Confira a conexão e tente de novo.',
+  'servidores.erroResposta': 'O AmericasM respondeu algo inesperado. Tente de novo daqui a pouco.',
+  'servidores.listaAntiga': 'Esta é a última lista recebida.',
+  'servidores.jogoAberto': 'Feche o jogo para entrar num servidor.',
+  'servidores.abrindo': 'Abrindo {servidor} no AmericasM…',
+  'servidores.jogadores': '{n} de {vagas} jogadores',
+  'servidores.whitelist': 'whitelist',
+  'servidores.whitelistDica': 'Só entra quem o servidor liberou.',
+  'servidores.cheio': 'cheio',
+  'servidores.entrar': 'Entrar',
+  'servidores.entrarEm': 'Entrar em {servidor}',
+  'servidores.nenhum': 'Nenhum servidor no ar agora.',
+  'servidores.nenhumComBusca': 'Nenhum servidor com essa busca.',
+  'servidores.observacao':
+    'Entrar abre o AmericasM, que inicia o jogo com as configurações dele: os projetos instalados aqui não são usados.',
 
   'mods.titulo': 'Mods',
   'mods.verificar': 'Verificar atualizações',

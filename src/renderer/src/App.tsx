@@ -12,8 +12,9 @@ import { TelaGuia } from './TelaGuia'
 import { TelaMods } from './TelaMods'
 import { pedirJogar } from './pedidoJogar'
 import { TelaProjeto } from './TelaProjeto'
+import { TelaServidores } from './TelaServidores'
 import { Cenario } from './visual/Cenario'
-import { IconeConfig, IconeDownload, IconeJogos, IconeMods } from './visual/Icones'
+import { IconeConfig, IconeDownload, IconeJogos, IconeMods, IconeServidores } from './visual/Icones'
 import { Notificacoes } from './visual/Notificacoes'
 import { AtalhoVisual } from './visual/SeletorVisual'
 
@@ -22,6 +23,7 @@ type Tela =
   | { tipo: 'projeto'; id: string }
   | { tipo: 'downloads' }
   | { tipo: 'mods'; projeto?: string }
+  | { tipo: 'servidores' }
   | { tipo: 'config'; foco?: 'checagem' }
   | { tipo: 'guia' }
 
@@ -177,6 +179,7 @@ function Conteudo(): React.JSX.Element {
           ativos > 0 && <span className="contador">{ativos}</span>
         )}
         {aba('mods', <IconeMods />, t('nav.mods'))}
+        {aba('servidores', <IconeServidores />, t('nav.servidores'))}
         {aba('config', <IconeConfig />, t('nav.configuracoes'))}
         <div className="rodape-lateral">
           {online && (
@@ -213,6 +216,7 @@ function Conteudo(): React.JSX.Element {
         {tela.tipo === 'mods' && (
           <TelaMods key={tela.projeto ?? ''} projetoInicial={tela.projeto} abrirProjeto={abrir} />
         )}
+        {tela.tipo === 'servidores' && <TelaServidores />}
         {tela.tipo === 'config' && (
           <TelaConfiguracoes abrirGuia={() => setTela({ tipo: 'guia' })} />
         )}

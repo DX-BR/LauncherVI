@@ -27,6 +27,7 @@ import type { OpcoesJogar, RecursosJogo, ResultadoAcao, ResultadoFechar, SessaoJ
 import type { ListaVersoes, ResumoProjeto } from './releases'
 import type { FonteSaves, ResultadoCopiaSaves, SavesProjeto } from './saves'
 import type { SavePronto } from './savesProntos'
+import type { ListaServidores } from './servidores'
 import type { AndamentoShaders, InfoShaders, OpcoesShaders } from './shaders'
 import type { InfoMods, ResultadoMod, VisaoMods } from './mods'
 import type { InfoConfigJogo, MudancaJogo, PresetJogo, ResultadoConfigJogo } from './settingsJogo'
@@ -258,6 +259,10 @@ export interface LauncherApi {
   getOnlineCount(): Promise<ContaOnline | null>
   /** Recebe cada conta nova; devolve a função que cancela a inscrição. */
   onOnlineUpdate(callback: (conta: ContaOnline | null) => void): () => void
+  /** Servidores multiplayer do AmericasM. Guarda a lista por um minuto; `forcar` consulta de novo. */
+  getServers(opcoes?: { forcar?: boolean }): Promise<ListaServidores>
+  /** Abre o AmericasM instalado para entrar no servidor. */
+  joinServer(servidorId: string): Promise<void>
   /** Abre o seletor da pasta de instalação; recusa pastas inválidas com a explicação. */
   chooseInstallFolder(): Promise<{ cancelado: boolean; configuracoes: Configuracoes }>
   /** Volta a pasta de instalação para a padrão. */
@@ -366,6 +371,8 @@ export const IpcChannels = {
   lightMode: 'light-mode:update',
   getOnlineCount: 'online:get',
   onlineUpdate: 'online:update',
+  getServers: 'servers:list',
+  joinServer: 'servers:join',
   setLanguage: 'settings:language',
   setProjectsView: 'settings:projects-view',
   setPreReleaseAll: 'settings:pre-release-all',

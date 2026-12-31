@@ -52,6 +52,16 @@ export const IconeConfig = ({ className }: P): React.JSX.Element =>
 export const IconeMods = ({ className }: P): React.JSX.Element =>
   base(<path d="M5 8h4a2 2 0 1 1 4 0h4v4a2 2 0 1 1 0 4v4H5z" />, className)
 
+/** Globo: os servidores multiplayer. */
+export const IconeServidores = ({ className }: P): React.JSX.Element =>
+  base(
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M3 12h18M12 3c2.6 2.6 3.8 5.6 3.8 9s-1.2 6.4-3.8 9c-2.6-2.6-3.8-5.6-3.8-9S9.4 5.6 12 3z" />
+    </>,
+    className
+  )
+
 export const IconePlay = ({ className }: P): React.JSX.Element => (
   <svg viewBox="0 0 24 24" width="18" height="18" className={className} aria-hidden="true">
     <path d="M7 4.5v15l12.5-7.5z" fill="currentColor" />
